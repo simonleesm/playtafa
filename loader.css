@@ -1,0 +1,255 @@
+/* =========================================================
+   PlayTAFA 首页开场加载动画（3D 文字球 + 四周数据流 + Play With Us -> PlayTAFA 飞入左上角）
+   ========================================================= */
+
+/* 站内再次返回首页或点左上角 PlayTAFA 时零黑屏闪烁跳过加载层 */
+html.pt-skip-loader #pt-loader {
+  display: none !important;
+}
+
+/* 加载期间：锁定页面滚动，主页左上角 LOGO 先隐藏，首页 Banner 进度条保持 0% 静默待命 */
+body.is-preloading {
+  overflow: hidden !important;
+}
+body.is-preloading .hero-banner .hero-dot.is-active span {
+  animation: none !important;
+  width: 0 !important;
+}
+body.is-preloading .site-header .logo-pill {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  transition: none !important;
+}
+body.is-preloading .site-header .header-center,
+body.is-preloading .site-header .header-right,
+body.is-preloading .site-header .burger {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+body.is-preloader-revealing .site-header .header-center,
+body.is-preloader-revealing .site-header .header-right,
+body.is-preloader-revealing .site-header .burger {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.18s,
+              transform 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+}
+
+/* 全屏遮罩容器：前半段靠镜头推入纯黑幕，彻底黑屏后整层丝滑叠化进入主页 */
+.pt-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #000000;
+  color: #fff;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default !important;
+  font-family: "Avenir Next", "Avenir Next LT Pro", Avenir, "Helvetica Neue",
+               "Alibaba PuHuiTi 2.0", "PingFang SC", "Microsoft YaHei", sans-serif;
+  opacity: 1;
+  transition: opacity 0.62s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+.pt-loader.is-dissolving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* WebGL 外围流光画布 + 3D 球体高清画布（推进阶段零淡出，直接随镜头推进甩出屏幕四边） */
+.pt-loader__gl,
+.pt-loader__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pt-loader__gl { z-index: 0; }
+.pt-loader__canvas { z-index: 1; pointer-events: none; }
+
+/* 中心文字揭示舞台 */
+.pt-loader__stage {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.pt-loader__percent {
+  font-size: clamp(2.1rem, 4.1vw, 3.35rem);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.94);
+  margin-bottom: 14px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.45s ease;
+}
+.pt-loader.is-text-visible .pt-loader__percent {
+  opacity: 1;
+  transform: none;
+}
+.pt-loader.is-morphing .pt-loader__percent,
+.pt-loader.is-flying .pt-loader__percent {
+  opacity: 0;
+  transform: translateY(-14px);
+  filter: blur(6px);
+}
+
+/* 主标题：Play With Us -> PlayTAFA（复刻参考图逐字扫光过渡 + 胶囊无缝变形） */
+.pt-loader__title-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: clamp(46px, 6vw, 76px);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.06s,
+              transform 0.52s cubic-bezier(0.22, 1, 0.36, 1) 0.06s;
+}
+.pt-loader.is-text-visible .pt-loader__title-slot {
+  opacity: 1;
+  transform: none;
+}
+
+.pt-loader__phrase {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1.9rem, 3.9vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  padding: 0.333em 0.667em;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: rgba(0, 0, 0, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition: border-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+              backdrop-filter 0.45s ease,
+              box-shadow 0.45s ease;
+}
+
+/* 变形完成后显现与主页左上角 .logo-pill 一致的玻璃胶囊描边 */
+.pt-loader.is-pill-ready .pt-loader__phrase {
+  border-color: rgba(255, 255, 255, 0.72);
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  box-shadow: 0 0 36px rgba(84, 122, 255, 0.22);
+}
+
+.pt-loader__ch {
+  display: inline-block;
+  color: rgba(255, 255, 255, 0.2);
+  transition: color 0.16s linear, text-shadow 0.18s linear;
+  white-space: pre;
+}
+
+/* Play 保持常驻锚点；" With Us" 收拢消散，"TAFA" 顺滑展开拼接为 PlayTAFA */
+.pt-loader__tail {
+  display: inline-flex;
+  overflow: hidden;
+  vertical-align: bottom;
+  transition: max-width 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.36s ease,
+              transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+              filter 0.38s ease;
+}
+.pt-loader__tail--old {
+  max-width: 10em;
+  opacity: 1;
+}
+.pt-loader__tail--new {
+  max-width: 0;
+  opacity: 0;
+  transform: translateX(10px);
+  filter: blur(6px);
+}
+.pt-loader__tail--new .pt-loader__ch {
+  color: #fff;
+}
+
+.pt-loader.is-morphing .pt-loader__tail--old,
+.pt-loader.is-flying .pt-loader__tail--old {
+  max-width: 0;
+  opacity: 0;
+  transform: translateX(-10px);
+  filter: blur(6px);
+}
+.pt-loader.is-morphing .pt-loader__tail--new,
+.pt-loader.is-flying .pt-loader__tail--new {
+  max-width: 6em;
+  opacity: 1;
+  transform: none;
+  filter: blur(0);
+}
+.pt-loader.is-morphing .pt-loader__keep .pt-loader__ch,
+.pt-loader.is-flying .pt-loader__keep .pt-loader__ch {
+  color: #fff !important;
+  text-shadow: none !important;
+}
+
+/* 下方小字：Games · Videos · News */
+.pt-loader__sub {
+  margin-top: 14px;
+  font-size: clamp(0.8rem, 1.05vw, 0.96rem);
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.46);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
+              transform 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
+              filter 0.45s ease;
+}
+.pt-loader.is-text-visible .pt-loader__sub {
+  opacity: 1;
+  transform: none;
+}
+.pt-loader.is-morphing .pt-loader__sub,
+.pt-loader.is-flying .pt-loader__sub {
+  opacity: 0;
+  transform: translateY(12px);
+  filter: blur(5px);
+}
+
+/* 飞向主页左上角时的精准定位层（FLIP GPU 加速） */
+.pt-loader__fly {
+  position: fixed;
+  z-index: 10000;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  color: #fff;
+  font-family: "Avenir Next", "Avenir Next LT Pro", Avenir, "Helvetica Neue",
+               "Alibaba PuHuiTi 2.0", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-weight: 400;
+  line-height: 1.375;
+  padding: 0.333em 0.667em;
+  border-radius: 999px;
+  border: var(--retina, 1px) solid rgba(255, 255, 255, 0.72);
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
+  transform-origin: center center;
+  will-change: transform, opacity;
+  pointer-events: none;
+}

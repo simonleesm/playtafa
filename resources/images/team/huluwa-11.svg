@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="600" height="600" role="img" aria-label="十一娃头像">
+  <defs>
+    <radialGradient id="bg-b11" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#E8EAF6"/>
+      <stop offset="100%" stop-color="#C5CAE9"/>
+    </radialGradient>
+    <linearGradient id="gourd-b11" x1="20%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#9FA8DA"/>
+      <stop offset="48%" stop-color="#3949AB"/>
+      <stop offset="100%" stop-color="#1A237E"/>
+    </linearGradient>
+    <clipPath id="clip-b11">
+      <rect x="0" y="0" width="400" height="400"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip-b11)">
+    <rect width="400" height="400" fill="url(#bg-b11)"/>
+    <!-- Subtle graphic studio halo ring -->
+    <circle cx="200" cy="212" r="150" fill="#3949AB" opacity="0.11"/>
+    <circle cx="315" cy="86" r="14" fill="#3949AB" opacity="0.22"/>
+    <circle cx="84" cy="112" r="9" fill="#3949AB" opacity="0.24"/>
+    <circle cx="332" cy="120" r="6" fill="#1A237E" opacity="0.18"/>
+    
+    <g transform="translate(10,16) scale(0.95)">
+      
+      <!-- Shoulders / Tunic -->
+      <path d="M 110 404 Q 116 320 162 308 L 238 308 Q 284 320 290 404 Z" fill="#3949AB" stroke="#1E1B24" stroke-width="5" stroke-linejoin="round"/>
+      <!-- Tunic highlight & martial-arts sash -->
+      <path d="M 160 314 L 200 374 L 240 314" fill="none" stroke="#1A237E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 148 318 L 198 386" fill="none" stroke="#9FA8DA" stroke-width="4" stroke-linecap="round" opacity="0.65"/>
+      <!-- Chest mini gourd emblem -->
+      <g transform="translate(200,368)">
+        <circle cx="0" cy="-9" r="7" fill="#9FA8DA" stroke="#1A237E" stroke-width="2.5"/>
+        <circle cx="0" cy="4" r="10.5" fill="#9FA8DA" stroke="#1A237E" stroke-width="2.5"/>
+      </g>
+
+      <!-- Iconic Green Gourd-Leaf Collar (锯齿荷叶领) -->
+      <path d="M 132 316 Q 146 346 168 326 Q 182 354 200 330 Q 218 354 232 326 Q 254 346 268 316 Q 238 298 200 302 Q 162 298 132 316 Z"
+            fill="#4CAF50" stroke="#1E1B24" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M 150 316 L 160 328 M 182 318 L 190 332 M 218 318 L 210 332 M 250 316 L 240 328"
+            stroke="#1B5E20" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+
+      <!-- Neck -->
+      <rect x="180" y="280" width="40" height="32" rx="14" fill="#F6C399" stroke="#1E1B24" stroke-width="4.5"/>
+
+      <!-- Ears -->
+      <circle cx="110" cy="214" r="20" fill="#FFD6B0" stroke="#1E1B24" stroke-width="4.5"/>
+      <path d="M 104 208 Q 112 214 106 222" fill="none" stroke="#D99B72" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="290" cy="214" r="20" fill="#FFD6B0" stroke="#1E1B24" stroke-width="4.5"/>
+      <path d="M 296 208 Q 288 214 294 222" fill="none" stroke="#D99B72" stroke-width="3.5" stroke-linecap="round"/>
+
+      <!-- Hair Back Volume -->
+      <ellipse cx="200" cy="186" rx="96" ry="86" fill="#1E1B24"/>
+
+      <!-- Face -->
+      <path d="M 118 194 Q 118 286 200 288 Q 282 286 282 194 Q 282 128 200 128 Q 118 128 118 194 Z"
+            fill="#FFD8B8" stroke="#1E1B24" stroke-width="5"/>
+
+      <!-- Classic Bangs (圆润刘海 + 两侧鬓角) -->
+      <path d="M 113 196 Q 116 142 152 128 Q 200 112 248 128 Q 284 142 287 196
+               Q 274 176 266 164 Q 246 156 232 166 Q 214 150 200 166 Q 186 150 168 166 Q 154 156 134 164 Q 126 176 113 196 Z"
+            fill="#1E1B24"/>
+      <!-- Subtle hair sheen -->
+      <path d="M 152 138 Q 176 128 198 134" fill="none" stroke="#454054" stroke-width="5" stroke-linecap="round" opacity="0.65"/>
+
+      <!-- Rosy Cheeks -->
+      <ellipse cx="144" cy="236" rx="14" ry="8.5" fill="#FF8A94" opacity="0.55"/>
+      <ellipse cx="256" cy="236" rx="14" ry="8.5" fill="#FF8A94" opacity="0.55"/>
+
+      <!-- Brows, Eyes, Cute Nose, Mouth -->
+      
+          <path d="M 144 182 Q 164 172 183 180" fill="none" stroke="#1E1B24" stroke-width="7.5" stroke-linecap="round"/>
+          <path d="M 256 182 Q 236 172 217 180" fill="none" stroke="#1E1B24" stroke-width="7.5" stroke-linecap="round"/>
+        
+      
+          <!-- Left eye open -->
+          <ellipse cx="164" cy="212" rx="18" ry="21" fill="#fff" stroke="#1E1B24" stroke-width="4.5"/>
+          <ellipse cx="167" cy="214" rx="11.5" ry="14" fill="#1E1B24"/>
+          <circle cx="171" cy="206" r="4.5" fill="#fff"/>
+          <circle cx="162" cy="220" r="2.2" fill="#fff"/>
+          <!-- Right eye playful wink -->
+          <path d="M 218 214 Q 236 198 254 214" fill="none" stroke="#1E1B24" stroke-width="6" stroke-linecap="round"/>
+          <path d="M 248 210 L 257 205" stroke="#1E1B24" stroke-width="3.5" stroke-linecap="round"/>
+        
+      <path d="M 197 228 Q 200 234 204 228" fill="none" stroke="#C98A63" stroke-width="3.5" stroke-linecap="round"/>
+      
+          <path d="M 179 248 Q 200 266 221 248" fill="none" stroke="#1E1B24" stroke-width="5" stroke-linecap="round"/>
+        
+
+      <!-- Iconic Mini Calabash Gourd Crown on top of head (头顶标志小葫芦!) -->
+      <g transform="translate(200,98)">
+        <!-- Stem & tiny green leaf -->
+        <path d="M 0 -46 Q 5 -58 14 -58" fill="none" stroke="#2E7D32" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M 6 -52 Q 26 -62 28 -44 Q 14 -38 6 -52 Z" fill="#4CAF50" stroke="#1E1B24" stroke-width="3.2" stroke-linejoin="round"/>
+        <!-- Gourd body (top bulb + bottom bulb) -->
+        <path d="M 0 -44 C 19 -44 21 -22 12 -13 C 28 -6 31 24 0 26 C -31 24 -28 -6 -12 -13 C -21 -22 -19 -44 0 -44 Z"
+              fill="url(#gourd-b11)" stroke="#1E1B24" stroke-width="4.5" stroke-linejoin="round"/>
+        <!-- Specular highlight -->
+        <ellipse cx="-8" cy="-26" rx="4" ry="6.5" fill="#fff" opacity="0.55" transform="rotate(-14 -8 -26)"/>
+        <ellipse cx="-11" cy="5" rx="5.5" ry="9" fill="#fff" opacity="0.45" transform="rotate(-16 -11 5)"/>
+      </g>
+    </g>
+    
+  </g>
+</svg>

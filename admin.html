@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PlayTAFA · 工作室内容发布后台</title>
+  <link rel="icon" type="image/svg+xml" href="resources/brand/favicon.svg" />
+  <link rel="stylesheet" href="admin.css?v=12" />
+</head>
+<body>
+  <!-- 离线提示（当直接双击 admin.html 打开、未启动本地服务时显示） -->
+  <div id="offline-banner" class="offline-banner" hidden>
+    <strong>未检测到本地后台服务：</strong>
+    请先双击项目根目录的 <code>start-studio.bat</code>（或在终端运行 <code>npm start</code>），然后通过
+    <a href="http://127.0.0.1:3000/admin">http://127.0.0.1:3000/admin</a> 访问管理后台。
+  </div>
+
+  <!-- 登录层 -->
+  <section id="login-view" class="login-shell">
+    <div class="login-card">
+      <div class="login-logo-wrap">
+        <div class="login-logo-full" role="img" aria-label="PlayTAFA 玩转天美"></div>
+      </div>
+      <div class="login-brand">
+        <span class="brand-mark"><span class="admin-logo-mark" aria-hidden="true"></span>PlayTAFA</span>
+        <span class="brand-tag">STUDIO CONSOLE</span>
+      </div>
+      <h1>工作室统一发布后台</h1>
+      <p class="login-sub">集中管理官网「主页、游戏、影片、团队成员、工作室简介、全局导航页脚」与大体积安装包上传，修改后前台全站自动同步。</p>
+      <form id="login-form" class="login-form">
+        <label class="field">
+          <span>管理员密码</span>
+          <input id="login-password" type="password" placeholder="请输入后台登录密码" autocomplete="current-password" required />
+        </label>
+        <p id="login-hint" class="login-hint" hidden>首次使用默认密码：<code>playtafa2026</code>（登录后可在「系统设置」中修改）</p>
+        <p id="login-error" class="form-error" hidden></p>
+        <button type="submit" class="btn btn--primary btn--full">登录管理后台</button>
+      </form>
+      <div class="login-footer">
+        <a href="index.html">← 返回 PlayTAFA 官网首页</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 主后台界面 -->
+  <div id="app-view" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="sidebar__brand">
+        <div class="brand-mark"><span class="admin-logo-mark" aria-hidden="true"></span>PlayTAFA</div>
+        <div class="brand-sub">Studio Console · 本地模式</div>
+      </div>
+
+      <nav class="sidebar__nav" aria-label="后台导航">
+        <button type="button" class="nav-item" data-tab="home">
+          <span class="nav-item__label">主页编辑</span>
+        </button>
+        <button type="button" class="nav-item is-active" data-tab="games">
+          <span class="nav-item__label">游戏作品</span>
+          <span id="count-games" class="nav-badge">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="films">
+          <span class="nav-item__label">影片作品</span>
+          <span id="count-films" class="nav-badge">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="news">
+          <span class="nav-item__label">动态 / 新闻</span>
+          <span id="count-news" class="nav-badge">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="people">
+          <span class="nav-item__label">团队成员</span>
+          <span id="count-people" class="nav-badge">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="profile">
+          <span class="nav-item__label">工作室简介</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="global">
+          <span class="nav-item__label">全局与页脚</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="festivals">
+          <span class="nav-item__label">节日彩蛋</span>
+          <span id="badge-festivals" class="nav-badge">关</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="subscribers">
+          <span class="nav-item__label">订阅用户</span>
+          <span id="count-subscribers" class="nav-badge">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="uploads">
+          <span class="nav-item__label">上传资源库</span>
+          <span id="count-uploads" class="nav-badge">0</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="settings">
+          <span class="nav-item__label">设置与迁云</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__links">
+        <p class="sidebar__section-title">快速预览前台</p>
+        <a href="index.html" target="_blank" rel="noopener">官网首页 ↗</a>
+        <a href="games.html" target="_blank" rel="noopener">游戏列表页 ↗</a>
+        <a href="films.html" target="_blank" rel="noopener">影片作品页 ↗</a>
+        <a href="news.html" target="_blank" rel="noopener">动态 / 新闻页 ↗</a>
+        <a href="profile.html" target="_blank" rel="noopener">工作室简介页 ↗</a>
+        <a href="people.html" target="_blank" rel="noopener">团队成员页 ↗</a>
+      </div>
+
+      <div class="sidebar__foot">
+        <button id="btn-export-json" type="button" class="btn btn--ghost btn--sm">导出 studio.json</button>
+        <button id="btn-logout" type="button" class="btn btn--ghost btn--sm">退出登录</button>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div>
+          <h1 id="view-title" class="view-title">游戏作品管理</h1>
+          <p id="view-desc" class="view-desc">发布新游戏、上传实机视频与安装包，控制首页首屏轮播与主打展示。</p>
+        </div>
+        <div class="topbar__actions">
+          <span id="sync-status" class="status-pill">已连接本地服务</span>
+          <button id="btn-primary-add" type="button" class="btn btn--primary">+ 发布新游戏</button>
+        </div>
+      </header>
+
+      <!-- 0. 主页编辑面板 -->
+      <section id="panel-home" class="panel" hidden></section>
+
+      <!-- 1. 游戏列表面板 -->
+      <section id="panel-games" class="panel">
+        <div id="games-list" class="item-list"></div>
+        <div id="bar-games" class="panel-action-bar"></div>
+      </section>
+
+      <!-- 2. 影片列表面板 -->
+      <section id="panel-films" class="panel" hidden>
+        <div id="films-list" class="item-list"></div>
+        <div id="bar-films" class="panel-action-bar"></div>
+      </section>
+
+      <!-- 2.5 动态 / 新闻面板 -->
+      <section id="panel-news" class="panel" hidden>
+        <div id="news-list" class="item-list"></div>
+        <div id="bar-news" class="panel-action-bar"></div>
+      </section>
+
+      <!-- 3. 团队成员面板 -->
+      <section id="panel-people" class="panel" hidden>
+        <div id="people-alpha-bar" class="alpha-bar"></div>
+        <div id="people-list" class="people-admin-grid"></div>
+        <div id="bar-people" class="panel-action-bar"></div>
+      </section>
+
+      <!-- 3.5 工作室简介编辑面板 -->
+      <section id="panel-profile" class="panel" hidden></section>
+
+      <!-- 3.6 全局导航、开场动画与页脚设置面板 -->
+      <section id="panel-global" class="panel" hidden></section>
+
+      <!-- 3.65 节日氛围与彩蛋管理面板 -->
+      <section id="panel-festivals" class="panel" hidden></section>
+
+      <!-- 3.7 订阅用户与邮箱提醒配置面板 -->
+      <section id="panel-subscribers" class="panel" hidden></section>
+
+      <!-- 4. 上传资源库面板 -->
+      <section id="panel-uploads" class="panel" hidden>
+        <div class="toolbar">
+          <div class="segmented" id="upload-filter-bar">
+            <button type="button" class="is-active" data-cat="all">全部文件</button>
+            <button type="button" data-cat="packages">游戏安装包</button>
+            <button type="button" data-cat="videos">实机视频</button>
+            <button type="button" data-cat="images">图片素材</button>
+          </div>
+          <div class="toolbar__right">
+            <span id="uploads-total" class="muted">总占用：0 B</span>
+            <label class="btn btn--primary btn--sm upload-quick-btn">
+              <span>+ 上传文件到资源库</span>
+              <input id="quick-upload-input" type="file" hidden />
+            </label>
+          </div>
+        </div>
+        <div id="quick-upload-progress" class="progress-box" hidden></div>
+        <div id="uploads-list" class="uploads-table-wrap"></div>
+      </section>
+
+      <!-- 5. 设置与迁云面板 -->
+      <section id="panel-settings" class="panel" hidden>
+        <div class="settings-grid">
+          <div class="card-box">
+            <h2>修改后台登录密码</h2>
+            <p class="muted">密码使用 scrypt 加盐哈希保存在 <code>server/config.json</code>（已加入 <code>.gitignore</code>，不会泄露到仓库）。</p>
+            <form id="password-form" class="stack-form">
+              <label class="field">
+                <span>当前密码</span>
+                <input name="currentPassword" type="password" required />
+              </label>
+              <label class="field">
+                <span>新密码（至少 6 位）</span>
+                <input name="newPassword" type="password" minlength="6" required />
+              </label>
+              <label class="field">
+                <span>确认新密码</span>
+                <input name="confirmPassword" type="password" minlength="6" required />
+              </label>
+              <button type="submit" class="btn btn--primary">保存新密码</button>
+            </form>
+          </div>
+
+          <div class="card-box">
+            <h2>双轨架构与未来迁云说明</h2>
+            <ul class="guide-list">
+              <li><strong>前台零阻塞开发：</strong>您照常修改 <code>index.html</code> / <code>style.css</code> / <code>games.html</code> 等视觉与样式，前台自动按「本地 API → <code>data/studio.json</code> → HTML 内置兜底」三层读取，不开后端也不会白屏。</li>
+              <li><strong>数据即时落盘同步：</strong>后台每次新增/修改都会原子写入 <code>data/studio.json</code>，上传的大文件按类别存入 <code>uploads/images</code>、<code>uploads/videos</code>、<code>uploads/packages</code>。</li>
+              <li><strong>大文件流式上传：</strong>上传 300MB–2GB 游戏安装包时直接流式写盘，不吃内存，支持实时进度与速率显示。</li>
+              <li><strong>一键迁云路线：</strong>后续上线时，只需替换 <code>server/storage.js</code> 存储适配器（对接 Cloudflare R2 + D1 或 阿里云 OSS / 腾讯云 COS），前台页面与本后台代码完全无需重写。</li>
+            </ul>
+            <div class="card-box__actions">
+              <button id="btn-export-json-2" type="button" class="btn btn--secondary">下载当前 studio.json 备份</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 通用抽屉编辑器（游戏 / 影片 / 成员） -->
+  <div id="editor-drawer" class="drawer" aria-hidden="true">
+    <div class="drawer__backdrop" data-close-drawer></div>
+    <div class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <header class="drawer__header">
+        <div>
+          <h2 id="drawer-title">编辑内容</h2>
+          <p id="drawer-subtitle" class="muted"></p>
+        </div>
+        <button type="button" class="icon-btn" data-close-drawer aria-label="关闭">✕</button>
+      </header>
+      <div id="drawer-body" class="drawer__body"></div>
+      <footer class="drawer__footer">
+        <button type="button" class="btn btn--ghost" data-close-drawer>取消</button>
+        <button id="drawer-save-btn" type="button" class="btn btn--primary">确认写入列表</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="admin.js?v=15"></script>
+</body>
+</html>

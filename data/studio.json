@@ -1,0 +1,946 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-14T06:59:34.039Z",
+  "taxonomies": {
+    "gameThemes": [
+      {
+        "value": "fighting",
+        "label": "格斗对战"
+      },
+      {
+        "value": "宣传片",
+        "label": "宣传片"
+      },
+      {
+        "value": "simulation",
+        "label": "模拟经营"
+      },
+      {
+        "value": "action-brawl",
+        "label": "动作割草"
+      },
+      {
+        "value": "casual-collection",
+        "label": "校园收集"
+      }
+    ],
+    "gameFormats": [
+      {
+        "value": "interactive",
+        "label": "实时交互游戏"
+      },
+      {
+        "value": "ascii-艺术",
+        "label": "ASCII 艺术"
+      }
+    ],
+    "filmThemes": [
+      {
+        "value": "art",
+        "label": "影像艺术"
+      },
+      {
+        "value": "exhibition",
+        "label": "展览纪录"
+      },
+      {
+        "value": "futures",
+        "label": "积极未来"
+      },
+      {
+        "value": "宣传片",
+        "label": "宣传片"
+      }
+    ],
+    "filmFormats": [
+      {
+        "value": "short",
+        "label": "艺术短片"
+      },
+      {
+        "value": "commercial",
+        "label": "品牌影片"
+      }
+    ]
+  },
+  "siteContent": {
+    "global": {
+      "brandName": "PlayTAFA",
+      "nav": {
+        "home": "首页",
+        "games": "游戏",
+        "films": "影片",
+        "news": "动态",
+        "studio": "工作室",
+        "profile": "简介",
+        "people": "团队成员",
+        "contact": "联系我们"
+      },
+      "loader": {
+        "phrase": "Play With Us",
+        "sub": "Games · Videos · News",
+        "logoText": "PlayTAFA"
+      },
+      "pageHeaders": {
+        "homeTitle": "PlayTAFA · 媒体艺术与体验设计工作室",
+        "gamesSubtitle": "以实时模拟、生成算法与空间交互构建鲜活的游戏世界",
+        "filmsSubtitle": "为银幕、巨型建筑屏幕与远见品牌打造的影片导演与动态影像",
+        "newsSubtitle": "记录 PlayTAFA 的每一次发布、展览现场、技术对谈与跨界实验",
+        "peopleTitle": "团队成员",
+        "profileTitle": "工作室简介"
+      },
+      "footer": {
+        "contactHeading": "联系我们：",
+        "email": "wanzhuantianmei@gmail.com",
+        "newsletterHeading": "订阅通讯：",
+        "newsletterPlaceholder": "邮箱地址",
+        "newsletterBtn": "提交",
+        "socialHeading": "关注我们：",
+        "xiaohongshuUrl": "https://www.xiaohongshu.com/user/profile/5bfaa8eb45cc4e0001355829?xsec_token=ABC4q7cEP_GyvowgZ8u77eKGWBPF20DQGhn-0klpCJkQk%3D&xsec_source=pc_search",
+        "douyinUrl": "https://www.douyin.com/user/MS4wLjABAAAA3hbirwEM8NOYO4p87GeJYP-Pa4oSOlwrjDagZQFL-UStniYENAgaC_cTo0xQMaPS?from_tab_name=main",
+        "weixinUrl": "https://weixin.qq.com/sph/ARX86YnRXr",
+        "legalText": "法律声明"
+      }
+    },
+    "home": {
+      "intro": {
+        "line1": "我们是一支研究AIGC、游戏与数字艺术的工作室",
+        "line2": "用「玩」的直觉，探索视觉与交互的边界",
+        "line3": "在这里，游戏、影像与数字实验不断生长……"
+      },
+      "systems": [
+        {
+          "sourceType": "",
+          "sourceId": "",
+          "title": "进入玩转天美的世界",
+          "desc": "进入崭新的元宇宙",
+          "video": "resources/videos/studio/cloud-arch-star-trail-1080p.mp4",
+          "poster": ""
+        },
+        {
+          "sourceType": "film",
+          "sourceId": "playtafa",
+          "title": "玩转天美",
+          "desc": "所有画面均由代码实时生成，每帧由21600个字符单元构成。",
+          "video": "resources/videos/studio/playtafa-hd.mp4",
+          "poster": "resources/images/games/showcase/playtafa-hero.png"
+        },
+        {
+          "sourceType": "film",
+          "sourceId": "guagua-opening",
+          "title": "瓜瓜开场",
+          "desc": "天津美术学院人工智能艺术学院微缩定格风格开场短片，戴贝雷帽的橘猫瓜瓜在暖光案头剧场翻开奇幻故事书。",
+          "video": "resources/videos/studio/guagua-opening.mp4",
+          "poster": "resources/images/films/guagua-opening.jpg"
+        },
+        {
+          "sourceType": "film",
+          "sourceId": "easter-egg",
+          "title": "彩蛋",
+          "desc": "超宽银幕黏土质感动物群像实验短片，以细腻的偶动画造型与克制镜头语言编织荒诞而温暖的森林寓言。",
+          "video": "resources/videos/studio/easter-egg.mp4",
+          "poster": "resources/images/films/easter-egg.jpg"
+        },
+        {
+          "sourceType": "film",
+          "sourceId": "huishan-tea-gathering",
+          "title": "每日读画 · 惠山茶会图",
+          "desc": "人民网《每日读画》AI 辅助动态影像作品，以当代趣味叙事活化明代文徵明名作《惠山茶会图》，重现吴门雅集风韵。",
+          "video": "resources/videos/studio/huishan-tea-gathering.mp4",
+          "poster": "resources/images/films/huishan-tea-gathering.jpg"
+        }
+      ],
+      "prototypeSection": {
+        "heading": "工作室最新自研游戏作品......",
+        "extraVideo": ""
+      },
+      "projectsSection": {
+        "heading": "这些原型孕育了我们的项目……",
+        "items": [
+          {
+            "id": "guagua-lianyi-project",
+            "sourceType": "game",
+            "sourceId": "guagua-lianyi",
+            "title": "玩转天美早期大厅 · 瓜瓜炼艺",
+            "video": "resources/videos/games/guagua-lianyi.mp4"
+          }
+        ]
+      },
+      "transitionHeading": "并最终成就……",
+      "exhibitions": {
+        "heading": "游戏厅",
+        "subheading": "天美艺术街区游戏厅",
+        "video": ""
+      },
+      "partners": {
+        "heading": "合作伙伴",
+        "items": [
+          {
+            "name": "人民网",
+            "href": "#"
+          },
+          {
+            "name": "中国联通",
+            "href": "#"
+          },
+          {
+            "name": "大明眼镜",
+            "href": "#"
+          }
+        ]
+      }
+    },
+    "profile": {
+      "title": "工作室简介",
+      "blocks": [
+        {
+          "type": "text",
+          "span": "cb-span-8-c3",
+          "text": "我们是「谋加班」—— 一支由数字艺术工作者、游戏工作者、视觉艺术工作者组成的游戏与数字艺术创作团队，，持续探索AIGC、游戏、动态影像与交互实验。",
+          "src": "",
+          "alt": ""
+        },
+        {
+          "type": "image",
+          "span": "cb-span-12",
+          "text": "",
+          "src": "resources/images/team/huluwa-group.svg",
+          "alt": "PlayTAFA 葫芦娃工作室大合照"
+        },
+        {
+          "type": "text",
+          "span": "cb-span-8-c3",
+          "text": "针对每一个项目，我们都会从跨领域团队中组建专属团队——从雕塑到作曲，从动画到程序开发者。",
+          "src": "",
+          "alt": ""
+        }
+      ]
+    },
+    "festivals": {
+      "activeFestival": "winter",
+      "winter": {
+        "snowEnabled": true,
+        "snowIntensity": "light",
+        "footerSnowEnabled": true,
+        "easterEggsEnabled": true
+      }
+    }
+  },
+  "games": [
+    {
+      "id": "tianmei-duel",
+      "title": "天美对决",
+      "en": "Tianmei Duel",
+      "displayTitle": "天美对决 · Tianmei Duel",
+      "tagline": "以天美校园为舞台的像素风 2D 格斗对决",
+      "year": "2026",
+      "platform": "WINDOWS PC · GODOT",
+      "genre": "2D 像素格斗",
+      "listMeta": "2D 像素格斗",
+      "meta": "PlayTAFA 原创研发 · 单人闯关 / 双人对战 · 2026",
+      "themes": [
+        "fighting"
+      ],
+      "formats": [
+        "interactive"
+      ],
+      "featuredInHero": true,
+      "heroTag": "主打新作 · 2D 像素格斗",
+      "heroDesc": "以天美校园为舞台的像素风 2D 校园格斗，在连段、招架与替身博弈中释放满屏剑气与绝技。",
+      "heroCtaText": "进入游戏详情",
+      "heroGhostText": "全部游戏",
+      "heroGhostHref": "games.html",
+      "featuredOnHome": true,
+      "homeNote": "最新像素风 2D 校园格斗新作《天美对决》，以天美校园为舞台，现已开放实机演示与试玩。",
+      "homeSubtitle": "像素风 2D 校园格斗新作 · 天纬路 A 楼夜景实机对战",
+      "homeStills": [
+        {
+          "src": "resources/images/games/tianmei-duel/tianmei-duel-logo.jpg",
+          "alt": "天美对决主视觉",
+          "cap": "主视觉 · 火焰校门"
+        },
+        {
+          "src": "resources/images/games/tianmei-duel/tianmei-duel-combat.jpg",
+          "alt": "天美对决实机必杀技画面",
+          "cap": "实机对战 · 必杀剑气"
+        }
+      ],
+      "heroImg": "resources/images/games/tianmei-duel/banner-tianmei-duel.jpg?v=2",
+      "wordmarkImg": "resources/images/games/tianmei-duel/tianmei-duel-wordmark.png",
+      "coverImg": "resources/images/games/tianmei-duel/tianmei-duel-logo.jpg",
+      "mediaBg": "resources/images/games/tianmei-duel/tianmei-duel-arch.jpg",
+      "video": "resources/videos/games/tianmei-duel.mp4",
+      "poster": "resources/images/games/tianmei-duel/tianmei-duel-poster.jpg",
+      "download": {
+        "label": "下载游戏 · Windows",
+        "file": "TianmeiDuel.exe",
+        "size": "366 MB",
+        "version": "v1.0",
+        "href": ""
+      },
+      "packageDesc": "收录《天美对决》实机对战录屏、天纬路 A 楼夜景舞台截图与火焰校门官方主视觉。",
+      "features": [
+        {
+          "heading": "校园地标与东方墨韵交汇",
+          "body": "以天津美术学院为标志性对战舞台，将紫花映灯的学院建筑、观战人群与高燃像素格斗美学融为一体。"
+        },
+        {
+          "heading": "硬核连段与精准攻防博弈",
+          "body": "围绕多段派生连击、防御格管理（O 防御）与受击反制（P 替身）构建紧凑节奏，在瞬息之间逆转战局。"
+        },
+        {
+          "heading": "个性鲜明的原创斗士阵容",
+          "body": "挥舞巨笔山河卷的邱校、手执青锋剑气的青岚、疾影凌厉的赤影……每位角色均拥有专属招式模组。"
+        },
+        {
+          "heading": "单机四重难度固定路线闯关",
+          "body": "涵盖简单、普通、困难与通关解锁的地狱模式，地狱人机战下防御恢复减半且限次替身，带来极具挑战性的街机通关体验。"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "resources/images/games/tianmei-duel/tianmei-duel-poster.jpg",
+          "cap": "实机交锋 · 青岚 vs 邱校（天纬路 A 楼夜景）"
+        },
+        {
+          "src": "resources/images/games/tianmei-duel/tianmei-duel-combat.jpg",
+          "cap": "必杀演出 · 满屏青岚剑气破空"
+        },
+        {
+          "src": "resources/images/games/tianmei-duel/tianmei-duel-qinglan.jpg",
+          "cap": "角色必杀特写 · 青岚"
+        },
+        {
+          "src": "resources/images/games/tianmei-duel/tianmei-duel-chiying.jpg",
+          "cap": "角色必杀特写 · 赤影"
+        },
+        {
+          "src": "resources/images/games/tianmei-duel/tianmei-duel-logo.jpg",
+          "cap": "官方主视觉 · 火焰校门"
+        },
+        {
+          "src": "resources/images/games/tianmei-duel/banner-tianmei-duel.jpg?v=2",
+          "cap": "官方宣传主视觉 · 双雄对峙"
+        }
+      ]
+    },
+    {
+      "id": "affordable-gallery",
+      "title": "买得起画廊",
+      "en": "Affordable Gallery",
+      "displayTitle": "买得起画廊 · Affordable Gallery",
+      "tagline": "化身美院艺术策展人，在毕业展厅中筹备开馆、迎客导览并卖出每一件藏品",
+      "year": "2026",
+      "platform": "WINDOWS PC",
+      "genre": "模拟经营 · 策展体验",
+      "listMeta": "模拟经营 · 策展体验",
+      "meta": "PlayTAFA 谋加班原创研发 · 单人模拟经营 · 2026",
+      "themes": [
+        "simulation"
+      ],
+      "formats": [
+        "interactive"
+      ],
+      "featuredInHero": true,
+      "heroTag": "原创模拟经营 · 美院策展",
+      "heroDesc": "扮演一名手忙脚乱的艺术策展人，亲手打理绘画、雕塑与数字媒体展区，在观众满意度与展厅秩序的博弈中把画廊藏品全部卖出去。",
+      "heroCtaText": "进入游戏详情",
+      "heroGhostText": "全部游戏",
+      "heroGhostHref": "games.html",
+      "featuredOnHome": false,
+      "homeNote": "以美院毕业展厅为灵感的模拟经营新作《买得起画廊》，亲手体验开馆布展、观众导览与艺术品交易的鲜活日常。",
+      "homeSubtitle": "美院毕业展厅模拟经营 · 策展、导览与画廊成交博弈",
+      "homeStills": [
+        {
+          "src": "resources/images/games/affordable-gallery/shot-2.jpg",
+          "alt": "买得起画廊热闹展厅实机画面",
+          "cap": "展览进行中 · 人潮涌动"
+        },
+        {
+          "src": "resources/images/games/affordable-gallery/shot-4.jpg",
+          "alt": "买得起画廊角色剧情彩蛋",
+          "cap": "美院彩蛋 · 赶完毕设的灵魂出窍"
+        }
+      ],
+      "heroImg": "resources/images/games/affordable-gallery/shot-2.jpg",
+      "wordmarkImg": "",
+      "coverImg": "resources/images/games/affordable-gallery/shot-2.jpg",
+      "mediaBg": "resources/images/games/affordable-gallery/shot-1.jpg",
+      "video": "resources/videos/games/affordable-gallery.mp4",
+      "poster": "resources/images/games/affordable-gallery/shot-2.jpg",
+      "download": null,
+      "packageDesc": "收录《买得起画廊》完整实机演示视频、开馆筹备与展厅经营实机画面及工作室成员彩蛋剧情截图。",
+      "features": [
+        {
+          "heading": "还原美院毕业展的鲜活微缩展厅",
+          "body": "将绘画作品区、中央巨幅石膏胸像雕塑区、数字媒体毕业创作区与展厅服务台浓缩进柔和手绘像素空间，观展动线与展签细节一应俱全。"
+        },
+        {
+          "heading": "从开馆筹备到成交闭环的策展节奏",
+          "body": "开馆前逐一启动投影与数媒设备、巡检展品状态；开馆后迎接源源不断的观展访客，回应咨询与导览需求，把画廊里的艺术作品精准推荐给藏家并促成成交。"
+        },
+        {
+          "heading": "四维指标平衡与突发状况处理",
+          "body": "围绕「作品完整度」「观众满意度」「展厅整洁度」「展览趣味值」构建实时经营张力——既要及时制止试图触摸雕塑的观众、清理展厅垃圾，也要保证讲解与成交效率。"
+        },
+        {
+          "heading": "藏满美院日常梗与成员彩蛋",
+          "body": "不仅有性格各异、装扮抢眼的趣味观展 NPC，更有工作室成员以角色身份亲自客串剧情对话，把熬夜布展、赶完毕设的真实美院生活写进轻松幽默的互动体验。"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "resources/images/games/affordable-gallery/shot-1.jpg",
+          "cap": "开馆准备 · 启动数媒与投影展区并完成作品巡检"
+        },
+        {
+          "src": "resources/images/games/affordable-gallery/shot-2.jpg",
+          "cap": "展览进行中 · 中央雕塑区与绘画展墙迎来观展高峰"
+        },
+        {
+          "src": "resources/images/games/affordable-gallery/shot-3.jpg",
+          "cap": "实时策展博弈 · 响应观众咨询与维护四维展厅指标"
+        },
+        {
+          "src": "resources/images/games/affordable-gallery/shot-4.jpg",
+          "cap": "趣味剧情彩蛋 · 赶完毕设的工作室成员登场对话"
+        }
+      ]
+    },
+    {
+      "id": "hand-it-over",
+      "title": "拿来吧你",
+      "en": "Hand It Over!",
+      "displayTitle": "拿来吧你 · Hand It Over!",
+      "tagline": "支持单机与多人对战的东方奇趣割草乱斗，越升越大、越打越爽",
+      "year": "2026",
+      "platform": "WINDOWS PC",
+      "genre": "动作割草 · 单机 / 多人对战",
+      "listMeta": "动作割草 · 单机 / 多人对战",
+      "meta": "PlayTAFA 谋加班原创研发 · 单人闯关 / 10人多人匹配 · 2026",
+      "themes": [
+        "action-brawl"
+      ],
+      "formats": [
+        "interactive"
+      ],
+      "featuredInHero": true,
+      "heroTag": "动作割草 · 单机 / 多人对战",
+      "heroDesc": "单人爽快割草与 10 人同图乱斗自由切换！不断吸收经验升级，让角色体型肉眼可见地膨胀变大，解锁满屏环刃与东方奇趣绝技横扫全场。",
+      "heroCtaText": "进入游戏详情",
+      "heroGhostText": "全部游戏",
+      "heroGhostHref": "games.html",
+      "featuredOnHome": false,
+      "homeNote": "支持单机与多人乱斗的动作割草新作《拿来吧你》，融合东方工艺角色、成长变大机制与高燃技能连招。",
+      "homeSubtitle": "单机 / 多人动作割草竞技 · 体型膨胀成长与四大东方绝技",
+      "homeStills": [
+        {
+          "src": "resources/images/games/hand-it-over/shot-3.jpg",
+          "alt": "拿来吧你高能对战与连续收服实机画面",
+          "cap": "实机乱斗 · 体型成长与连续收服"
+        },
+        {
+          "src": "resources/images/games/hand-it-over/shot-2.jpg",
+          "alt": "拿来吧你四大技能与十人排行榜画面",
+          "cap": "多人匹配 · 四大东方技能实战"
+        }
+      ],
+      "heroImg": "resources/images/games/hand-it-over/shot-3.jpg",
+      "wordmarkImg": "",
+      "coverImg": "resources/images/games/hand-it-over/shot-3.jpg",
+      "mediaBg": "resources/images/games/hand-it-over/shot-4.jpg",
+      "video": "resources/videos/games/hand-it-over.mp4",
+      "poster": "resources/images/games/hand-it-over/shot-3.jpg",
+      "download": null,
+      "packageDesc": "收录《拿来吧你》完整实机对战录屏、10人匹配界面、等级体量膨胀演示及四大技能实战截图。",
+      "features": [
+        {
+          "heading": "越升越大、越打越强的直观成长爽感",
+          "body": "从 Lv.1 的小巧身形起步，随着不断收服目标、收割经验与体量飙升（从数千一路暴涨至数万），角色体型肉眼可见地变大，环绕剑气范围、护盾厚度与压迫感同步成倍跃升。"
+        },
+        {
+          "heading": "单机割草与 10 人多人乱斗双模式",
+          "body": "既可以单人畅享无双清屏的解压割草，也能进入 5 分钟展示匹配或 12 分钟标准匹配，与 10 位玩家在动态排行榜中实时追逐淘汰、争夺全场霸主。"
+        },
+        {
+          "heading": "四大东方文化意象主动绝技",
+          "body": "围绕「影 · 傀儡术」「狮 · 采青」「猫 · 猫客虎劲」「瓷 · 请君入瓮」四槽主动技能构建节奏鲜明的攻防与控场连携，在不同等级阶段打出截然不同的拉扯与收割体验。"
+        },
+        {
+          "heading": "传统工艺角色与暖色街区潮玩美学",
+          "body": "影偶、墨笔、醒狮、青瓷、纸鸢、泥娃、游龙等灵感源自中国传统工艺与民俗的 Q 版角色齐聚暖色调砖瓦街区，在明快可爱的画风下碰撞出高密度的竞技火花。"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "resources/images/games/hand-it-over/shot-1.jpg",
+          "cap": "大厅匹配 · 支持 5 分钟展示局与 12 分钟标准 10 人对战"
+        },
+        {
+          "src": "resources/images/games/hand-it-over/shot-2.jpg",
+          "cap": "中期发育 · 环绕光刃与护盾交锋，四大东方技能各显神通"
+        },
+        {
+          "src": "resources/images/games/hand-it-over/shot-3.jpg",
+          "cap": "高能对抗 · Lv.9 体型显著膨胀，触发「连续收服 × 7」连杀播报"
+        },
+        {
+          "src": "resources/images/games/hand-it-over/shot-4.jpg",
+          "cap": "满级碾压 · Lv.10 体量突破 27,000，坐镇排行榜前列横扫街区"
+        }
+      ]
+    },
+    {
+      "id": "guagua-lianyi",
+      "title": "玩转天美大厅 · 瓜瓜炼艺",
+      "en": "PlayTAFA Early Lobby · Guagua Art Hunt",
+      "displayTitle": "玩转天美大厅 · 瓜瓜炼艺",
+      "tagline": "工作室早期原型项目：3D 校园交互游戏大厅无缝穿梭至 2D 手绘猫咪寻物搜集小游戏",
+      "year": "2025",
+      "platform": "MOBILE · 早期原型",
+      "genre": "3D 校园大厅 · 2D 寻物搜集",
+      "listMeta": "校园大厅 · 寻物搜集",
+      "meta": "PlayTAFA 早期自研原型 · 3D 漫游大厅 + 2D 搜集小游戏",
+      "themes": [
+        "casual-collection"
+      ],
+      "formats": [
+        "interactive"
+      ],
+      "featuredInHero": false,
+      "heroTag": "早期原型 · 3D 大厅 × 2D 寻物",
+      "heroDesc": "由 3D 玩转天美早期校园交互大厅与 2D 手绘寻物搜集小游戏《瓜瓜炼艺》组成的早期合集原型，记录了工作室游戏探索的起点。",
+      "heroCtaText": "进入游戏详情",
+      "heroGhostText": "全部游戏",
+      "heroGhostHref": "games.html",
+      "featuredOnHome": false,
+      "homeNote": "",
+      "homeSubtitle": "",
+      "homeStills": [],
+      "heroImg": "resources/images/games/guagua-lianyi/shot-2.jpg",
+      "wordmarkImg": "",
+      "coverImg": "resources/images/games/guagua-lianyi/shot-2.jpg",
+      "mediaBg": "resources/images/games/guagua-lianyi/shot-3.jpg",
+      "video": "resources/videos/games/guagua-lianyi.mp4",
+      "poster": "resources/images/games/guagua-lianyi/shot-2.jpg",
+      "download": null,
+      "packageDesc": "由玩转天美早期 3D 游戏大厅与《瓜瓜炼艺》共 9 段移动端实机录屏剪辑而成，完整保留 3D 校园漫游、弹窗入口、猫咪波点转场与 2D 手绘寻物搜集体验。",
+      "features": [
+        {
+          "heading": "3D 玩转天美早期校园游戏大厅",
+          "body": "以低多边形风格还原天津美术学院牌楼、林荫道、球场与教学楼，支持虚拟摇杆自由奔跑漫游、公告传送与趣味互动，作为串联校园小游戏的立体入口。"
+        },
+        {
+          "heading": "大厅传送门与猫咪波点无缝转场",
+          "body": "在 3D 校园大厅探索触发《瓜瓜炼艺》入口弹窗后，伴随五只风格各异的小猫波点过场动画，轻快切入 2D 手绘天美微缩世界。"
+        },
+        {
+          "heading": "《瓜瓜炼艺》手绘全景寻物搜集",
+          "body": "在铺满涂鸦斑马线、天美主楼、喷泉广场、美术馆、森林艺术工坊与「写作与沟通」小屋的手绘长卷中，对照底部 30 项收集清单寻找隐藏画材、小鱼与校园彩蛋。"
+        },
+        {
+          "heading": "瓜瓜手账与陈列室成长记录",
+          "body": "内置「瓜瓜手账」与「陈列室」收集系统，在轻松治愈的猫咪校园日常里串联起美术学院的课程记忆与生活意趣，为后续多款工作室正式作品奠定了原型基础。"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "resources/images/games/guagua-lianyi/shot-1.jpg",
+          "cap": "早期 3D 校园游戏大厅 · 在低多边形天美林荫道自由漫游探索"
+        },
+        {
+          "src": "resources/images/games/guagua-lianyi/shot-2.jpg",
+          "cap": "入口触发 · 3D 大厅内弹出《瓜瓜炼艺》主题传送卡"
+        },
+        {
+          "src": "resources/images/games/guagua-lianyi/shot-3.jpg",
+          "cap": "2D 手绘校园全景 · 天美主楼、猫形石膏像、美术馆与森林艺术工坊"
+        },
+        {
+          "src": "resources/images/games/guagua-lianyi/shot-4.jpg",
+          "cap": "寻物搜集实机 · 「写作与沟通」小屋、涂鸦街道与 30 项画材收集清单"
+        }
+      ]
+    }
+  ],
+  "films": [
+    {
+      "id": "playtafa",
+      "title": "玩转天美",
+      "en": "PlayTAFA",
+      "desc": "所有画面均由代码实时生成，每帧由21600个字符单元构成。",
+      "video": "resources/videos/studio/playtafa-hd.mp4",
+      "poster": "resources/images/games/showcase/playtafa-hero.png",
+      "span": "tile-span-6",
+      "themes": [
+        "宣传片"
+      ],
+      "formats": [],
+      "tags": [
+        "代码实时模拟",
+        "宣传片"
+      ],
+      "featuredInHero": true,
+      "heroTag": "玩转天美宣传片· ASCII 艺术",
+      "heroDesc": "所有画面均由代码实时生成，每帧由21600个字符单元构成。",
+      "heroCtaText": "观看影片",
+      "heroGhostText": "全部影片",
+      "heroGhostHref": "films.html"
+    },
+    {
+      "id": "guagua-opening",
+      "title": "天津美院 2026 毕业季开场片 · 瓜瓜开场",
+      "en": "TAFA 2026 Graduation Opening · Guagua",
+      "desc": "天津美术学院 2026 年毕业季 AI 生成开场短片，以橘猫瓜瓜的微缩剧场之旅串联起 5 门特色通识课程的视觉想象。",
+      "video": "resources/videos/studio/guagua-opening.mp4",
+      "poster": "resources/images/films/guagua-opening.jpg",
+      "span": "tile-span-6",
+      "themes": [
+        "art"
+      ],
+      "formats": [
+        "short"
+      ],
+      "tags": [
+        "2026 毕业季",
+        "AI 生成影像",
+        "开场短片"
+      ],
+      "featuredInHero": true,
+      "heroTag": "2026 毕业季 · AI 开场短片",
+      "heroDesc": "天津美术学院 2026 年毕业季 AI 生成开场短片，以橘猫瓜瓜的微缩剧场之旅串联起 5 门特色通识课程的视觉想象。",
+      "heroCtaText": "观看影片",
+      "heroGhostText": "全部影片",
+      "heroGhostHref": "films.html"
+    },
+    {
+      "id": "easter-egg",
+      "title": "天津美院 2026 毕业季彩蛋 · 未来「六个一」",
+      "en": "TAFA 2026 Graduation Finale · Six Initiatives",
+      "desc": "天津美术学院 2026 年毕业季彩蛋短片，以定格偶动画质感与充满童趣的影像叙事，展开面向未来的「六个一」创作与实践图景。",
+      "video": "resources/videos/studio/easter-egg.mp4",
+      "poster": "resources/images/films/easter-egg.jpg",
+      "span": "tile-span-4-left",
+      "themes": [
+        "art"
+      ],
+      "formats": [
+        "short"
+      ],
+      "tags": [
+        "2026 毕业季",
+        "毕业季彩蛋",
+        "六个一"
+      ],
+      "featuredInHero": true,
+      "heroTag": "2026 毕业季 · 未来彩蛋",
+      "heroDesc": "天津美术学院 2026 年毕业季彩蛋短片，以定格偶动画质感与充满童趣的影像叙事，展开面向未来的「六个一」创作与实践图景。",
+      "heroCtaText": "观看影片",
+      "heroGhostText": "全部影片",
+      "heroGhostHref": "films.html"
+    },
+    {
+      "id": "huishan-tea-gathering",
+      "title": "每日读画 · 惠山茶会图",
+      "en": "Huishan Tea Gathering",
+      "desc": "人民网《每日读画》AI 辅助动态影像作品，以当代趣味叙事活化明代文徵明名作《惠山茶会图》，重现吴门雅集风韵。",
+      "video": "resources/videos/studio/huishan-tea-gathering.mp4",
+      "poster": "resources/images/films/huishan-tea-gathering.jpg",
+      "span": "tile-span-4-right",
+      "themes": [
+        "art"
+      ],
+      "formats": [
+        "short"
+      ],
+      "tags": [
+        "每日读画",
+        "AI 动态影像"
+      ],
+      "featuredInHero": true,
+      "heroTag": "动态影像 · 每日读画",
+      "heroDesc": "人民网《每日读画》AI 辅助动态影像作品，以当代趣味叙事活化明代文徵明名作《惠山茶会图》，重现吴门雅集风韵。",
+      "heroCtaText": "观看影片",
+      "heroGhostText": "全部影片",
+      "heroGhostHref": "films.html"
+    },
+    {
+      "id": "tafa-on-paper",
+      "title": "纸上天美",
+      "en": "TAFA on Paper",
+      "desc": "视觉以撕纸、版画、印刷网点、手绘涂鸦与错位拼贴构筑而成；石膏像、观察世界的眼睛、飞燕与背着画板骑车的学生跃然纸上，配以原创轻爵士节奏，融入铅笔摩擦与撕纸音效。",
+      "video": "resources/videos/studio/tafa-on-paper.mp4",
+      "poster": "resources/images/films/tafa-on-paper.jpg",
+      "span": "tile-span-6",
+      "themes": [
+        "art"
+      ],
+      "formats": [
+        "short"
+      ],
+      "tags": [
+        "拼贴动画",
+        "版画网点",
+        "原创轻爵士"
+      ],
+      "featuredInHero": false,
+      "heroTag": "动态影像 · 拼贴短片",
+      "heroDesc": "视觉以撕纸、版画、印刷网点、手绘涂鸦与错位拼贴构筑而成；石膏像、观察世界的眼睛、飞燕与背着画板骑车的学生跃然纸上，配以原创轻爵士节奏，融入铅笔摩擦与撕纸音效。",
+      "heroCtaText": "观看影片",
+      "heroGhostText": "全部影片",
+      "heroGhostHref": "films.html"
+    }
+  ],
+  "news": [
+    {
+      "id": "affordable-gallery-release",
+      "title": "当美院毕业展变成一场热闹的经营博弈：模拟经营新作《买得起画廊》实机首曝",
+      "category": "release",
+      "categoryLabel": "新作发布",
+      "date": "2026.12",
+      "location": "天津 · PlayTAFA 谋加班工作室",
+      "featured": true,
+      "summary": "把熟悉的天津美院毕业作品展搬进模拟经营游戏——在《买得起画廊》里，你将化身手忙脚乱的艺术策展人，从开馆调试投影与数媒设备开始，在拥挤的展厅中维持秩序、回应观展咨询，并想方设法把画廊里的艺术作品卖出去。",
+      "image": "resources/images/games/affordable-gallery/shot-2.jpg",
+      "video": "resources/videos/games/affordable-gallery.mp4",
+      "body": [
+        "每一个在美术学院度过毕业季的人，大概都对那段既混乱又闪闪发光的日子记忆犹新：距离开馆只剩最后几十分钟，有人还在满头大汗地调试投影仪和数字媒体大屏，有人蹲在展台边反复擦拭作品标签，服务台的导览手册刚搬上来，门外等候入场的观众就已经排起了长队。PlayTAFA（谋加班）工作室最新公开实机演示的模拟经营游戏《买得起画廊》（Affordable Gallery），正是从这段专属于美院人的真实日常中生长出来的作品。",
+        "与传统商业题材里偏重数值堆砌的经营游戏不同，《买得起画廊》把舞台完整搭建在一座微缩的天津美术学院毕业展厅之中。推开画廊大门，柔和的手绘像素空间清晰划分为绘画作品区、中央古典石膏胸像雕塑区、数字媒体毕业创作区以及毕业展服务台。每一块展墙、每一座发光立方装置，甚至立在雕塑围栏旁那块醒目的「请勿触摸展品」提示牌，都带着强烈的学院现场感。玩家不再是遥远屏幕外的上帝视角资本家，而是一位真正要在展厅里来回奔跑、亲力亲为的年轻艺术策展人。",
+        "游戏的核心体验围绕「开馆筹备 — 迎客运营 — 藏品成交」的完整闭环展开。在开馆倒计时阶段，玩家必须抢在 45 秒自动开馆前完成启动投影展区、点亮数字媒体交互区、巡检展品状态等一连串准备工作；一旦大门敞开，形形色色的观众便会涌入展厅——有人驻足在色彩明艳的绘画墙前仔细端详，有人对中央的雕塑作品充满好奇，也有人头顶冒出问号气泡，等待策展人上前解答创作背景与收藏价格。你的终极目标很直接：把画廊里的艺术作品真正卖出去，让好作品找到懂得欣赏的买家。",
+        "但卖画绝不是站着收钱那么轻松。屏幕上方实时跳动着「作品完整度」「观众满意度」「展厅整洁度」与「展览趣味值」四项关键指标，共同构成了一张牵一发而动全身的经营网。观展高峰期里，刚给绘画区的潜在藏家介绍完创作理念，雕塑区就可能冒出忍不住想伸手摸展品的调皮访客；刚赶过去礼貌劝阻并把掉落在地上的纸团饮料瓶清理干净，另一侧的数字媒体区又排起了等待互动的长队。如何在有限的开馆时间内规划巡场动线、权衡应急维护与主动推销，让每一次顺利成交都伴随着实打实的成就感。",
+        "在紧绷的时间管理之外，《买得起画廊》也藏进了大量让美院学生会心一笑的幽默细节与工作室彩蛋。从穿着 24 号球衣穿梭在石膏像前的跨界看展路人，到展厅闭灯后工作室成员「白枫」赶完毕设、灵魂几乎从嘴里飘出来喃喃自语「终于……我终于做完」的剧情演出，团队用一种轻快、自嘲又充满爱意的方式，把熬夜赶图、布展焦虑与对艺术品被认可的朴素渴望，转化成了每个人都能轻松上手、笑着玩进去的互动叙事。",
+        "谈及「买得起画廊」这个名字的由来，主创团队表示，艺术展览常常给人高冷、遥不可及的刻板印象，而他们希望通过这款作品把「策展」和「收藏」拉回到有温度、有烟火气的日常尺度里——好的艺术不仅值得被端详，也可以在真诚的交流与轻松的博弈中走入更多人的生活。目前《买得起画廊》的实机演示视频已正式上线官网游戏专题页，团队正继续打磨更多展品类型、顾客性格事件与成交议价机制，后续试玩版本也将在官网动态第一时间开放。"
+      ],
+      "linkText": "查看《买得起画廊》游戏专题与实机视频",
+      "linkHref": "game.html?id=affordable-gallery"
+    },
+    {
+      "id": "hand-it-over-release",
+      "title": "越升越大、一招清屏！单机与多人乱斗割草新作《拿来吧你》实机演示正式公开",
+      "category": "release",
+      "categoryLabel": "新作发布",
+      "date": "2026.12",
+      "location": "天津 · PlayTAFA 谋加班工作室",
+      "featured": false,
+      "summary": "既能单人痛快割草，又能 10 人同图实时乱斗——PlayTAFA 工作室自研动作竞技新作《拿来吧你》今日公开实机视频。通过不断升级让体型肉眼可见地膨胀变大，搭配「影、狮、猫、瓷」四大东方意象技能，在暖色调砖瓦街区里展开高密度收割对决。",
+      "image": "resources/images/games/hand-it-over/shot-3.jpg",
+      "video": "resources/videos/games/hand-it-over.mp4",
+      "body": [
+        "如果把动作割草游戏的无双清屏快感、大逃杀式的 10 人实时排名博弈，以及「吃经验升级就会肉眼可见越变越大」的视觉反馈揉进同一张地图，会发生什么？由 PlayTAFA（谋加班）工作室原创研发的动作割草竞技新作《拿来吧你》（Hand It Over!）今日正式公开完整实机对战录屏，给出了一个既热闹又极具辨识度的答案。",
+        "游戏最先抓住玩家眼球的，是极其直观、毫不拖泥带水的「成长变大」核心循环。开局时，玩家操控着小巧灵动的 Q 版角色在暖色调的砖瓦街区中游走发育，吸收散落的经验光球、击败游荡的小怪与其他对手；随着等级从 Lv.1 一路攀升至 Lv.6、Lv.9 乃至满级 Lv.10，角色体量数值会从几百飙升至两万七千以上，角色本身的体型也随之层层膨胀——环绕周身的发光剑气与攻击光环越来越宽阔，脚步所到之处瞬间触发「连续收服 × 7」的连杀播报，把数值成长转化为了极具视觉冲击力的屏幕统治力。",
+        "为了兼顾不同玩家的游玩节奏，《拿来吧你》在模式设计上同时打通了单机体验与多人竞技两条路线。想利用碎片时间解压的玩家，可以在单人模式中专注于构筑技能循环、享受行云流水般的清屏割草；偏爱博弈对抗的玩家，则可以在大厅一键进入 10 人同图对战，自由选择紧凑刺激的「5 分钟展示匹配」或完整发育博弈的「12 分钟标准匹配」。对局过程中，右上角实时刷新的 10 人等级排行榜、复活提示与淘汰播报，加上护盾值与降级保护机制，让弱势方始终留有绝地翻盘的拉扯空间，而领先者则要时刻警惕被多方夹击围剿。",
+        "在战斗技能与角色世界观层面，工作室没有套用常见的西幻剑与魔法模板，而是将鲜明的东方传统工艺与民俗意象融入了潮玩化视觉语言。实机画面中，玩家下方四枚六边形技能槽分别对应「影 · 傀儡术」「狮 · 采青」「猫 · 猫客虎劲」与「瓷 · 请君入瓮」，集突进、范围爆发、控制与收割于一体；而同场竞技的角色名录里，更是汇聚了影偶、墨笔、醒狮、青瓷、纸鸢、泥娃、游龙、星砂等充满东方韵味的原创形象。明亮可爱的线条轮廓与凌厉炫目的青紫光刃特效彼此碰撞，形成了轻快却不失打击感的独特观感。",
+        "从早期的双摇杆移动原型，到如今跑通匹配大厅、十人混战同步、技能冷却联动与体量成长曲线，《拿来吧你》经历了团队数轮高强度的内部联机试玩与平衡性调优。据策划团队介绍，多人割草类游戏最难拿捏的正是「滚雪球爽感」与「中后期逆转悬念」之间的平衡——体量越大，攻击覆盖面和压迫力越强，但走位容错与仇恨值也随之提高，合理利用护盾时机与「请君入瓮」「傀儡术」等技能打断强敌节奏，往往能在最后两分钟彻底改写榜首归属。",
+        "目前，《拿来吧你》的完整实机对战录屏与核心玩法档案已同步上线 PlayTAFA 官网游戏页。接下来，团队还将继续扩充商店外观、好友组队、团战模式以及更多基于东方器物灵感的新技能流派。无论是想找一款上手即爽的解压割草小品，还是想和朋友在街区里来一场笑声不断的 10 人大乱斗，都欢迎持续关注这款持续进化中的新作。"
+      ],
+      "linkText": "查看《拿来吧你》游戏专题与实机视频",
+      "linkHref": "game.html?id=hand-it-over"
+    },
+    {
+      "id": "tianmei-duel-launch",
+      "title": "当美院夜景化作像素街机擂台：自研 2D 格斗新作《天美对决》实机演示与研发手记公开",
+      "category": "release",
+      "categoryLabel": "新作发布",
+      "date": "2026.12",
+      "location": "天津 · PlayTAFA 谋加班工作室",
+      "featured": false,
+      "summary": "以天津美术学院天纬路 A 楼夜景与紫花廊道为舞台，PlayTAFA 工作室自研像素风 2D 格斗新作《天美对决》完整实机对战录屏公开——拆解多段连招、防御格管理、替身反打与东方墨韵满屏必杀背后的创作历程。",
+      "image": "resources/images/games/tianmei-duel/tianmei-duel-combat.jpg",
+      "video": "resources/videos/games/tianmei-duel.mp4",
+      "body": [
+        "华灯初上的天纬路 A 楼、暮色中摇曳的紫色花树，以及每天路过无数次的学院台阶，如果突然响起街机格斗游戏特有的「ROUND 1 · FIGHT」倒计时，会是一种怎样的体验？由 PlayTAFA（谋加班）工作室原创研发的像素风 2D 校园格斗游戏《天美对决》（Tianmei Duel），正是把这股属于美院人的浪漫脑洞落到了实处。如今，本作完整实机对战录屏与专题档案已在官网正式上线。",
+        "在美术表现上，《天美对决》没有追求冰冷写实的 3D 渲染，而是选择了最具街机灵魂、也最考验逐帧手绘功底的精细像素艺术。对战背景忠实取景自天津美术学院标志性建筑群与夜间光影，前景则融入了浓墨重彩的东方水墨与高饱和粒子剑气。每当角色使出奥义必杀，半透明的青岚剑光与墨韵挥毫瞬间横扫整个屏幕，在古典庄重的学院立面衬托下，爆发出强烈的反差张力与复古街机燃感。",
+        "不同于流于表面的粉丝向小游戏，《天美对决》在核心格斗机制上投入了大量硬核打磨。战斗围绕「多段派生连击」「防御格资源管理（O 键防御）」与「受击瞬间替身反制（P 键替身）」三套互相咬合的系统展开：进攻方需要精准把握普攻取消与技能衔接窗口，持续向对手施压；防守方既不能盲目长按防御导致破防，也可以在对手连段间隙抓住瞬息破绽交出替身，反手打出逆转战局的漂亮反击。每一回合几十秒的交锋，都充满高强度的心理博弈与节奏切换。",
+        "角色阵容的塑造同样充满工作室独有的个性与巧思。手持青锋、剑气纵横的「青岚」，挥舞巨笔山河卷、招式大开大合的「邱校」，以及身法凌厉、疾如闪电的「赤影」……每一位原创斗士都拥有截然不同的攻击距离、起手帧数与专属必杀特写演出。玩家既可以在双人同屏模式里与好友线下切磋，也可以进入单机固定路线闯关，循序渐进挑战简单、普通、困难乃至通关解锁的「地狱模式」——在地狱人机战下，防御恢复减半且替身次数受限，每一次完美格挡与反打都将带来极致的街机通关快感。",
+        "作为 PlayTAFA 工作室最早立项并走完完整研发闭环的标杆作品，《天美对决》串联起了团队在 Godot 引擎实战、像素动画管线、打击感顿帧调校与校园文化转译上的全部积累。从最初简陋的碰撞盒白模，到如今拥有火焰校门官方主视觉、角色必杀特写与丝滑对战手感的完整实机版本，团队也将在后续持续开放 Windows 测试版体验，并把研发过程中的美术设定与技术经验分享给更多热爱独立游戏的同好。"
+      ],
+      "linkText": "进入《天美对决》游戏详情与演示页",
+      "linkHref": "game.html?id=tianmei-duel"
+    }
+  ],
+  "people": [
+    {
+      "id": "baifeng-sama",
+      "name": "白枫sama",
+      "role": "游戏设计师 · 抖音运营",
+      "city": "",
+      "avatar": "resources/images/team/baifeng-sama.jpg?v=2",
+      "bio": [
+        "“谋加班工作室”游戏设计师兼抖音内容运营，负责玩法原型策划、游戏视觉表现与短视频传播。"
+      ],
+      "projects": [
+        "affordable-gallery"
+      ]
+    },
+    {
+      "id": "banfen-maobing",
+      "name": "半份猫饼",
+      "role": "视觉设计师",
+      "city": "",
+      "avatar": "resources/images/team/banfen-maobing-3d.jpg?v=2",
+      "bio": [
+        "“谋加班工作室”视觉设计师，专注视觉形象设计、插画风格化探索与跨媒介美术表达。"
+      ],
+      "projects": []
+    },
+    {
+      "id": "feizao-paomo",
+      "name": "肥皂泡沫",
+      "role": "游戏设计师 · 小红书运营",
+      "city": "",
+      "avatar": "resources/images/team/feizao-paomo.jpg?v=2",
+      "bio": [
+        "“谋加班工作室”游戏设计师兼小红书运营，专注独立游戏关卡机制、风格化视觉与社区内容共创。"
+      ],
+      "projects": []
+    },
+    {
+      "id": "huochai-yueguang",
+      "name": "火柴月光",
+      "role": "游戏设计师",
+      "city": "",
+      "avatar": "uploads/images/微信图片_2026-12-14_132418_360-20261214052431-923557.jpg",
+      "bio": [
+        "“谋加班工作室”游戏设计师，擅长以富有诗意与张力的核心玩法机制构建独特互动体验。"
+      ],
+      "projects": [
+        "tianmei-duel"
+      ]
+    },
+    {
+      "id": "ring",
+      "name": "Ring",
+      "role": "数字艺术设计师",
+      "city": "",
+      "avatar": "resources/images/team/ring.jpg?v=2",
+      "bio": [
+        "“谋加班工作室”数字艺术设计师，聚焦实验影像、潮流视觉与跨媒介数字艺术创作。"
+      ],
+      "projects": []
+    },
+    {
+      "id": "weiwei",
+      "name": "维维",
+      "role": "游戏设计师· 视频号运营",
+      "city": "",
+      "avatar": "resources/images/team/weiwei.jpg?v=2",
+      "bio": [
+        "“谋加班工作室”游戏设计师，热爱玩法系统拆解、角色互动设计与独立游戏原型实验。"
+      ],
+      "projects": [
+        "tianmei-duel",
+        "hand-it-over"
+      ]
+    },
+    {
+      "id": "xiaofan",
+      "name": "小帆",
+      "role": "数字艺术设计师",
+      "city": "",
+      "avatar": "resources/images/team/xiaofan.jpg?v=2",
+      "bio": [
+        "“谋加班工作室”数字艺术设计师，擅长空间叙事、AI 辅助动态影像与视觉策展表达。"
+      ],
+      "projects": []
+    },
+    {
+      "id": "lalala233666",
+      "name": "lalala233666",
+      "role": "游戏爱好者，圆头耄耋",
+      "city": "",
+      "avatar": "uploads/images/310a5ed080332347018076258175875a-20261214065735-9f2516.jpg",
+      "bio": [
+        "kskbl，zdjd？"
+      ],
+      "projects": []
+    },
+    {
+      "id": "zhanwei-2",
+      "name": "二娃",
+      "role": "占位",
+      "city": "",
+      "avatar": "resources/images/team/huluwa-2.svg",
+      "bio": [
+        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
+      ],
+      "projects": []
+    },
+    {
+      "id": "zhanwei-3",
+      "name": "三娃",
+      "role": "占位",
+      "city": "",
+      "avatar": "resources/images/team/huluwa-3.svg",
+      "bio": [
+        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
+      ],
+      "projects": []
+    },
+    {
+      "id": "zhanwei-4",
+      "name": "四娃",
+      "role": "占位",
+      "city": "",
+      "avatar": "resources/images/team/huluwa-4.svg",
+      "bio": [
+        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
+      ],
+      "projects": []
+    },
+    {
+      "id": "zhanwei-5",
+      "name": "五娃",
+      "role": "占位",
+      "city": "",
+      "avatar": "resources/images/team/huluwa-5.svg",
+      "bio": [
+        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
+      ],
+      "projects": []
+    },
+    {
+      "id": "zhanwei-6",
+      "name": "六娃",
+      "role": "占位",
+      "city": "",
+      "avatar": "resources/images/team/huluwa-6.svg",
+      "bio": [
+        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
+      ],
+      "projects": []
+    },
+    {
+      "id": "zhanwei-7",
+      "name": "七娃",
+      "role": "占位",
+      "city": "",
+      "avatar": "resources/images/team/huluwa-7.svg",
+      "bio": [
+        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
+      ],
+      "projects": []
+    },
+    {
+      "id": "zhanwei-8",
+      "name": "八娃",
+      "role": "占位",
+      "city": "",
+      "avatar": "resources/images/team/huluwa-8.svg",
+      "bio": [
+        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
+      ],
+      "projects": []
+    },
+    {
+      "id": "zhanwei-9",
+      "name": "九娃",
+      "role": "占位",
+      "city": "",
+      "avatar": "resources/images/team/huluwa-9.svg",
+      "bio": [
+        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
+      ],
+      "projects": []
+    }
+  ]
+}

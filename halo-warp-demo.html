@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>流光 1:1 极速 WebGL 复刻 · PlayTAFA</title>
+  <style>
+    @font-face {
+      font-family: "Alibaba PuHuiTi 2.0";
+      src: url("resources/fonts/AlibabaPuHuiTi-2-55-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-display: swap;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      color: #fff;
+      font-family: "Avenir Next", "Avenir", "Helvetica Neue", "Alibaba PuHuiTi 2.0", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    #gl-canvas, #sphere-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #gl-canvas { z-index: 1; }
+    #sphere-canvas { z-index: 2; pointer-events: none; }
+
+    .center-copy {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.45s ease;
+    }
+    .center-copy.is-visible { opacity: 1; }
+    .center-copy__pct {
+      font-size: clamp(2.1rem, 4.1vw, 3.3rem);
+      font-weight: 300;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 10px;
+    }
+    .center-copy__title {
+      font-size: clamp(1.9rem, 3.8vw, 3.15rem);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      background: linear-gradient(90deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.95) 68%, rgba(255,255,255,0.22) 96%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .center-copy__sub {
+      margin-top: 14px;
+      font-size: clamp(0.78rem, 1vw, 0.94rem);
+      letter-spacing: 0.14em;
+      color: rgba(255, 255, 255, 0.46);
+    }
+
+    .hud {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px 5px 5px;
+      border-radius: 999px;
+      background: rgba(12, 14, 22, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      opacity: 0.45;
+      transition: opacity 0.25s ease;
+    }
+    .hud:hover { opacity: 1; }
+    .hud button {
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.8);
+      font: inherit;
+      font-size: 12px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s;
+      white-space: nowrap;
+    }
+    .hud button:hover { color: #fff; background: rgba(255, 255, 255, 0.09); }
+    .hud button.is-active { background: #fff; color: #05060a; font-weight: 500; }
+    .hud__fps {
+      font-size: 11px;
+      color: #a5c4ff;
+      padding-left: 8px;
+      border-left: 1px solid rgba(255, 255, 255, 0.18);
+      font-variant-numeric: tabular-nums;
+      min-width: 50px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+  <canvas id="sphere-canvas"></canvas>
+
+  <div id="center-copy" class="center-copy">
+    <div id="copy-pct" class="center-copy__pct">63%</div>
+    <div class="center-copy__title">Play With Us</div>
+    <p class="center-copy__sub">Games &nbsp;·&nbsp; Videos &nbsp;·&nbsp; News</p>
+  </div>
+
+  <div class="hud" aria-label="预览模式切换">
+    <button type="button" class="is-active" data-mode="sphere">3D 球体 + 流光</button>
+    <button type="button" data-mode="pure">纯外围流光</button>
+    <button type="button" data-mode="text">文案 + 流光</button>
+    <button type="button" data-mode="auto">完整循环演示</button>
+    <span id="fps-badge" class="hud__fps">-- FPS</span>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =====================================================================
+       PART 1: 单通道零 FBO 极速 WebGL 光学流光引擎
+       - 零离屏 FBO、零全屏多采样模糊、零纹理读取（核显/轻薄本稳锁 60 FPS）
+       - 1,500 条解析式柔边径向星丝四边体 + 320 颗聚团柔焦散景光斑 + 中心纯黑呼吸视界
+       - 严格对齐参考截图克制暗调：纯黑底色、细碎银灰/蓝/紫短星丝 + 散落蓝紫柔焦小光斑
+       ===================================================================== */
+    var glCanvas = document.getElementById('gl-canvas');
+    var gl = glCanvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: 'high-performance'
+    }) || glCanvas.getContext('experimental-webgl');
+
+    if (!gl) {
+      document.body.innerHTML = '<p style="padding:40px;color:#fff;">当前浏览器不支持 WebGL。</p>';
+      return;
+    }
+
+    function compileShader(type, src) {
+      var sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        console.error('Shader error:', gl.getShaderInfoLog(sh));
+        return null;
+      }
+      return sh;
+    }
+
+    function createProgram(vsSrc, fsSrc) {
+      var vs = compileShader(gl.VERTEX_SHADER, vsSrc);
+      var fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+      var prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        console.error('Link error:', gl.getProgramInfoLog(prog));
+        return null;
+      }
+      return prog;
+    }
+
+    /* ---------- 1. 解析式径向星丝四边体着色器（一条条细腻柔边短光丝，零僵硬直线感） ---------- */
+    var STREAK_VS = [
+      'precision mediump float;',
+      'attribute vec2 aCorner; // x: 沿径向 (-1=尾, +1=头), y: 垂直宽 (-1..+1)',
+      'attribute vec4 aSeed;   // x: angle, y: radiusOff, z: z0, w: speed',
+      'attribute vec4 aStyle;  // x: len, y: width, z: alpha, w: whiteBias',
+      'uniform float uTime;',
+      'uniform float uAspect;',
+      'varying vec2 vUv;',
+      'varying vec3 vColor;',
+      'varying float vAlpha;',
+      '',
+      'void main() {',
+      '  float z = fract(aSeed.z - uTime * aSeed.w);',
+      '  float nearF = 1.0 - z;',
+      '  float ang = aSeed.x + nearF * 0.04 * sin(aSeed.x * 3.0);',
+      '  vec2 dir = vec2(cos(ang), sin(ang));',
+      '  vec2 perp = vec2(-dir.y, dir.x);',
+      '',
+      '  // 精准铺满黑洞边缘 (0.78) 到 16:9 四角 (2.25)，零粒子浪费在黑洞内',
+      '  float centerR = 0.78 + pow(nearF, 1.75) * 1.48 + aSeed.y;',
+      '  float halfLen = aStyle.x * (0.45 + pow(nearF, 1.35) * 1.55);',
+      '  float halfWid = aStyle.y * (0.55 + nearF * 1.10);',
+      '  vec2 worldPos = dir * (centerR + aCorner.x * halfLen) + perp * (aCorner.y * halfWid);',
+      '  gl_Position = vec4(worldPos.x / uAspect, worldPos.y, 0.0, 1.0);',
+      '',
+      '  vUv = aCorner;',
+      '',
+      '  // 严格匹配截图方向色：左下柔和钴蓝/青蓝，右上柔和紫罗兰/淡粉紫，底缘微青，其余冷银灰白',
+      '  float blueW   = smoothstep(-0.22, 0.86, dot(dir, normalize(vec2(-0.80, -0.50))));',
+      '  float cyanW   = smoothstep(0.18, 0.94, dot(dir, normalize(vec2(-0.46, -0.88))));',
+      '  float purpleW = smoothstep(-0.18, 0.88, dot(dir, normalize(vec2(0.84, 0.34))));',
+      '  float tealW   = smoothstep(0.32, 0.96, dot(dir, normalize(vec2(0.30, -0.95))));',
+      '',
+      '  vec3 c = vec3(0.60, 0.63, 0.72);',
+      '  c = mix(c, vec3(0.24, 0.50, 0.96), blueW * 0.84);',
+      '  c = mix(c, vec3(0.30, 0.76, 0.98), cyanW * 0.45);',
+      '  c = mix(c, vec3(0.68, 0.42, 0.90), purpleW * 0.82);',
+      '  c = mix(c, vec3(0.30, 0.70, 0.86), tealW * 0.42);',
+      '  c = mix(c, vec3(0.90, 0.92, 0.98), aStyle.w);',
+      '  vColor = c;',
+      '',
+      '  float rimFade = smoothstep(0.76, 0.96, centerR);',
+      '  float zFade = smoothstep(1.0, 0.74, z) * smoothstep(0.0, 0.14, z);',
+      '  vAlpha = aStyle.z * rimFade * zFade;',
+      '}'
+    ].join('\n');
+
+    var STREAK_FS = [
+      'precision mediump float;',
+      'varying vec2 vUv;',
+      'varying vec3 vColor;',
+      'varying float vAlpha;',
+      'void main() {',
+      '  // 纵向：尾部拉长柔和拖尾，头部偏亮微圆润；横向：高斯羽化零硬边',
+      '  float u = vUv.x * 0.5 + 0.5; // 0=尾, 1=头',
+      '  float lenProfile = smoothstep(0.0, 0.72, u) * smoothstep(1.0, 0.78, u);',
+      '  float crossProfile = exp(-vUv.y * vUv.y * 4.5);',
+      '  float mask = lenProfile * crossProfile;',
+      '  if (mask < 0.01) discard;',
+      '  gl_FragColor = vec4(vColor * mask * vAlpha, mask * vAlpha);',
+      '}'
+    ].join('\n');
+
+    /* ---------- 2. 聚团柔焦散景小光斑着色器（匹配截图左下青蓝、右上淡紫柔和圆斑） ---------- */
+    var BOKEH_VS = [
+      'precision mediump float;',
+      'attribute vec4 aSeed;  // x: angle, y: radiusOff, z: z0, w: speed',
+      'attribute vec4 aStyle; // x: size, y: alpha, z: whiteBias, w: softExp',
+      'uniform float uTime;',
+      'uniform float uAspect;',
+      'uniform float uHeight;',
+      'varying vec3 vColor;',
+      'varying float vAlpha;',
+      'varying float vSoft;',
+      '',
+      'void main() {',
+      '  float z = fract(aSeed.z - uTime * aSeed.w);',
+      '  float nearF = 1.0 - z;',
+      '  float ang = aSeed.x + nearF * 0.05 * cos(aSeed.x * 2.0);',
+      '  vec2 dir = vec2(cos(ang), sin(ang));',
+      '  float r = 0.80 + pow(nearF, 1.72) * 1.42 + aSeed.y;',
+      '  gl_Position = vec4((dir.x * r) / uAspect, dir.y * r, 0.0, 1.0);',
+      '',
+      '  float sz = aStyle.x * (0.48 + pow(nearF, 1.45) * 1.85) * (uHeight / 900.0);',
+      '  gl_PointSize = clamp(sz, 2.0, 44.0);',
+      '',
+      '  float blueW   = smoothstep(-0.22, 0.86, dot(dir, normalize(vec2(-0.80, -0.48))));',
+      '  float cyanW   = smoothstep(0.15, 0.92, dot(dir, normalize(vec2(-0.46, -0.88))));',
+      '  float purpleW = smoothstep(-0.18, 0.88, dot(dir, normalize(vec2(0.84, 0.34))));',
+      '  float tealW   = smoothstep(0.32, 0.95, dot(dir, normalize(vec2(0.30, -0.95))));',
+      '',
+      '  vec3 c = vec3(0.55, 0.60, 0.72);',
+      '  c = mix(c, vec3(0.22, 0.50, 0.98), blueW * 0.90);',
+      '  c = mix(c, vec3(0.28, 0.76, 1.00), cyanW * 0.50);',
+      '  c = mix(c, vec3(0.70, 0.40, 0.94), purpleW * 0.88);',
+      '  c = mix(c, vec3(0.28, 0.70, 0.86), tealW * 0.46);',
+      '  c = mix(c, vec3(0.92, 0.94, 1.00), aStyle.z);',
+      '  vColor = c;',
+      '',
+      '  float rimFade = smoothstep(0.78, 0.98, r);',
+      '  float zFade = smoothstep(1.0, 0.72, z) * smoothstep(0.0, 0.14, z);',
+      '  vAlpha = aStyle.y * rimFade * zFade;',
+      '  vSoft = aStyle.w;',
+      '}'
+    ].join('\n');
+
+    var BOKEH_FS = [
+      'precision mediump float;',
+      'varying vec3 vColor;',
+      'varying float vAlpha;',
+      'varying float vSoft;',
+      'void main() {',
+      '  vec2 d = gl_PointCoord - 0.5;',
+      '  float r2 = dot(d, d);',
+      '  if (r2 > 0.25) discard;',
+      '  float mask = exp(-r2 * vSoft);',
+      '  gl_FragColor = vec4(vColor * mask * vAlpha, mask * vAlpha);',
+      '}'
+    ].join('\n');
+
+    /* ---------- 3. 轻量解析式中心黑洞遮罩（零纹理，保证中心绝对深黑干净） ---------- */
+    var MASK_VS = [
+      'attribute vec2 aPos;',
+      'varying vec2 vNdc;',
+      'void main() {',
+      '  vNdc = aPos;',
+      '  gl_Position = vec4(aPos, 0.0, 1.0);',
+      '}'
+    ].join('\n');
+
+    var MASK_FS = [
+      'precision mediump float;',
+      'varying vec2 vNdc;',
+      'uniform float uAspect;',
+      'uniform float uTime;',
+      'void main() {',
+      '  vec2 p = vec2(vNdc.x * uAspect, vNdc.y);',
+      '  float r = length(p);',
+      '  float ang = atan(p.y, p.x);',
+      '  float wobble = sin(ang * 5.0 + uTime * 0.5) * 0.012 + sin(ang * 11.0 - uTime * 0.8) * 0.006;',
+      '  // 中心纯黑圆洞半径 ~0.885（占视口高度约 88.5%，完全对齐参考截图）',
+      '  float holeR = 0.885 + wobble;',
+      '  float alpha = 1.0 - smoothstep(holeR - 0.04, holeR + 0.13, r);',
+      '  if (alpha < 0.004) discard;',
+      '  gl_FragColor = vec4(0.0, 0.0, 0.0, alpha);',
+      '}'
+    ].join('\n');
+
+    var streakProg = createProgram(STREAK_VS, STREAK_FS);
+    var bokehProg = createProgram(BOKEH_VS, BOKEH_FS);
+    var maskProg = createProgram(MASK_VS, MASK_FS);
+
+    /* ---------- 生成 1,500 条有机聚团星丝四边体（6 顶点/条） ---------- */
+    var CLUSTERS = [];
+    for (var ci = 0; ci < 22; ci++) {
+      CLUSTERS.push({
+        ang: Math.random() * Math.PI * 2,
+        z: Math.random(),
+        spreadA: 0.14 + Math.random() * 0.34,
+        spreadZ: 0.08 + Math.random() * 0.22,
+        rOff: (Math.random() - 0.32) * 0.16
+      });
+    }
+    function gaussRand() {
+      var u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    var STREAK_COUNT = 1500;
+    var VERTS_PER_STREAK = 6;
+    var sCorner = new Float32Array(STREAK_COUNT * VERTS_PER_STREAK * 2);
+    var sSeed = new Float32Array(STREAK_COUNT * VERTS_PER_STREAK * 4);
+    var sStyle = new Float32Array(STREAK_COUNT * VERTS_PER_STREAK * 4);
+    var QUAD_CORNERS = [
+      -1, -1,   1, -1,  -1,  1,
+      -1,  1,   1, -1,   1,  1
+    ];
+
+    for (var i = 0; i < STREAK_COUNT; i++) {
+      var cl = CLUSTERS[i % CLUSTERS.length];
+      var clustered = (i % 3 !== 0);
+      var ang = clustered ? (cl.ang + gaussRand() * cl.spreadA) : (Math.random() * Math.PI * 2);
+      var z0 = clustered ? ((cl.z + gaussRand() * cl.spreadZ + 10.0) % 1.0) : Math.random();
+      var rOff = clustered ? (cl.rOff + gaussRand() * 0.10) : ((Math.random() - 0.35) * 0.24);
+      var speed = 0.085 + Math.random() * 0.12;
+      var isBright = (i < 380);
+      var len = isBright ? (0.042 + Math.random() * 0.072) : (0.020 + Math.random() * 0.048);
+      var wid = isBright ? (0.0046 + Math.random() * 0.0055) : (0.0024 + Math.random() * 0.0038);
+      var alpha = isBright ? (0.36 + Math.random() * 0.34) : (0.16 + Math.random() * 0.24);
+      var whiteBias = isBright ? (0.35 + Math.random() * 0.48) : (0.18 + Math.random() * 0.42);
+
+      for (var v = 0; v < VERTS_PER_STREAK; v++) {
+        var vi = i * VERTS_PER_STREAK + v;
+        sCorner[vi * 2 + 0] = QUAD_CORNERS[v * 2 + 0];
+        sCorner[vi * 2 + 1] = QUAD_CORNERS[v * 2 + 1];
+
+        sSeed[vi * 4 + 0] = ang;
+        sSeed[vi * 4 + 1] = rOff;
+        sSeed[vi * 4 + 2] = z0;
+        sSeed[vi * 4 + 3] = speed;
+
+        sStyle[vi * 4 + 0] = len;
+        sStyle[vi * 4 + 1] = wid;
+        sStyle[vi * 4 + 2] = alpha;
+        sStyle[vi * 4 + 3] = whiteBias;
+      }
+    }
+
+    var sCornerBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, sCornerBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, sCorner, gl.STATIC_DRAW);
+
+    var sSeedBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, sSeedBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, sSeed, gl.STATIC_DRAW);
+
+    var sStyleBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, sStyleBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, sStyle, gl.STATIC_DRAW);
+
+    /* ---------- 生成 420 颗聚团焦外柔光圆斑（还原截图散落的淡青蓝、淡紫圆点与微光团） ---------- */
+    var BOKEH_COUNT = 420;
+    var bSeed = new Float32Array(BOKEH_COUNT * 4);
+    var bStyle = new Float32Array(BOKEH_COUNT * 4);
+    for (var j = 0; j < BOKEH_COUNT; j++) {
+      var bcl = CLUSTERS[j % CLUSTERS.length];
+      var isBigHalo = j < 72;
+      var isCrispDot = j >= 240;
+      bSeed[j * 4 + 0] = bcl.ang + gaussRand() * (isBigHalo ? 0.34 : 0.42);
+      bSeed[j * 4 + 1] = (Math.random() - 0.30) * 0.26;
+      bSeed[j * 4 + 2] = Math.random();
+      bSeed[j * 4 + 3] = isBigHalo ? (0.065 + Math.random() * 0.055) : (0.095 + Math.random() * 0.095);
+
+      bStyle[j * 4 + 0] = isBigHalo ? (20 + Math.random() * 22) : (isCrispDot ? (4.0 + Math.random() * 7.5) : (9 + Math.random() * 14));
+      bStyle[j * 4 + 1] = isBigHalo ? (0.11 + Math.random() * 0.14) : (isCrispDot ? (0.38 + Math.random() * 0.42) : (0.24 + Math.random() * 0.30));
+      bStyle[j * 4 + 2] = isCrispDot ? (0.22 + Math.random() * 0.42) : (Math.random() * 0.14);
+      bStyle[j * 4 + 3] = isBigHalo ? 10.0 : (isCrispDot ? 17.5 : 13.0);
+    }
+
+    var bSeedBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bSeedBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, bSeed, gl.STATIC_DRAW);
+
+    var bStyleBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, bStyleBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, bStyle, gl.STATIC_DRAW);
+
+    var maskQuadBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, maskQuadBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+      -1, -1,  1, -1,  -1, 1,
+      -1,  1,  1, -1,   1, 1
+    ]), gl.STATIC_DRAW);
+
+    /* =====================================================================
+       PART 2: 居中高清零闪烁真 3D 球面文字（离屏字符纹理 + 连续深度渐变 + 轨道微半径防穿插）
+       ===================================================================== */
+    var spCanvas = document.getElementById('sphere-canvas');
+    var spCtx = spCanvas.getContext('2d');
+
+    var SPHERE_RINGS = [
+      { text: 'HELLO-HELLO-HELLO-HELLO-HELLO-HELLO-HELLO-HELLO-', rx: 0.08, ry: 0.04, rz: -0.02, flowSpeed: 0.92, rBias: 1.000, appearAt: -0.25, vanishAt: 3.55 },
+      { text: 'PLAY-TAFA-PLAY-TAFA-PLAY-TAFA-PLAY-TAFA-PLAY-TAFA-', rx: 1.56, ry: 0.14, rz: 0.06, flowSpeed: -0.84, rBias: 1.009, appearAt: 0.34, vanishAt: 3.18 },
+      { text: 'HELLO-HELLO-HELLO-HELLO-HELLO-HELLO-HELLO-HELLO-', rx: 0.82, ry: 0.58, rz: 0.52, flowSpeed: 0.80, rBias: 1.018, appearAt: 0.62, vanishAt: 2.94 },
+      { text: 'PLAY-TAFA-PLAY-TAFA-PLAY-TAFA-PLAY-TAFA-PLAY-TAFA-', rx: -0.80, ry: -0.56, rz: -0.48, flowSpeed: -0.88, rBias: 1.027, appearAt: 0.88, vanishAt: 2.72 }
+    ];
+
+    /* 预渲染 64x64 高清字符纹理，用 drawImage 替代逐帧 fillText，根治字体像素对齐闪烁并提速 5 倍 */
+    var GLYPH_SIZE = 64;
+    var GLYPH_CACHE = {};
+    function getGlyphSprite(ch) {
+      if (GLYPH_CACHE[ch]) return GLYPH_CACHE[ch];
+      var c = document.createElement('canvas');
+      c.width = GLYPH_SIZE;
+      c.height = GLYPH_SIZE;
+      var g = c.getContext('2d');
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '400 44px "Avenir Next", "Helvetica Neue", Arial, sans-serif';
+      g.fillStyle = '#ffffff';
+      g.fillText(ch, GLYPH_SIZE * 0.5, GLYPH_SIZE * 0.52);
+      GLYPH_CACHE[ch] = c;
+      return c;
+    }
+
+    function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+    function smoothstep(a, b, x) { var t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); }
+    function rotateEuler(x, y, z, rx, ry, rz) {
+      var cx = Math.cos(rx), sx = Math.sin(rx);
+      var y1 = y * cx - z * sx, z1 = y * sx + z * cx;
+      var cy = Math.cos(ry), sy = Math.sin(ry);
+      var x2 = x * cy + z1 * sy, z2 = -x * sy + z1 * cy;
+      var cz = Math.cos(rz), sz = Math.sin(rz);
+      return { x: x2 * cz - y1 * sz, y: x2 * sz + y1 * cz, z: z2 };
+    }
+
+    var W = 1280, H = 720, aspect = 16 / 9;
+
+    function drawSphere(tSec, alwaysFull) {
+      spCtx.clearRect(0, 0, W, H);
+      var cx = W * 0.5, cy = H * 0.5;
+      var sphereR = Math.max(112, Math.min(205, Math.min(W * 0.25, H * 0.202)));
+      var fov = sphereR * 4.6;
+      var globalRy = tSec * 0.92;
+      var globalRx = Math.sin(tSec * 0.72) * 0.32 + 0.15;
+      var globalRz = Math.cos(tSec * 0.48) * 0.12;
+      var items = [];
+
+      for (var ri = 0; ri < SPHERE_RINGS.length; ri++) {
+        var ring = SPHERE_RINGS[ri];
+        var alphaR = alwaysFull
+          ? 1.0
+          : smoothstep(ring.appearAt, ring.appearAt + 0.34, tSec) * (1 - smoothstep(ring.vanishAt, ring.vanishAt + 0.32, tSec));
+        if (alphaR <= 0.005) continue;
+
+        var R = sphereR * ring.rBias;
+        var chars = ring.text;
+        var count = chars.length;
+        var flow = tSec * ring.flowSpeed;
+        var spriteDrawSize = (2 * Math.PI * R / count) * 1.34;
+
+        for (var ci = 0; ci < count; ci++) {
+          var phi = (ci / count) * Math.PI * 2 + flow;
+          var p1 = rotateEuler(Math.cos(phi), Math.sin(phi), 0, ring.rx, ring.ry, ring.rz);
+          var p2 = rotateEuler(p1.x, p1.y, p1.z, globalRx, globalRy, globalRz);
+          var t1 = rotateEuler(-Math.sin(phi), Math.cos(phi), 0, ring.rx, ring.ry, ring.rz);
+          var t2 = rotateEuler(t1.x, t1.y, t1.z, globalRx, globalRy, globalRz);
+          var b1 = rotateEuler(0, 0, 1, ring.rx, ring.ry, ring.rz);
+          var b2 = rotateEuler(b1.x, b1.y, b1.z, globalRx, globalRy, globalRz);
+
+          var pz = p2.z * R;
+          var persp = fov / (fov - pz);
+          var mA = t2.x * persp, mB = t2.y * persp;
+          var mC = b2.x * persp, mD = b2.y * persp;
+
+          /* 连续平滑深度透明度曲线（在 z=0 边缘完全连续无跳变），并在极端侧边压扁角平滑淡出 */
+          var zNorm = clamp01((p2.z + 1) * 0.5);
+          var det = Math.abs(mA * mD - mB * mC);
+          var edgeSmooth = smoothstep(0.03, 0.22, det);
+          var alpha = alphaR * (0.14 + Math.pow(zNorm, 2.15) * 0.86) * (0.28 + 0.72 * edgeSmooth);
+
+          items.push({
+            ch: chars[ci],
+            sx: cx + p2.x * R * persp,
+            sy: cy + p2.y * R * persp,
+            z: pz,
+            mA: mA, mB: mB, mC: mC, mD: mD,
+            drawSize: spriteDrawSize,
+            alpha: alpha
+          });
+        }
+      }
+      items.sort(function (a, b) { return a.z - b.z; });
+      spCtx.imageSmoothingEnabled = true;
+      spCtx.imageSmoothingQuality = 'high';
+      for (var k = 0; k < items.length; k++) {
+        var it = items[k];
+        if (it.alpha < 0.015) continue;
+        var sp = getGlyphSprite(it.ch);
+        var half = it.drawSize * 0.5;
+        spCtx.save();
+        spCtx.globalAlpha = it.alpha;
+        spCtx.translate(it.sx, it.sy);
+        spCtx.transform(it.mA, it.mB, it.mC, it.mD, 0, 0);
+        spCtx.drawImage(sp, -half, -half, it.drawSize, it.drawSize);
+        spCtx.restore();
+      }
+    }
+
+    function resize() {
+      W = window.innerWidth || 1280;
+      H = window.innerHeight || 720;
+      aspect = W / Math.max(H, 1);
+      glCanvas.width = W;
+      glCanvas.height = H;
+
+      var spDpr = Math.min(window.devicePixelRatio || 1, 2);
+      spCanvas.width = Math.round(W * spDpr);
+      spCanvas.height = Math.round(H * spDpr);
+      spCtx.setTransform(spDpr, 0, 0, spDpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    var mode = 'sphere';
+    var centerCopy = document.getElementById('center-copy');
+    var copyPct = document.getElementById('copy-pct');
+    var fpsEl = document.getElementById('fps-badge');
+    var modeStart = performance.now();
+    var fpsFrames = 0;
+    var fpsLast = performance.now();
+
+    document.querySelectorAll('.hud button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        mode = btn.getAttribute('data-mode');
+        modeStart = performance.now();
+        document.querySelectorAll('.hud button').forEach(function (b) {
+          b.classList.toggle('is-active', b === btn);
+        });
+      });
+    });
+
+    var loc = {
+      sCorner: gl.getAttribLocation(streakProg, 'aCorner'),
+      sSeed: gl.getAttribLocation(streakProg, 'aSeed'),
+      sStyle: gl.getAttribLocation(streakProg, 'aStyle'),
+      sTime: gl.getUniformLocation(streakProg, 'uTime'),
+      sAspect: gl.getUniformLocation(streakProg, 'uAspect'),
+
+      bSeed: gl.getAttribLocation(bokehProg, 'aSeed'),
+      bStyle: gl.getAttribLocation(bokehProg, 'aStyle'),
+      bTime: gl.getUniformLocation(bokehProg, 'uTime'),
+      bAspect: gl.getUniformLocation(bokehProg, 'uAspect'),
+      bHeight: gl.getUniformLocation(bokehProg, 'uHeight'),
+
+      mPos: gl.getAttribLocation(maskProg, 'aPos'),
+      mAspect: gl.getUniformLocation(maskProg, 'uAspect'),
+      mTime: gl.getUniformLocation(maskProg, 'uTime')
+    };
+
+    var t0 = performance.now();
+    function render(now) {
+      var t = (now - t0) / 1000;
+
+      fpsFrames++;
+      if (now - fpsLast >= 500) {
+        var fps = Math.round((fpsFrames * 1000) / (now - fpsLast));
+        if (fpsEl) fpsEl.textContent = fps + ' FPS';
+        fpsFrames = 0;
+        fpsLast = now;
+      }
+
+      /* 单通道直绘屏幕：零 FBO、零全屏模糊循环 */
+      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+
+      /* 1. 加法混合绘制 1,500 条柔边径向短星丝 */
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(streakProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, sCornerBuf);
+      gl.enableVertexAttribArray(loc.sCorner);
+      gl.vertexAttribPointer(loc.sCorner, 2, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, sSeedBuf);
+      gl.enableVertexAttribArray(loc.sSeed);
+      gl.vertexAttribPointer(loc.sSeed, 4, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, sStyleBuf);
+      gl.enableVertexAttribArray(loc.sStyle);
+      gl.vertexAttribPointer(loc.sStyle, 4, gl.FLOAT, false, 0, 0);
+      gl.uniform1f(loc.sTime, t);
+      gl.uniform1f(loc.sAspect, aspect);
+      gl.drawArrays(gl.TRIANGLES, 0, STREAK_COUNT * VERTS_PER_STREAK);
+      gl.disableVertexAttribArray(loc.sCorner);
+      gl.disableVertexAttribArray(loc.sSeed);
+      gl.disableVertexAttribArray(loc.sStyle);
+
+      /* 2. 加法混合绘制 360 颗聚团柔焦散景光斑 */
+      gl.useProgram(bokehProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bSeedBuf);
+      gl.enableVertexAttribArray(loc.bSeed);
+      gl.vertexAttribPointer(loc.bSeed, 4, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, bStyleBuf);
+      gl.enableVertexAttribArray(loc.bStyle);
+      gl.vertexAttribPointer(loc.bStyle, 4, gl.FLOAT, false, 0, 0);
+      gl.uniform1f(loc.bTime, t);
+      gl.uniform1f(loc.bAspect, aspect);
+      gl.uniform1f(loc.bHeight, H);
+      gl.drawArrays(gl.POINTS, 0, BOKEH_COUNT);
+      gl.disableVertexAttribArray(loc.bSeed);
+      gl.disableVertexAttribArray(loc.bStyle);
+
+      /* 3. 标准透明混合叠加中心纯黑呼吸圆洞 */
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(maskProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, maskQuadBuf);
+      gl.enableVertexAttribArray(loc.mPos);
+      gl.vertexAttribPointer(loc.mPos, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform1f(loc.mAspect, aspect);
+      gl.uniform1f(loc.mTime, t);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+      gl.disableVertexAttribArray(loc.mPos);
+
+      /* 居中 3D 球体 / 文案模式 */
+      if (mode === 'sphere') {
+        centerCopy.classList.remove('is-visible');
+        drawSphere(t, true);
+      } else if (mode === 'pure') {
+        centerCopy.classList.remove('is-visible');
+        spCtx.clearRect(0, 0, W, H);
+      } else if (mode === 'text') {
+        spCtx.clearRect(0, 0, W, H);
+        copyPct.textContent = '63%';
+        centerCopy.classList.add('is-visible');
+      } else {
+        var cycle = ((now - modeStart) / 1000) % 6.2;
+        if (cycle < 3.92) {
+          centerCopy.classList.remove('is-visible');
+          drawSphere(cycle, false);
+        } else {
+          spCtx.clearRect(0, 0, W, H);
+          var p = clamp01((cycle - 3.92) / 1.9);
+          copyPct.textContent = Math.min(100, Math.round((1 - Math.pow(1 - p, 1.8)) * 100)) + '%';
+          centerCopy.classList.add('is-visible');
+        }
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  })();
+  </script>
+</body>
+</html>

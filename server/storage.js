@@ -1,0 +1,644 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+/**
+ * PlayTAFA 本地存储适配器（Storage Adapter）
+ * ---------------------------------------------------------
+ * 后续迁移至云端（Cloudflare R2 / D1 或 阿里云 OSS / 腾讯云 COS）时，
+ * 只需替换本文件的读写与上传实现，前台页面与 admin.html 无需改动。
+ */
+
+const ROOT_DIR = path.resolve(__dirname, '..');
+const DATA_DIR = path.join(ROOT_DIR, 'data');
+const DATA_FILE = path.join(DATA_DIR, 'studio.json');
+const SUBSCRIBERS_FILE = path.join(__dirname, 'subscribers.json');
+const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
+
+const ALLOWED_CATEGORIES = new Set(['images', 'videos', 'packages']);
+
+const DEFAULT_TAXONOMIES = {
+  gameThemes: [
+    { value: 'fighting', label: '格斗对战' },
+    { value: 'lifeforms', label: '数字生命体' },
+    { value: 'ecosystems', label: '沉浸式生态' },
+    { value: 'sound', label: '响应式声音' },
+    { value: 'futures', label: '积极未来' }
+  ],
+  gameFormats: [
+    { value: 'interactive', label: '实时交互游戏' },
+    { value: 'ar', label: '增强现实体验' },
+    { value: 'installation', label: '大型交互装置' },
+    { value: 'prototype', label: '实验原型' }
+  ],
+  filmThemes: [
+    { value: 'brand', label: '鲜活品牌' },
+    { value: 'art', label: '影像艺术' },
+    { value: 'exhibition', label: '展览纪录' },
+    { value: 'futures', label: '积极未来' }
+  ],
+  filmFormats: [
+    { value: 'short', label: '艺术短片' },
+    { value: 'commercial', label: '品牌影片' },
+    { value: 'wall', label: '建筑巨幕' }
+  ]
+};
+
+const DEFAULT_SITE_CONTENT = {
+  global: {
+    brandName: 'PlayTAFA',
+    nav: {
+      home: '首页',
+      games: '游戏',
+      films: '影片',
+      news: '动态',
+      studio: '工作室',
+      profile: '简介',
+      people: '团队成员',
+      contact: '联系我们'
+    },
+    loader: {
+      phrase: 'Play With Us',
+      sub: 'Games · Videos · News',
+      logoText: 'PlayTAFA'
+    },
+    pageHeaders: {
+      homeTitle: 'PlayTAFA · 媒体艺术与体验设计工作室',
+      gamesSubtitle: '以实时模拟、生成算法与空间交互构建鲜活的游戏世界',
+      filmsSubtitle: '为银幕、巨型建筑屏幕与远见品牌打造的影片导演与动态影像',
+      newsSubtitle: '记录 PlayTAFA 的每一次发布、展览现场、技术对谈与跨界实验',
+      peopleTitle: '团队成员',
+      profileTitle: '工作室简介'
+    },
+    footer: {
+      contactHeading: '联系我们：',
+      email: 'wanzhuantianmei@gmail.com',
+      newsletterHeading: '订阅通讯：',
+      newsletterPlaceholder: '邮箱地址',
+      newsletterBtn: '提交',
+      socialHeading: '关注我们：',
+      xiaohongshuUrl: 'https://www.xiaohongshu.com/user/profile/5bfaa8eb45cc4e0001355829?xsec_token=ABC4q7cEP_GyvowgZ8u77eKGWBPF20DQGhn-0klpCJkQk%3D&xsec_source=pc_search',
+      douyinUrl: 'https://www.douyin.com/user/MS4wLjABAAAA3hbirwEM8NOYO4p87GeJYP-Pa4oSOlwrjDagZQFL-UStniYENAgaC_cTo0xQMaPS?from_tab_name=main',
+      weixinUrl: 'https://weixin.qq.com/sph/ARX86YnRXr',
+      legalText: '法律声明'
+    }
+  },
+  home: {
+    intro: {
+      line1: '我们是媒体艺术家与体验设计师',
+      line2: '我们为未来体验创造鲜活的动态',
+      line3: '我们的活态动态系统贯穿所做的一切……'
+    },
+    systems: [
+      { title: '数字生命体', desc: '以新技术创造全新的生命形态', video: 'resources/videos/demos/1196388970.mp4', poster: '' },
+      { title: '鲜活品牌', desc: '让品牌形象焕发生命', video: 'resources/videos/demos/1196388987.mp4', poster: '' },
+      { title: '沉浸式生态', desc: '与建筑师携手，让空间活起来', video: 'resources/videos/demos/1196388988.mp4', poster: '' },
+      { title: '响应式声音', desc: '以空间音频放大感官体验', video: 'resources/videos/demos/1196389088.mp4', poster: '' },
+      { title: '积极未来', desc: '将有益的未来图景可视化', video: 'resources/videos/demos/1196389002.mp4', poster: '' }
+    ],
+    prototypeSection: {
+      heading: '原型实验是我们实践的核心……',
+      extraVideo: 'resources/videos/demos/1196388870.mp4'
+    },
+    projectsSection: {
+      heading: '这些原型孕育了我们的项目……',
+      items: [
+        { id: 'art', title: '视频、交互与实体媒体艺术', video: 'resources/videos/demos/1196388869.mp4' },
+        { id: 'films', title: '为远见品牌打造体验设计与影片导演', video: 'resources/videos/demos/1196388871.mp4' },
+        { id: 'research', title: '塑造未来的研究合作', video: '' }
+      ]
+    },
+    transitionHeading: '并最终成就……',
+    exhibitions: {
+      heading: '展览',
+      subheading: '国际个展与群展',
+      video: 'resources/videos/demos/1196388868.mp4'
+    },
+    partners: {
+      heading: '合作伙伴',
+      items: [
+        { name: '中国联通', href: '#research' },
+        { name: '大明眼镜', href: '#films' }
+      ]
+    }
+  },
+    profile: {
+    title: '工作室简介',
+    blocks: [
+      { type: 'text', span: 'cb-span-8-c3', text: '我们是一个由媒体艺术家、游戏创作者与体验设计师组成的全球化创意团体，在谢菲尔德、伦敦、纽约与首尔设有工作室。' },
+      { type: 'image', span: 'cb-span-12', src: 'resources/images/team/huluwa-group.svg', alt: 'PlayTAFA 葫芦娃工作室大合照' },
+      { type: 'text', span: 'cb-span-8-c1', text: '我们创造「活态动态系统」（Living Motion Systems）——让数字形态在建筑尺度上生长、运动与蜕变的环境。这些系统是我们所有创作的基石：定制的生成式视觉语言，随着观众、空间与语境不断演化，支撑起我们的交互游戏、动态影片与前沿研究合作。' },
+      { type: 'video', span: 'cb-span-10-c2', src: 'resources/videos/demos/1196388970.mp4' },
+      { type: 'jumbo', span: 'cb-span-8-c3', text: '我们的创作由一个核心问题驱动：有哪些体验，唯有借助新技术才能成为可能？' },
+      { type: 'video', span: 'cb-span-10-c2', src: 'resources/videos/demos/1196388870.mp4' },
+      { type: 'text', span: 'cb-span-8-c5', text: '通过不断试探、玩转甚至打破技术边界——从物理模拟到人工智能，从动作捕捉到空间计算——我们发明前所未见的生命形态。植根于科技与自然世界的交汇处，我们的作品游走于抽象与具象、原始本能与数字脉动之间的张力之中。' },
+      { type: 'video', span: 'cb-span-10-c2', src: 'resources/videos/demos/1196388988.mp4' },
+      { type: 'text', span: 'cb-span-8-c3', text: '温暖是工作室最鲜明的印记。我们的作品鲜活、充满好奇与灵魂——关切运动、蜕变与感知的本质。' },
+      { type: 'video', span: 'cb-span-10-c2', src: 'resources/videos/demos/1196388868.mp4' },
+      { type: 'text', span: 'cb-span-8-c1', text: '我们既是独立艺术实践者，也是先锋品牌的创意伙伴。\n我们的作品被世界各地的美术馆与机构永久收藏，并曾在伦敦、巴黎、伊斯坦布尔、北京与墨尔本举办个展。' },
+      { type: 'text', span: 'cb-span-8-c3', text: '针对每一个项目，我们都会从全球 60 余位跨领域专家网络中组建专属团队——从建筑师到作曲家，从动画师到程序开发者。' }
+    ]
+  },
+  festivals: {
+    activeFestival: 'winter',
+    winter: {
+      snowEnabled: true,
+      snowIntensity: 'light',
+      footerSnowEnabled: true,
+      easterEggsEnabled: true
+    }
+  }
+};
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+function normalizeSiteContent(raw) {
+  const def = deepClone(DEFAULT_SITE_CONTENT);
+  if (!raw || typeof raw !== 'object') return def;
+
+  if (raw.global && typeof raw.global === 'object') {
+    const g = raw.global;
+    if (g.brandName != null) def.global.brandName = String(g.brandName).trim() || 'PlayTAFA';
+    if (g.nav && typeof g.nav === 'object') Object.assign(def.global.nav, g.nav);
+    if (g.loader && typeof g.loader === 'object') Object.assign(def.global.loader, g.loader);
+    if (g.pageHeaders && typeof g.pageHeaders === 'object') Object.assign(def.global.pageHeaders, g.pageHeaders);
+    if (g.footer && typeof g.footer === 'object') Object.assign(def.global.footer, g.footer);
+  }
+
+  if (raw.home && typeof raw.home === 'object') {
+    const h = raw.home;
+    if (h.intro && typeof h.intro === 'object') Object.assign(def.home.intro, h.intro);
+    if (Array.isArray(h.systems)) {
+      def.home.systems = h.systems.map((s) => {
+        const srcType = s && (s.sourceType === 'game' || s.sourceType === 'film') ? s.sourceType : '';
+        return {
+          sourceType: srcType,
+          sourceId: srcType ? String((s && s.sourceId) || '').trim() : '',
+          title: String((s && s.title) || '').trim(),
+          desc: String((s && s.desc) || '').trim(),
+          video: String((s && s.video) || '').trim(),
+          poster: String((s && s.poster) || '').trim()
+        };
+      });
+    }
+    if (h.prototypeSection && typeof h.prototypeSection === 'object') {
+      Object.assign(def.home.prototypeSection, h.prototypeSection);
+    }
+    if (h.projectsSection && typeof h.projectsSection === 'object') {
+      if (h.projectsSection.heading != null) def.home.projectsSection.heading = String(h.projectsSection.heading);
+      if (Array.isArray(h.projectsSection.items)) {
+        def.home.projectsSection.items = h.projectsSection.items.map((it, idx) => {
+          const srcType = it && (it.sourceType === 'game' || it.sourceType === 'film') ? it.sourceType : '';
+          return {
+            id: String((it && it.id) || ('proj-' + idx)).trim(),
+            sourceType: srcType,
+            sourceId: srcType ? String((it && it.sourceId) || '').trim() : '',
+            title: String((it && it.title) || '').trim(),
+            video: String((it && it.video) || '').trim()
+          };
+        });
+      }
+    }
+    if (h.transitionHeading != null) def.home.transitionHeading = String(h.transitionHeading);
+    if (h.exhibitions && typeof h.exhibitions === 'object') Object.assign(def.home.exhibitions, h.exhibitions);
+    if (h.partners && typeof h.partners === 'object') {
+      if (h.partners.heading != null) def.home.partners.heading = String(h.partners.heading);
+      if (Array.isArray(h.partners.items)) {
+        def.home.partners.items = h.partners.items
+          .filter((p) => p && String(p.name || '').trim())
+          .map((p) => ({
+            name: String(p.name).trim(),
+            href: String(p.href || '#').trim() || '#'
+          }));
+      }
+    }
+  }
+
+  if (raw.profile && typeof raw.profile === 'object') {
+    if (raw.profile.title != null) def.profile.title = String(raw.profile.title).trim();
+    if (Array.isArray(raw.profile.blocks)) {
+      const validTypes = new Set(['text', 'jumbo', 'image', 'video']);
+      def.profile.blocks = raw.profile.blocks
+        .filter((b) => b && validTypes.has(b.type))
+        .map((b) => ({
+          type: b.type,
+          span: String(b.span || (b.type === 'image' ? 'cb-span-12' : (b.type === 'video' ? 'cb-span-10-c2' : 'cb-span-8-c3'))).trim(),
+          text: String(b.text || '').trim(),
+          src: String(b.src || '').trim(),
+          alt: String(b.alt || '').trim()
+        }));
+    }
+  }
+
+  if (raw.festivals && typeof raw.festivals === 'object') {
+    const f = raw.festivals;
+    const rawActive = String(f.activeFestival || '');
+    if (rawActive === 'none') def.festivals.activeFestival = 'none';
+    else if (rawActive === 'winter' || rawActive === 'christmas') def.festivals.activeFestival = 'winter';
+
+    const srcWinter = (f.winter && typeof f.winter === 'object') ? f.winter
+      : (f.christmas && typeof f.christmas === 'object') ? f.christmas : null;
+    if (srcWinter) {
+      if (srcWinter.snowEnabled != null) def.festivals.winter.snowEnabled = Boolean(srcWinter.snowEnabled);
+      if (srcWinter.snowIntensity === 'light' || srcWinter.snowIntensity === 'medium') {
+        def.festivals.winter.snowIntensity = srcWinter.snowIntensity;
+      }
+      if (srcWinter.footerSnowEnabled != null) def.festivals.winter.footerSnowEnabled = Boolean(srcWinter.footerSnowEnabled);
+      if (srcWinter.easterEggsEnabled != null) def.festivals.winter.easterEggsEnabled = Boolean(srcWinter.easterEggsEnabled);
+    }
+  }
+
+  return def;
+}
+
+function normalizeTaxonomies(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  for (const key of Object.keys(DEFAULT_TAXONOMIES)) {
+    if (Array.isArray(src[key])) {
+      const seen = new Set();
+      out[key] = src[key]
+        .filter((it) => it && String(it.label || '').trim())
+        .map((it) => {
+          const label = String(it.label).trim();
+          let value = String(it.value || '').trim().toLowerCase()
+            .replace(/[^a-z0-9\u4e00-\u9fa5_-]+/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '');
+          if (!value) value = 'tag-' + crypto.randomBytes(3).toString('hex');
+          return { value, label };
+        })
+        .filter((it) => {
+          if (seen.has(it.value)) return false;
+          seen.add(it.value);
+          return true;
+        });
+    } else {
+      out[key] = DEFAULT_TAXONOMIES[key].map((x) => Object.assign({}, x));
+    }
+  }
+  return out;
+}
+
+function ensureDirs() {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  for (const cat of ALLOWED_CATEGORIES) {
+    fs.mkdirSync(path.join(UPLOADS_DIR, cat), { recursive: true });
+  }
+}
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+  if (bytes < 1024) return bytes + ' B';
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let val = bytes / 1024;
+  let u = 0;
+  while (val >= 1024 && u < units.length - 1) {
+    val /= 1024;
+    u++;
+  }
+  return (val >= 100 ? val.toFixed(0) : val.toFixed(1)) + ' ' + units[u];
+}
+
+function sanitizeFilename(rawName) {
+  const base = path.basename(String(rawName || 'file').replace(/\\/g, '/'));
+  const ext = path.extname(base).toLowerCase().replace(/[^a-z0-9.]/g, '');
+  const stem = path
+    .basename(base, path.extname(base))
+    .replace(/[^\u4e00-\u9fa5a-zA-Z0-9._-]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 64) || 'asset';
+  return { stem, ext };
+}
+
+function inferCategory(filename, explicitCategory) {
+  if (explicitCategory && ALLOWED_CATEGORIES.has(explicitCategory)) {
+    return explicitCategory;
+  }
+  const ext = path.extname(String(filename || '')).toLowerCase();
+  if (['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.avif'].includes(ext)) return 'images';
+  if (['.mp4', '.webm', '.mov', '.m4v'].includes(ext)) return 'videos';
+  return 'packages';
+}
+
+const DEFAULT_NEWS = [
+  {
+    id: 'tianmei-duel-launch',
+    title: '自研像素格斗新作《天美对决》实机演示公开，开放 Windows 测试版下载',
+    category: 'release',
+    categoryLabel: '新作发布',
+    date: '2026.12',
+    location: '天津 · PlayTAFA 实验室',
+    featured: true,
+    summary: '以天纬路 A 楼夜景与东方墨韵为舞台，融合精准格挡、替身反打与满屏粒子剑气，完整实机对战录屏与试玩安装包现已同步上线官网。',
+    video: 'resources/videos/games/tianmei-duel.mp4',
+    image: 'resources/images/games/tianmei-duel/tianmei-duel-combat.jpg',
+    body: [
+      '历经数月原型打磨与帧级打击感调校，PlayTAFA 首款原创 2D 像素校园格斗游戏《天美对决 · Tianmei Duel》正式释出完整实机对战影像。',
+      '作品将学院地标夜景重构为高对比度像素光影舞台，并围绕「瞬步招架」「替身破招」「蓄力剑气」设计出节奏明快的攻防博弈系统，兼顾入门爽感与深度连段研究空间。',
+      '目前测试版安装包已通过官网游戏详情页开放获取，欢迎体验并向工作室反馈手感与角色平衡性建议。'
+    ],
+    linkText: '进入《天美对决》专题页',
+    linkHref: 'game.html?id=tianmei-duel'
+  },
+  {
+    id: 'living-motion-biennale',
+    title: '《活态动态系统》大型沉浸式群展登陆西岸，五组实时模拟装置同场首演',
+    category: 'exhibition',
+    categoryLabel: '展览现场',
+    date: '2026.10',
+    location: '上海 · 西岸艺术中心',
+    featured: false,
+    summary: '展览集结「数字生命体」「沉浸式生态」与「响应式声音」系列，观众的每一次移动都将实时改写 18 米建筑巨幕上的光影形态。',
+    video: 'resources/videos/demos/1196388988.mp4',
+    image: 'resources/images/games/showcase/banner-living-arch.jpg',
+    body: [
+      '本次群展以「当数字形态获得生命律动」为策展线索，完整呈现工作室近两年围绕实时物理模拟与建筑尺度视觉语言展开的阶段性成果。',
+      '现场部署的多路空间深度传感器将观众的步伐速度、停驻位置与群体聚集密度转化为连续能量场，让整面 18 米宽屏幕成为会呼吸的数字生态。'
+    ],
+    linkText: '观看展览动态影像',
+    linkHref: 'films.html'
+  },
+  {
+    id: 'forma-fluida-talk',
+    title: '技术开放日：从 GPU 粒子流到空间音频，如何让数字画面拥有「呼吸感」',
+    category: 'talk',
+    categoryLabel: '对谈研究',
+    date: '2026.08',
+    location: '天津美术学院 · 公共论坛',
+    featured: false,
+    summary: 'PlayTAFA 核心主创分享《流形演化》与《声景共生》的实时着色器管线与物理模拟实验，并现场开放原型机交互体验。',
+    video: 'resources/videos/demos/1196388970.mp4',
+    image: 'resources/images/games/showcase/banner-forma-fluida.jpg',
+    body: [
+      '在面向青年设计师与开发者的开放日对谈中，团队拆解了工作室从概念草图、实时着色器原型到大型展陈落地的完整工作流。',
+      '我们始终相信，技术本身并不是作品的终点——唯有当算法产生出接近自然生物的微妙犹豫、张力与温度时，观众才会真正与之产生情感共振。'
+    ],
+    linkText: '了解《流形演化》',
+    linkHref: 'game.html?id=forma-fluida'
+  },
+  {
+    id: 'unicom-daming-collab',
+    title: '携手中国联通与大明眼镜启动「未来感知空间」联合实验计划',
+    category: 'award',
+    categoryLabel: '合作与荣誉',
+    date: '2026.05',
+    location: '北京 · 跨界共创实验室',
+    featured: false,
+    summary: '围绕低时延云端渲染、光学视觉交互与品牌动态识别系统展开深度共创，探索下一代线下零售与公共空间媒介语言。',
+    video: 'resources/videos/demos/1196388987.mp4',
+    image: 'resources/images/games/showcase/banner-future-you.jpg',
+    body: [
+      'PlayTAFA 联合中国联通与大明眼镜，围绕「鲜活品牌」与云端实时交互技术开展跨领域研究合作。',
+      '项目将动态视觉识别、轻量化端侧交互与高带宽云渲染结合，为未来实体商业空间提供更具生命力的视觉与声音体验样本。'
+    ],
+    linkText: '了解工作室实践',
+    linkHref: 'profile.html'
+  },
+  {
+    id: 'playground-ar-tour',
+    title: '《超自然游乐场》AR 弹性生物交互体验开启春季巡展',
+    category: 'exhibition',
+    categoryLabel: '展览现场',
+    date: '2026.02',
+    location: '深圳 · 海上世界文化艺术中心',
+    featured: false,
+    summary: '把真实美术馆中庭转化为可触碰、可追逐的软体生物游乐场，观众在行走间即可触发数百种随机群集行为。',
+    video: 'resources/videos/demos/1196388870.mp4',
+    image: 'resources/images/games/showcase/banner-playground.jpg',
+    body: [
+      '《超自然游乐场》以轻盈幽默的方式消解数字屏幕与现实空间之间的边界。观众举起终端或步入互动光区，即可与色彩鲜明的弹性数字生物并肩奔跑、碰撞、重组。'
+    ],
+    linkText: '探索《超自然游乐场》',
+    linkHref: 'game.html?id=playground'
+  },
+  {
+    id: 'polyfauna-sound-award',
+    title: '《声景共生 · PolyFauna》入选年度新媒体交互设计精选单元',
+    category: 'award',
+    categoryLabel: '合作与荣誉',
+    date: '2025.11',
+    location: '首尔 · 亚洲新媒体艺术节',
+    featured: false,
+    summary: '凭借将空间方位音频与生成式生态系统无缝耦合的探索，作品获评委会「最具感官沉浸力数字作品」提名。',
+    video: 'resources/videos/demos/1196389088.mp4',
+    image: 'resources/images/games/showcase/banner-polyfauna.jpg',
+    body: [
+      '《声景共生》拒绝传统的线性通关逻辑，而是让玩家的每一次视线转动与停顿都成为谱写环境音景的乐器，在无边界的生成世界里漫游。'
+    ],
+    linkText: '进入《声景共生》',
+    linkHref: 'game.html?id=polyfauna'
+  }
+];
+
+function loadStudioData() {
+  ensureDirs();
+  if (!fs.existsSync(DATA_FILE)) {
+    const empty = {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      taxonomies: normalizeTaxonomies(null),
+      siteContent: normalizeSiteContent(null),
+      games: [],
+      films: [],
+      news: deepClone(DEFAULT_NEWS),
+      people: []
+    };
+    saveStudioData(empty);
+    return empty;
+  }
+  const raw = fs.readFileSync(DATA_FILE, 'utf8');
+  const parsed = JSON.parse(raw);
+  parsed.taxonomies = normalizeTaxonomies(parsed.taxonomies);
+  parsed.siteContent = normalizeSiteContent(parsed.siteContent);
+  if (!Array.isArray(parsed.games)) parsed.games = [];
+  if (!Array.isArray(parsed.films)) parsed.films = [];
+  if (!Array.isArray(parsed.news)) parsed.news = deepClone(DEFAULT_NEWS);
+  if (!Array.isArray(parsed.people)) parsed.people = [];
+  return parsed;
+}
+
+function saveStudioData(data) {
+  ensureDirs();
+  const payload = {
+    version: data.version || 1,
+    updatedAt: new Date().toISOString(),
+    taxonomies: normalizeTaxonomies(data.taxonomies),
+    siteContent: normalizeSiteContent(data.siteContent),
+    games: Array.isArray(data.games) ? data.games : [],
+    films: Array.isArray(data.films) ? data.films : [],
+    news: Array.isArray(data.news) ? data.news : deepClone(DEFAULT_NEWS),
+    people: Array.isArray(data.people) ? data.people : []
+  };
+  const tmpFile = DATA_FILE + '.' + process.pid + '.' + Date.now() + '.tmp';
+  fs.writeFileSync(tmpFile, JSON.stringify(payload, null, 2), 'utf8');
+  fs.renameSync(tmpFile, DATA_FILE);
+  return payload;
+}
+
+/**
+ * 流式写入上传文件（直接落盘，不占用大内存，支持 2GB+ 游戏安装包）
+ */
+function saveStreamUpload(req, originalName, explicitCategory) {
+  ensureDirs();
+  const category = inferCategory(originalName, explicitCategory);
+  const { stem, ext } = sanitizeFilename(originalName);
+  const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+  const rand = crypto.randomBytes(3).toString('hex');
+  const storedName = `${stem}-${stamp}-${rand}${ext}`;
+  const targetDir = path.join(UPLOADS_DIR, category);
+  const absPath = path.join(targetDir, storedName);
+  const tmpPath = absPath + '.part';
+  const publicUrl = `uploads/${category}/${storedName}`;
+
+  return new Promise((resolve, reject) => {
+    const ws = fs.createWriteStream(tmpPath);
+    let bytes = 0;
+    let settled = false;
+
+    function fail(err) {
+      if (settled) return;
+      settled = true;
+      ws.destroy();
+      fs.unlink(tmpPath, () => {});
+      reject(err);
+    }
+
+    req.on('data', (chunk) => {
+      bytes += chunk.length;
+    });
+    req.on('aborted', () => fail(new Error('上传被客户端中断')));
+    req.on('error', fail);
+    ws.on('error', fail);
+
+    ws.on('finish', () => {
+      if (settled) return;
+      fs.rename(tmpPath, absPath, (err) => {
+        if (err) return fail(err);
+        settled = true;
+        resolve({
+          url: publicUrl,
+          category,
+          filename: storedName,
+          originalName: path.basename(String(originalName || storedName)),
+          size: bytes,
+          sizeFormatted: formatBytes(bytes)
+        });
+      });
+    });
+
+    req.pipe(ws);
+  });
+}
+
+function listUploads() {
+  ensureDirs();
+  const items = [];
+  for (const category of ALLOWED_CATEGORIES) {
+    const dir = path.join(UPLOADS_DIR, category);
+    if (!fs.existsSync(dir)) continue;
+    const entries = fs.readdirSync(dir, { withFileTypes: true });
+    for (const ent of entries) {
+      if (!ent.isFile() || ent.name.endsWith('.part')) continue;
+      const full = path.join(dir, ent.name);
+      const st = fs.statSync(full);
+      items.push({
+        url: `uploads/${category}/${ent.name}`,
+        category,
+        filename: ent.name,
+        size: st.size,
+        sizeFormatted: formatBytes(st.size),
+        mtime: st.mtime.toISOString()
+      });
+    }
+  }
+  items.sort((a, b) => (b.mtime > a.mtime ? 1 : -1));
+  const totalBytes = items.reduce((acc, it) => acc + it.size, 0);
+  return { items, totalBytes, totalFormatted: formatBytes(totalBytes) };
+}
+
+function deleteUpload(relUrl) {
+  const normalized = String(relUrl || '').replace(/^\/+/, '').replace(/\\/g, '/');
+  if (!normalized.startsWith('uploads/')) {
+    throw new Error('仅允许删除 uploads/ 目录下的上传文件');
+  }
+  const abs = path.resolve(ROOT_DIR, normalized);
+  if (!abs.startsWith(UPLOADS_DIR + path.sep)) {
+    throw new Error('非法文件路径');
+  }
+  if (!fs.existsSync(abs)) {
+    return false;
+  }
+  fs.unlinkSync(abs);
+  return true;
+}
+
+function loadSubscribers() {
+  if (!fs.existsSync(SUBSCRIBERS_FILE)) return [];
+  try {
+    const list = JSON.parse(fs.readFileSync(SUBSCRIBERS_FILE, 'utf8'));
+    return Array.isArray(list) ? list : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveSubscribers(list) {
+  const safe = Array.isArray(list) ? list : [];
+  const tmpFile = SUBSCRIBERS_FILE + '.' + process.pid + '.' + Date.now() + '.tmp';
+  fs.writeFileSync(tmpFile, JSON.stringify(safe, null, 2), 'utf8');
+  fs.renameSync(tmpFile, SUBSCRIBERS_FILE);
+  return safe;
+}
+
+function addSubscriber(email, page) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const list = loadSubscribers();
+  const existing = list.find((it) => it.email === cleanEmail);
+  if (existing) {
+    return { alreadySubscribed: true, item: existing, total: list.length };
+  }
+  const item = {
+    id: 'sub-' + Date.now().toString(36) + '-' + crypto.randomBytes(2).toString('hex'),
+    email: cleanEmail,
+    page: String(page || '/').slice(0, 120),
+    createdAt: new Date().toISOString()
+  };
+  list.unshift(item);
+  saveSubscribers(list);
+  return { alreadySubscribed: false, item, total: list.length };
+}
+
+function deleteSubscriber(id) {
+  const list = loadSubscribers();
+  const next = list.filter((it) => it.id !== id);
+  if (next.length === list.length) return false;
+  saveSubscribers(next);
+  return true;
+}
+
+module.exports = {
+  ROOT_DIR,
+  DATA_FILE,
+  SUBSCRIBERS_FILE,
+  UPLOADS_DIR,
+  DEFAULT_TAXONOMIES,
+  DEFAULT_SITE_CONTENT,
+  normalizeTaxonomies,
+  normalizeSiteContent,
+  ensureDirs,
+  formatBytes,
+  loadStudioData,
+  saveStudioData,
+  loadSubscribers,
+  addSubscriber,
+  deleteSubscriber,
+  saveStreamUpload,
+  listUploads,
+  deleteUpload
+};

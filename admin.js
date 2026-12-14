@@ -1,0 +1,3287 @@
+/* PlayTAFA 工作室统一发布后台逻辑 */
+(function () {
+  'use strict';
+
+  const DEFAULT_TAXONOMIES = {
+    gameThemes: [
+      { value: 'fighting', label: '格斗对战' },
+      { value: 'lifeforms', label: '数字生命体' },
+      { value: 'ecosystems', label: '沉浸式生态' },
+      { value: 'sound', label: '响应式声音' },
+      { value: 'futures', label: '积极未来' }
+    ],
+    gameFormats: [
+      { value: 'interactive', label: '实时交互游戏' },
+      { value: 'ar', label: '增强现实体验' },
+      { value: 'installation', label: '大型交互装置' },
+      { value: 'prototype', label: '实验原型' }
+    ],
+    filmThemes: [
+      { value: 'brand', label: '鲜活品牌' },
+      { value: 'art', label: '影像艺术' },
+      { value: 'exhibition', label: '展览纪录' },
+      { value: 'futures', label: '积极未来' }
+    ],
+    filmFormats: [
+      { value: 'short', label: '艺术短片' },
+      { value: 'commercial', label: '品牌影片' },
+      { value: 'wall', label: '建筑巨幕' }
+    ]
+  };
+  const FILM_SPANS = [
+    { value: 'tile-span-6', label: '全宽大图（span-6）' },
+    { value: 'tile-span-4-left', label: '偏左宽幅（span-4-left）' },
+    { value: 'tile-span-4-right', label: '偏右宽幅（span-4-right）' },
+    { value: 'tile-span-3', label: '标准双列（span-3）' }
+  ];
+  const PROFILE_SPANS = [
+    { value: 'cb-span-8-c3', label: '居中 8 列（标准正文/引语）' },
+    { value: 'cb-span-8-c1', label: '偏左 8 列（左侧错位段落）' },
+    { value: 'cb-span-8-c5', label: '偏右 8 列（右侧错位段落）' },
+    { value: 'cb-span-10-c2', label: '居中宽幅 10 列（视频默认）' },
+    { value: 'cb-span-12', label: '全宽 12 列（通栏大图）' }
+  ];
+  const PROFILE_BLOCK_TYPES = [
+    { value: 'text', label: '文字段落' },
+    { value: 'jumbo', label: '巨幅引语' },
+    { value: 'image', label: '图片模块' },
+    { value: 'video', label: '视频模块' }
+  ];
+
+  const DEFAULT_SITE_CONTENT = {
+    global: {
+      brandName: 'PlayTAFA',
+      nav: { home: '首页', games: '游戏', films: '影片', news: '动态', studio: '工作室', profile: '简介', people: '团队成员', contact: '联系我们' },
+      loader: { phrase: 'Play With Us', sub: 'Games · Videos · News', logoText: 'PlayTAFA' },
+      pageHeaders: {
+        homeTitle: 'PlayTAFA · 媒体艺术与体验设计工作室',
+        gamesSubtitle: '以实时模拟、生成算法与空间交互构建鲜活的游戏世界',
+        filmsSubtitle: '为银幕、巨型建筑屏幕与远见品牌打造的影片导演与动态影像',
+        newsSubtitle: '记录 PlayTAFA 的每一次发布、展览现场、技术对谈与跨界实验',
+        peopleTitle: '团队成员',
+        profileTitle: '工作室简介'
+      },
+      footer: {
+        contactHeading: '联系我们：',
+        email: 'wanzhuantianmei@gmail.com',
+        newsletterHeading: '订阅通讯：',
+        newsletterPlaceholder: '邮箱地址',
+        newsletterBtn: '提交',
+        socialHeading: '关注我们：',
+        xiaohongshuUrl: '',
+        douyinUrl: '',
+        weixinUrl: '',
+        legalText: '法律声明'
+      }
+    },
+    home: {
+      intro: {
+        line1: '我们是媒体艺术家与体验设计师',
+        line2: '我们为未来体验创造鲜活的动态',
+        line3: '我们的活态动态系统贯穿所做的一切……'
+      },
+      systems: [],
+      prototypeSection: { heading: '原型实验是我们实践的核心……', extraVideo: '' },
+      projectsSection: { heading: '这些原型孕育了我们的项目……', items: [] },
+      transitionHeading: '并最终成就……',
+      exhibitions: { heading: '展览', subheading: '国际个展与群展', video: '' },
+      partners: { heading: '合作伙伴', items: [] }
+    },
+    profile: { title: '工作室简介', blocks: [] },
+    festivals: {
+      activeFestival: 'winter',
+      winter: {
+        snowEnabled: true,
+        snowIntensity: 'light',
+        footerSnowEnabled: true,
+        easterEggsEnabled: true
+      }
+    }
+  };
+
+  const state = {
+    tab: 'home',
+    uploadFilter: 'all',
+    data: { taxonomies: DEFAULT_TAXONOMIES, siteContent: JSON.parse(JSON.stringify(DEFAULT_SITE_CONTENT)), games: [], films: [], news: [], people: [] },
+    uploads: { items: [], totalFormatted: '0 B' },
+    subscribers: { items: [], total: 0 },
+    mailConfig: { enabled: false, host: 'smtp.qq.com', port: 465, secure: true, user: '', hasPass: false, toEmail: 'wanzhuantianmei@gmail.com' },
+    editor: null, // { type: 'game'|'film'|'person', isNew: bool, originalId: string, draft: object }
+    homeDraft: null,
+    profileDraft: null,
+    globalDraft: null,
+    festivalsDraft: null
+  };
+
+  function getSiteContent() {
+    const raw = (state.data && state.data.siteContent) || {};
+    const def = JSON.parse(JSON.stringify(DEFAULT_SITE_CONTENT));
+    if (raw.global) {
+      Object.assign(def.global, raw.global);
+      if (raw.global.nav) Object.assign(def.global.nav, raw.global.nav);
+      if (raw.global.loader) Object.assign(def.global.loader, raw.global.loader);
+      if (raw.global.pageHeaders) Object.assign(def.global.pageHeaders, raw.global.pageHeaders);
+      if (raw.global.footer) Object.assign(def.global.footer, raw.global.footer);
+    }
+    if (raw.home) {
+      Object.assign(def.home, raw.home);
+      if (raw.home.intro) Object.assign(def.home.intro, raw.home.intro);
+      if (raw.home.prototypeSection) Object.assign(def.home.prototypeSection, raw.home.prototypeSection);
+      if (raw.home.projectsSection) {
+        def.home.projectsSection = {
+          heading: raw.home.projectsSection.heading || def.home.projectsSection.heading,
+          items: Array.isArray(raw.home.projectsSection.items) ? JSON.parse(JSON.stringify(raw.home.projectsSection.items)) : []
+        };
+      }
+      if (raw.home.exhibitions) Object.assign(def.home.exhibitions, raw.home.exhibitions);
+      if (raw.home.partners) {
+        def.home.partners = {
+          heading: raw.home.partners.heading || def.home.partners.heading,
+          items: Array.isArray(raw.home.partners.items) ? JSON.parse(JSON.stringify(raw.home.partners.items)) : []
+        };
+      }
+      if (Array.isArray(raw.home.systems)) {
+        def.home.systems = JSON.parse(JSON.stringify(raw.home.systems));
+      }
+    }
+    if (raw.profile) {
+      def.profile.title = raw.profile.title || def.profile.title;
+      def.profile.blocks = Array.isArray(raw.profile.blocks) ? JSON.parse(JSON.stringify(raw.profile.blocks)) : [];
+    }
+    if (raw.festivals && typeof raw.festivals === 'object') {
+      const activeRaw = raw.festivals.activeFestival;
+      if (activeRaw === 'none') def.festivals.activeFestival = 'none';
+      else if (activeRaw === 'winter' || activeRaw === 'christmas') def.festivals.activeFestival = 'winter';
+      const wSrc = raw.festivals.winter || raw.festivals.christmas;
+      if (wSrc && typeof wSrc === 'object') {
+        Object.assign(def.festivals.winter, wSrc);
+      }
+    }
+    return def;
+  }
+
+  function getTaxonomyList(key) {
+    const tax = state.data && state.data.taxonomies;
+    if (tax && Array.isArray(tax[key])) return tax[key];
+    return DEFAULT_TAXONOMIES[key] || [];
+  }
+
+  function makeTagSlug(label, existingList) {
+    const base = String(label || '').trim().toLowerCase()
+      .replace(/[^a-z0-9\u4e00-\u9fa5_-]+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '') || ('tag-' + Date.now().toString(36));
+    const used = new Set((existingList || []).map((x) => x.value));
+    if (!used.has(base)) return base;
+    let n = 2;
+    while (used.has(base + '-' + n)) n++;
+    return base + '-' + n;
+  }
+
+  async function saveTaxonomyList(taxKey, nextList) {
+    const payload = {};
+    payload[taxKey] = nextList;
+    const res = await api('/api/taxonomies', { method: 'PUT', body: payload });
+    if (res && res.taxonomies) {
+      state.data.taxonomies = res.taxonomies;
+    }
+    return getTaxonomyList(taxKey);
+  }
+
+  /**
+   * 渲染支持「勾选 + 行内改名 + 删除 + 回车新增」的动态标签组
+   */
+  function mountEditableTaxonomy(container, taxKey, inputName, initialSelected) {
+    if (!container) return;
+    let selectedSet = new Set(Array.isArray(initialSelected) ? initialSelected : []);
+    let editingValue = null;
+
+    function syncCheckedFromDom() {
+      const boxes = $$(`input[type="checkbox"][name="${inputName}"]`, container);
+      if (boxes.length) {
+        selectedSet = new Set(boxes.filter((b) => b.checked).map((b) => b.value));
+      }
+    }
+
+    function render() {
+      const list = getTaxonomyList(taxKey);
+      container.innerHTML = `
+        <div class="check-group">
+          ${list.map((t) => {
+            if (editingValue === t.value) {
+              return `
+                <span class="check-chip check-chip--editing">
+                  <input type="checkbox" name="${esc(inputName)}" value="${esc(t.value)}" ${selectedSet.has(t.value) ? 'checked' : ''} hidden />
+                  <input type="text" class="chip-edit-input" data-edit-input value="${esc(t.label)}" />
+                  <button type="button" class="chip-op" data-edit-save="${esc(t.value)}" title="保存修改">✓</button>
+                  <button type="button" class="chip-op" data-edit-cancel title="取消">✕</button>
+                </span>`;
+            }
+            return `
+              <span class="check-chip">
+                <label class="check-chip__main">
+                  <input type="checkbox" name="${esc(inputName)}" value="${esc(t.value)}" ${selectedSet.has(t.value) ? 'checked' : ''} />
+                  <span data-chip-label="${esc(t.value)}">${esc(t.label)}</span>
+                </label>
+                <span class="check-chip__ops">
+                  <button type="button" class="chip-op" data-chip-edit="${esc(t.value)}" title="编辑标签名">✎</button>
+                  <button type="button" class="chip-op chip-op--del" data-chip-del="${esc(t.value)}" title="删除标签">×</button>
+                </span>
+              </span>`;
+          }).join('')}
+        </div>
+        <div class="tax-add-row">
+          <input type="text" data-tax-new-input placeholder="输入新标签名，按回车或点击新增..." />
+          <button type="button" class="btn btn--secondary btn--sm" data-tax-add-btn>+ 新增</button>
+        </div>`;
+
+      // 勾选变化实时同步到 selectedSet
+      $$(`input[type="checkbox"][name="${inputName}"]`, container).forEach((cb) => {
+        cb.addEventListener('change', () => {
+          if (cb.checked) selectedSet.add(cb.value);
+          else selectedSet.delete(cb.value);
+        });
+      });
+
+      // 编辑按钮
+      $$('[data-chip-edit]', container).forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          syncCheckedFromDom();
+          editingValue = btn.dataset.chipEdit;
+          render();
+          const inp = $('[data-edit-input]', container);
+          if (inp) { inp.focus(); inp.select(); }
+        });
+      });
+
+      // 编辑态保存 / 取消
+      const editInput = $('[data-edit-input]', container);
+      const saveEditBtn = $('[data-edit-save]', container);
+      const cancelEditBtn = $('[data-edit-cancel]', container);
+      async function commitEdit() {
+        if (!editInput || !saveEditBtn) return;
+        const val = saveEditBtn.dataset.editSave;
+        const newLabel = editInput.value.trim();
+        if (!newLabel) return toast('标签名不能为空', 'err');
+        const current = getTaxonomyList(taxKey);
+        if (current.some((x) => x.value !== val && x.label === newLabel)) {
+          return toast('已存在同名标签', 'err');
+        }
+        const nextList = current.map((x) => x.value === val ? { value: x.value, label: newLabel } : x);
+        try {
+          await saveTaxonomyList(taxKey, nextList);
+          editingValue = null;
+          render();
+          toast(`标签已更名为「${newLabel}」，前台筛选器已同步`);
+        } catch (err) {
+          toast(err.message, 'err');
+        }
+      }
+      if (saveEditBtn) saveEditBtn.addEventListener('click', commitEdit);
+      if (cancelEditBtn) cancelEditBtn.addEventListener('click', () => { editingValue = null; render(); });
+      if (editInput) {
+        editInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); commitEdit(); }
+          if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); editingValue = null; render(); }
+        });
+      }
+
+      // 删除标签
+      $$('[data-chip-del]', container).forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          syncCheckedFromDom();
+          const val = btn.dataset.chipDel;
+          const current = getTaxonomyList(taxKey);
+          const target = current.find((x) => x.value === val);
+          if (!target) return;
+          if (!window.confirm(`确定删除标签「${target.label}」吗？删除后前台筛选器也会同步移除。`)) return;
+          const nextList = current.filter((x) => x.value !== val);
+          try {
+            await saveTaxonomyList(taxKey, nextList);
+            selectedSet.delete(val);
+            render();
+            toast(`已删除标签「${target.label}」`);
+          } catch (err) {
+            toast(err.message, 'err');
+          }
+        });
+      });
+
+      // 新增标签
+      const newInput = $('[data-tax-new-input]', container);
+      const addBtn = $('[data-tax-add-btn]', container);
+      async function addTag() {
+        const label = (newInput.value || '').trim();
+        if (!label) return;
+        syncCheckedFromDom();
+        const current = getTaxonomyList(taxKey);
+        const dup = current.find((x) => x.label === label);
+        if (dup) {
+          selectedSet.add(dup.value);
+          newInput.value = '';
+          render();
+          toast(`标签「${label}」已存在，已自动为您勾选`);
+          return;
+        }
+        const value = makeTagSlug(label, current);
+        const nextList = current.concat([{ value, label }]);
+        try {
+          await saveTaxonomyList(taxKey, nextList);
+          selectedSet.add(value);
+          render();
+          toast(`已新增标签「${label}」并同步到前台筛选器`);
+        } catch (err) {
+          toast(err.message, 'err');
+        }
+      }
+      if (addBtn) addBtn.addEventListener('click', addTag);
+      if (newInput) {
+        newInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); addTag(); }
+        });
+      }
+    }
+
+    render();
+  }
+
+  /* ---------------- 通用工具 ---------------- */
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+    if (bytes < 1024) return bytes + ' B';
+    const units = ['KB', 'MB', 'GB', 'TB'];
+    let v = bytes / 1024;
+    let u = 0;
+    while (v >= 1024 && u < units.length - 1) { v /= 1024; u++; }
+    return (v >= 100 ? v.toFixed(0) : v.toFixed(1)) + ' ' + units[u];
+  }
+
+  function toast(msg, type) {
+    const box = $('#toast-container');
+    const el = document.createElement('div');
+    el.className = 'toast ' + (type === 'err' ? 'toast--err' : 'toast--ok');
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => { el.remove(); }, 3400);
+  }
+
+  async function api(path, opts) {
+    const options = Object.assign({ credentials: 'same-origin' }, opts || {});
+    if (options.body && typeof options.body === 'object' && !(options.body instanceof FormData)) {
+      options.headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+      options.body = JSON.stringify(options.body);
+    }
+    const res = await fetch(path, options);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(json.error || `请求失败 (${res.status})`);
+    }
+    return json;
+  }
+
+  /**
+   * 流式上传单个文件（带实时进度、速率与取消支持）
+   */
+  function uploadFileStream(file, category, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const url = `/api/upload?category=${encodeURIComponent(category || '')}&filename=${encodeURIComponent(file.name)}`;
+      const startTime = Date.now();
+
+      xhr.open('POST', url, true);
+      xhr.withCredentials = true;
+      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
+      if (category) xhr.setRequestHeader('X-File-Category', category);
+
+      xhr.upload.onprogress = function (e) {
+        if (!e.lengthComputable || !onProgress) return;
+        const elapsedSec = Math.max(0.1, (Date.now() - startTime) / 1000);
+        const speed = e.loaded / elapsedSec;
+        const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+        onProgress({ pct, loaded: e.loaded, total: e.total, speed, xhr });
+      };
+
+      xhr.onload = function () {
+        let resp = {};
+        try { resp = JSON.parse(xhr.responseText || '{}'); } catch (_) {}
+        if (xhr.status >= 200 && xhr.status < 300 && resp.file) {
+          resolve(resp.file);
+        } else {
+          reject(new Error(resp.error || `上传失败 (${xhr.status})`));
+        }
+      };
+      xhr.onerror = () => reject(new Error('网络错误，上传中断'));
+      xhr.onabort = () => reject(new Error('已取消上传'));
+      xhr.send(file);
+    });
+  }
+
+  function renderProgress(container, info, filename) {
+    if (!container) return;
+    container.hidden = false;
+    container.innerHTML =
+      `<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">` +
+        `<span>正在上传：<strong>${esc(filename)}</strong> (${info.pct}%)</span>` +
+        `<span class="muted">${formatBytes(info.loaded)} / ${formatBytes(info.total)} · ${formatBytes(info.speed)}/s</span>` +
+      `</div>` +
+      `<div class="progress-bar-track"><div class="progress-bar-fill" style="width:${info.pct}%"></div></div>`;
+  }
+
+  /* ---------------- 登录与初始化 ---------------- */
+  async function boot() {
+    if (window.location.protocol === 'file:') {
+      $('#offline-banner').hidden = false;
+      return;
+    }
+    try {
+      const auth = await api('/api/auth/me');
+      if (auth.isDefaultPassword) {
+        $('#login-hint').hidden = false;
+      }
+      if (auth.authenticated) {
+        showApp();
+      }
+    } catch (_) {
+      $('#offline-banner').hidden = false;
+    }
+  }
+
+  async function showApp() {
+    $('#login-view').hidden = true;
+    $('#app-view').hidden = false;
+    await refreshAllData();
+    switchTab(state.tab);
+  }
+
+  async function refreshAllData() {
+    const [siteData, uploadsData, subsData, mailCfg] = await Promise.all([
+      api('/api/site-data'),
+      api('/api/uploads'),
+      api('/api/subscribers').catch(() => ({ items: [], total: 0 })),
+      api('/api/mail/config').catch(() => state.mailConfig)
+    ]);
+    state.data = siteData;
+    state.uploads = uploadsData;
+    state.subscribers = subsData || { items: [], total: 0 };
+    if (mailCfg) state.mailConfig = mailCfg;
+    const sc = getSiteContent();
+    if (!sectionStage.home.dirty && !sectionStage.home.saved) {
+      state.homeDraft = JSON.parse(JSON.stringify(sc.home));
+    }
+    if (!sectionStage.profile.dirty && !sectionStage.profile.saved) {
+      state.profileDraft = JSON.parse(JSON.stringify(sc.profile));
+    }
+    if (!sectionStage.global.dirty && !sectionStage.global.saved) {
+      state.globalDraft = JSON.parse(JSON.stringify(sc.global));
+    }
+    if (!sectionStage.festivals.dirty && !sectionStage.festivals.saved) {
+      state.festivalsDraft = JSON.parse(JSON.stringify(sc.festivals));
+    }
+    syncSidebarCounts();
+    const countSubsEl = $('#count-subscribers');
+    if (countSubsEl) countSubsEl.textContent = (state.subscribers.items || []).length;
+    $('#count-uploads').textContent = uploadsData.items.length;
+    $('#sync-status').textContent = `已同步 · ${new Date(siteData.updatedAt || Date.now()).toLocaleTimeString('zh-CN', { hour12: false })}`;
+    syncNavPendingDots();
+    renderCurrentTab();
+  }
+
+  function syncSidebarCounts() {
+    $('#count-games').textContent = (state.data.games || []).length;
+    $('#count-films').textContent = (state.data.films || []).length;
+    const countNewsEl = $('#count-news');
+    if (countNewsEl) countNewsEl.textContent = (state.data.news || []).length;
+    $('#count-people').textContent = (state.data.people || []).length;
+    const badgeFest = $('#badge-festivals');
+    if (badgeFest) {
+      const f = state.festivalsDraft || getSiteContent().festivals;
+      badgeFest.textContent = (f && (f.activeFestival === 'winter' || f.activeFestival === 'christmas')) ? '冬日' : '关';
+    }
+  }
+
+  /* ---------------- 全板块统一「先保存、后上传」状态机（左边保存 · 右边上传） ---------------- */
+  const SECTION_BAR_META = {
+    home: { label: '官网主页', previewHref: 'index.html', previewLabel: '预览首页' },
+    games: { label: '游戏作品', previewHref: 'games.html', previewLabel: '预览游戏页' },
+    films: { label: '影片作品', previewHref: 'films.html', previewLabel: '预览影片页' },
+    news: { label: '动态 / 新闻', previewHref: 'news.html', previewLabel: '预览动态页' },
+    people: { label: '团队成员', previewHref: 'people.html', previewLabel: '预览成员页' },
+    profile: { label: '工作室简介', previewHref: 'profile.html', previewLabel: '预览简介页' },
+    global: { label: '全局与页脚', previewHref: 'index.html', previewLabel: '预览官网' },
+    festivals: { label: '节日彩蛋', previewHref: 'index.html', previewLabel: '预览官网' }
+  };
+  const sectionStage = {
+    home: { dirty: false, saved: false, savedAt: '' },
+    games: { dirty: false, saved: false, savedAt: '' },
+    films: { dirty: false, saved: false, savedAt: '' },
+    news: { dirty: false, saved: false, savedAt: '' },
+    people: { dirty: false, saved: false, savedAt: '' },
+    profile: { dirty: false, saved: false, savedAt: '' },
+    global: { dirty: false, saved: false, savedAt: '' },
+    festivals: { dirty: false, saved: false, savedAt: '' }
+  };
+
+  function syncNavPendingDots() {
+    $$('.nav-item').forEach((btn) => {
+      const st = sectionStage[btn.dataset.tab];
+      if (!st) return;
+      btn.classList.toggle('has-pending', Boolean(st.dirty && !st.saved));
+      btn.classList.toggle('has-saved', Boolean(st.saved));
+    });
+  }
+
+  function renderSectionBarHtml(tab) {
+    const meta = SECTION_BAR_META[tab];
+    const st = sectionStage[tab];
+    if (!meta || !st) return '';
+    let statusHtml = `<span class="muted">修改或排序后，请先点左侧「保存」，再点右侧「上传」同步到官网。</span>`;
+    if (st.saved) {
+      statusHtml = `<span class="save-bar-status is-saved">✓ 已保存草稿（${esc(st.savedAt)}）— 请点击右侧「上传」同步到官网</span>`;
+    } else if (st.dirty) {
+      statusHtml = `<span class="save-bar-status is-dirty">● 有未保存的修改 — 请先点「保存」确认，再点「上传」</span>`;
+    }
+    return `
+      <div class="editor-save-bar">
+        ${statusHtml}
+        <div class="editor-save-bar__actions">
+          ${meta.previewHref ? `<a class="btn btn--ghost btn--sm" href="${meta.previewHref}" target="_blank" rel="noopener">${meta.previewLabel} ↗</a>` : ''}
+          <button type="button" class="btn btn--save-step ${st.dirty && !st.saved ? 'is-dirty-focus' : ''}" data-panel-save="${tab}">保存</button>
+          <button type="button" class="btn btn--primary btn--upload-step ${st.saved ? 'is-ready' : 'is-locked'}" data-panel-upload="${tab}">${st.saved ? '↑ 上传' : '上传'}</button>
+        </div>
+      </div>`;
+  }
+
+  function updateSectionBarDOM(tab) {
+    const host = $('#bar-' + tab);
+    if (host) host.innerHTML = renderSectionBarHtml(tab);
+    syncNavPendingDots();
+  }
+
+  function markSectionDirty(tab) {
+    const st = sectionStage[tab];
+    if (!st) return;
+    st.dirty = true;
+    st.saved = false;
+    updateSectionBarDOM(tab);
+  }
+
+  function handlePanelSave(tab) {
+    const st = sectionStage[tab];
+    const meta = SECTION_BAR_META[tab];
+    if (!st || !meta) return;
+    if (tab === 'home') syncHomeFormToDraft();
+    if (tab === 'profile') syncProfileFormToDraft();
+    if (tab === 'global') syncGlobalFormToDraft();
+    if (tab === 'festivals') syncFestivalsFormToDraft();
+
+    try {
+      const snap = tab === 'home' ? state.homeDraft
+        : tab === 'profile' ? state.profileDraft
+        : tab === 'global' ? state.globalDraft
+        : tab === 'festivals' ? state.festivalsDraft
+        : (state.data[tab] || []);
+      localStorage.setItem('playtafa_admin_draft_' + tab, JSON.stringify(snap));
+    } catch (_) {}
+
+    st.dirty = false;
+    st.saved = true;
+    st.savedAt = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    updateSectionBarDOM(tab);
+    toast(`已保存「${meta.label}」草稿，现在请点击右侧「上传」同步到官网！`);
+  }
+
+  async function handlePanelUpload(tab) {
+    const st = sectionStage[tab];
+    const meta = SECTION_BAR_META[tab];
+    if (!st || !meta) return;
+    if (!st.saved) {
+      toast('请先点击左侧「保存」按钮确认修改，再点击右侧「上传」发布到官网', 'err');
+      const saveBtn = document.querySelector(`[data-panel-save="${tab}"]`);
+      if (saveBtn) {
+        saveBtn.classList.add('is-dirty-focus');
+        saveBtn.focus();
+      }
+      return;
+    }
+
+    const uploadBtn = document.querySelector(`[data-panel-upload="${tab}"]`);
+    if (uploadBtn) {
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = '上传中...';
+    }
+    try {
+      if (tab === 'home') {
+        const res = await api('/api/site-content', { method: 'PUT', body: { home: state.homeDraft } });
+        if (res && res.siteContent) {
+          state.data.siteContent = res.siteContent;
+          state.homeDraft = JSON.parse(JSON.stringify(res.siteContent.home));
+        }
+      } else if (tab === 'profile') {
+        const res = await api('/api/site-content', { method: 'PUT', body: { profile: state.profileDraft } });
+        if (res && res.siteContent) {
+          state.data.siteContent = res.siteContent;
+          state.profileDraft = JSON.parse(JSON.stringify(res.siteContent.profile));
+        }
+      } else if (tab === 'global') {
+        const res = await api('/api/site-content', { method: 'PUT', body: { global: state.globalDraft } });
+        if (res && res.siteContent) {
+          state.data.siteContent = res.siteContent;
+          state.globalDraft = JSON.parse(JSON.stringify(res.siteContent.global));
+        }
+      } else if (tab === 'festivals') {
+        const res = await api('/api/site-content', { method: 'PUT', body: { festivals: state.festivalsDraft } });
+        if (res && res.siteContent) {
+          state.data.siteContent = res.siteContent;
+          state.festivalsDraft = JSON.parse(JSON.stringify(res.siteContent.festivals));
+        }
+      } else if (['games', 'films', 'news', 'people'].includes(tab)) {
+        const res = await api(`/api/collection/${tab}`, { method: 'PUT', body: { items: state.data[tab] || [] } });
+        if (res && Array.isArray(res.items)) {
+          state.data[tab] = res.items;
+        }
+      }
+
+      try { localStorage.removeItem('playtafa_admin_draft_' + tab); } catch (_) {}
+      st.dirty = false;
+      st.saved = false;
+      st.savedAt = '';
+      $('#sync-status').textContent = `已同步 · ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`;
+      syncSidebarCounts();
+      syncNavPendingDots();
+      renderCurrentTab();
+      toast(`✓ 「${meta.label}」已成功上传并同步到官网！`);
+    } catch (err) {
+      toast(err.message, 'err');
+      if (uploadBtn) {
+        uploadBtn.disabled = false;
+        uploadBtn.textContent = '↑ 上传';
+      }
+    }
+  }
+
+  function slugifyClientId(raw, fallbackPrefix) {
+    const clean = String(raw || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    return clean || `${fallbackPrefix}-${Date.now().toString(36).slice(-5)}`;
+  }
+
+  const TAB_META = {
+    home: { title: '官网主页编辑', desc: '编辑首页开场宣言、活态动态系统视频卡片、原型实验板块、项目展示、展览与合作伙伴全部图文及视频。', btn: '' },
+    games: { title: '游戏作品管理', desc: '发布新游戏、上传实机视频与大体积安装包，支持拖拽调整顺序；完成后请点击底部「保存」→「上传」。', btn: '+ 发布新游戏' },
+    films: { title: '影片作品管理', desc: '上传与管理动态影像艺术、毕业季短片与展示作品，支持拖拽调整顺序；完成后请点击底部「保存」→「上传」。', btn: '+ 新增影片' },
+    news: { title: '动态 / 新闻管理', desc: '发布与编辑工作室动态、展览讯息与对谈，支持拖拽排序；完成后请点击底部「保存」→「上传」。', btn: '+ 发布新动态' },
+    people: { title: '团队成员管理', desc: '维护工作室成员头像、职位、简介与参与项目，支持首字母排序与拖拽调整；完成后请点击底部「保存」→「上传」。', btn: '+ 新增成员' },
+    profile: { title: '工作室简介页编辑', desc: '自由增删、拖拽排序工作室简介页（profile.html）的文字段落、巨幅引语、大合照与展示视频。', btn: '' },
+    global: { title: '全站导航、开场动画与页脚', desc: '统一管理品牌名、顶部菜单、开场加载动画文案、各页标题副标题、联系邮箱与社媒外链。', btn: '' },
+    festivals: { title: '冬日与节日彩蛋管理', desc: '按季节或节日一键开关克制的氛围动效与物理微互动（当前内置冬日飘雪与积雪，预留未来春节、毕业季等拓展位）。', btn: '' },
+    subscribers: { title: '订阅用户与邮箱提醒', desc: '查看官网页脚收集的全部订阅邮箱，支持一键复制/导出 CSV，并可配置 SMTP 实时邮件提醒到你的个人邮箱。', btn: '导出 CSV 名单' },
+    uploads: { title: '上传资源库', desc: '查看已上传到 uploads/ 目录的安装包、实机视频与图片素材，支持一键复制路径与清理。', btn: '' },
+    settings: { title: '系统与迁云设置', desc: '修改后台登录密码、备份数据配置，查看后续无缝迁移云端对象存储的路径。', btn: '' }
+  };
+
+  function switchTab(tab) {
+    state.tab = tab;
+    $$('.nav-item').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === tab));
+    ['home', 'games', 'films', 'news', 'people', 'profile', 'global', 'festivals', 'subscribers', 'uploads', 'settings'].forEach((k) => {
+      const el = $('#panel-' + k);
+      if (el) el.hidden = k !== tab;
+    });
+    const meta = TAB_META[tab];
+    $('#view-title').textContent = meta.title;
+    $('#view-desc').textContent = meta.desc;
+    const addBtn = $('#btn-primary-add');
+    if (meta.btn) {
+      addBtn.hidden = false;
+      addBtn.textContent = meta.btn;
+    } else {
+      addBtn.hidden = true;
+    }
+    renderCurrentTab();
+  }
+
+  function renderCurrentTab() {
+    if (state.tab === 'home') renderHomeEditor();
+    if (state.tab === 'games') renderGamesList();
+    if (state.tab === 'films') renderFilmsList();
+    if (state.tab === 'news') renderNewsList();
+    if (state.tab === 'people') renderPeopleList();
+    if (state.tab === 'profile') renderProfileEditor();
+    if (state.tab === 'global') renderGlobalEditor();
+    if (state.tab === 'festivals') renderFestivalsEditor();
+    if (state.tab === 'subscribers') renderSubscribersPanel();
+    if (state.tab === 'uploads') renderUploadsList();
+  }
+
+  /* ---------------- 通用拖拽排序工具（支持纵向列表 & 网格，不干扰表单文本选中） ---------------- */
+  const DRAG_GRIP_SVG = '<span class="drag-handle" title="按住拖拽调整顺序" aria-hidden="true"><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12.5" r="1.3"/><circle cx="10.5" cy="12.5" r="1.3"/></svg></span>';
+
+  function bindDragSort(container, opts) {
+    if (!container) return;
+    const itemSelector = opts.itemSelector;
+    const axis = opts.axis || 'y';
+    const handleOnly = Boolean(opts.handleOnly);
+    const items = $$(itemSelector, container);
+    if (items.length < 2) return;
+
+    let fromIdx = -1;
+    let overEl = null;
+    let placeAfter = false;
+
+    function clearOver() {
+      if (overEl) {
+        overEl.classList.remove('is-drag-over-before', 'is-drag-over-after', 'is-drag-over-left', 'is-drag-over-right');
+        overEl = null;
+      }
+    }
+
+    items.forEach((el, idx) => {
+      if (!handleOnly) {
+        el.setAttribute('draggable', 'true');
+      } else {
+        el.setAttribute('draggable', 'false');
+        const head = el.querySelector('.repeater-item__head') || el.querySelector('.drag-handle');
+        if (head) {
+          head.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('button, a, input, textarea, select')) return;
+            el.setAttribute('draggable', 'true');
+          });
+          head.addEventListener('pointerup', () => el.setAttribute('draggable', 'false'));
+        }
+      }
+
+      el.addEventListener('dragstart', (e) => {
+        if (!handleOnly && e.target && e.target.closest && e.target.closest('button, a, input, textarea, select')) {
+          e.preventDefault();
+          return;
+        }
+        fromIdx = idx;
+        el.classList.add('is-dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setData('text/plain', String(idx)); } catch (_) {}
+        }
+      });
+
+      el.addEventListener('dragend', () => {
+        el.classList.remove('is-dragging');
+        if (handleOnly) el.setAttribute('draggable', 'false');
+        clearOver();
+        fromIdx = -1;
+      });
+
+      el.addEventListener('dragover', (e) => {
+        if (fromIdx < 0) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        if (idx === fromIdx) {
+          clearOver();
+          return;
+        }
+        const rect = el.getBoundingClientRect();
+        const after = axis === 'x'
+          ? (e.clientX > rect.left + rect.width * 0.5)
+          : (e.clientY > rect.top + rect.height * 0.5);
+        if (overEl !== el || placeAfter !== after) {
+          clearOver();
+          overEl = el;
+          placeAfter = after;
+          if (axis === 'x') {
+            el.classList.add(after ? 'is-drag-over-right' : 'is-drag-over-left');
+          } else {
+            el.classList.add(after ? 'is-drag-over-after' : 'is-drag-over-before');
+          }
+        }
+      });
+
+      el.addEventListener('drop', (e) => {
+        if (fromIdx < 0) return;
+        e.preventDefault();
+        const src = fromIdx;
+        let dest = idx + (placeAfter ? 1 : 0);
+        if (src < dest) dest -= 1;
+        clearOver();
+        el.classList.remove('is-dragging');
+        fromIdx = -1;
+        if (src !== dest && dest >= 0 && dest < items.length) {
+          opts.onReorder(src, dest);
+        }
+      });
+    });
+  }
+
+  async function reorderCollectionByDrag(col, fromIdx, toIdx) {
+    const list = state.data[col] || [];
+    if (fromIdx < 0 || toIdx < 0 || fromIdx >= list.length || toIdx >= list.length || fromIdx === toIdx) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    markSectionDirty(col);
+    renderCurrentTab();
+    toast('顺序已调整，请点击底部「保存」→「上传」发布到官网');
+  }
+
+  /* ---------------- 0. 主页编辑（index.html 全部图文与视频） ---------------- */
+  function syncHomeFormToDraft() {
+    const form = $('#home-editor-form');
+    if (!form || !state.homeDraft) return;
+    const val = (name) => ($('[name="' + name + '"]', form)?.value ?? '').trim();
+    state.homeDraft.intro = {
+      line1: val('intro_line1'),
+      line2: val('intro_line2'),
+      line3: val('intro_line3')
+    };
+    state.homeDraft.systems = $$('[data-sys-idx]', form).map((el, i) => {
+      const srcVal = ($('[data-sys-source]', el)?.value ?? '').trim();
+      const parts = srcVal ? srcVal.split(':') : [];
+      return {
+        sourceType: parts[0] === 'game' || parts[0] === 'film' ? parts[0] : '',
+        sourceId: parts.length > 1 ? parts.slice(1).join(':') : '',
+        title: ($('[data-sys-title]', el)?.value ?? '').trim(),
+        desc: ($('[data-sys-desc]', el)?.value ?? '').trim(),
+        video: ($(`input[name="sys_video_${i}"]`, el)?.value ?? '').trim(),
+        poster: ($(`input[name="sys_poster_${i}"]`, el)?.value ?? '').trim()
+      };
+    });
+    state.homeDraft.prototypeSection = {
+      heading: val('proto_heading'),
+      extraVideo: val('proto_extraVideo')
+    };
+    state.homeDraft.projectsSection = {
+      heading: val('proj_heading'),
+      items: $$('[data-proj-idx]', form).map((el, i) => {
+        const srcVal = ($('[data-proj-source]', el)?.value ?? '').trim();
+        const parts = srcVal ? srcVal.split(':') : [];
+        return {
+          id: ($('[data-proj-id]', el)?.value ?? '').trim() || ('proj-' + i),
+          sourceType: parts[0] === 'game' || parts[0] === 'film' ? parts[0] : '',
+          sourceId: parts.length > 1 ? parts.slice(1).join(':') : '',
+          title: ($('[data-proj-title]', el)?.value ?? '').trim(),
+          video: ($(`input[name="proj_video_${i}"]`, el)?.value ?? '').trim()
+        };
+      })
+    };
+    state.homeDraft.transitionHeading = val('transitionHeading');
+    state.homeDraft.exhibitions = {
+      heading: val('exh_heading'),
+      subheading: val('exh_subheading'),
+      video: val('exh_video')
+    };
+    state.homeDraft.partners = {
+      heading: val('partners_heading'),
+      items: $$('[data-partner-idx]', form).map((el) => ({
+        name: ($('[data-partner-name]', el)?.value ?? '').trim(),
+        href: ($('[data-partner-href]', el)?.value ?? '').trim() || '#'
+      }))
+    };
+  }
+
+  function renderHomeEditor() {
+    const panel = $('#panel-home');
+    if (!panel) return;
+    if (!state.homeDraft) state.homeDraft = JSON.parse(JSON.stringify(getSiteContent().home));
+    const h = state.homeDraft;
+    const games = state.data.games || [];
+    const films = state.data.films || [];
+    const heroGames = games.filter((g) => g.featuredInHero);
+    const heroFilms = films.filter((f) => f.featuredInHero);
+    const heroTotal = heroGames.length + heroFilms.length;
+    const featuredGame = games.find((g) => g.featuredOnHome) || games[0];
+
+    const buildWorkOptionsHtml = (selectedVal, placeholder) => {
+      const gameOpts = games.map((g) => {
+        const v = `game:${g.id}`;
+        return `<option value="${esc(v)}" ${selectedVal === v ? 'selected' : ''}>[游戏] ${esc(g.displayTitle || g.title)}</option>`;
+      }).join('');
+      const filmOpts = films.map((f) => {
+        const v = `film:${f.id}`;
+        return `<option value="${esc(v)}" ${selectedVal === v ? 'selected' : ''}>[影片] ${esc(f.title)}</option>`;
+      }).join('');
+      return `
+        <option value="">${esc(placeholder)}</option>
+        ${gameOpts ? `<optgroup label="游戏作品（${games.length}）">${gameOpts}</optgroup>` : ''}
+        ${filmOpts ? `<optgroup label="影片作品（${films.length}）">${filmOpts}</optgroup>` : ''}`;
+    };
+
+    const resolveWorkSnapshot = (srcVal) => {
+      if (!srcVal) return null;
+      const idx = srcVal.indexOf(':');
+      if (idx < 0) return null;
+      const kind = srcVal.slice(0, idx);
+      const id = srcVal.slice(idx + 1);
+      if (kind === 'game') {
+        const g = games.find((x) => x.id === id);
+        if (!g) return null;
+        return {
+          sourceType: 'game',
+          sourceId: g.id,
+          title: g.displayTitle || g.title || '',
+          desc: g.tagline || g.homeSubtitle || g.heroDesc || '',
+          video: g.video || '',
+          poster: g.poster || g.heroImg || ''
+        };
+      }
+      if (kind === 'film') {
+        const f = films.find((x) => x.id === id);
+        if (!f) return null;
+        return {
+          sourceType: 'film',
+          sourceId: f.id,
+          title: f.title || '',
+          desc: f.desc || '',
+          video: f.video || '',
+          poster: f.poster || ''
+        };
+      }
+      return null;
+    };
+
+    panel.innerHTML = `
+      <form id="home-editor-form" class="page-editor-stack">
+        <div class="callout-bar">
+          <div class="callout-bar__text">
+            <strong>首屏轮播 Banner（共 ${heroTotal} 项：游戏 ${heroGames.length} · 影片 ${heroFilms.length}）与首页主打新作</strong>
+            <p class="muted">游戏与影片均可在各自编辑面板勾选「加入首页首屏轮播 Banner」，点击下方任意作品可直接弹出编辑：</p>
+            <div class="callout-bar__links">
+              ${heroGames.map((g) => `<button type="button" class="btn btn--secondary btn--sm" data-edit="game" data-id="${esc(g.id)}">轮播[游戏]：${esc(g.title)} ✎</button>`).join('')}
+              ${heroFilms.map((f) => `<button type="button" class="btn btn--secondary btn--sm" data-edit="film" data-id="${esc(f.id)}">轮播[影片]：${esc(f.title)} ✎</button>`).join('')}
+              ${featuredGame ? `<button type="button" class="btn btn--secondary btn--sm" data-edit="game" data-id="${esc(featuredGame.id)}">主打新作：${esc(featuredGame.title)} ✎</button>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn--ghost btn--sm" data-jump-tab="games">游戏管理 →</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-jump-tab="films">影片管理 →</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">1. 开场三段宣言（首屏轮播下方）</h3>
+          <div class="stack-form" style="margin-top:0;">
+            <label class="field"><span>第一段宣言（左上主标题）</span><input type="text" name="intro_line1" value="${esc(h.intro.line1)}" /></label>
+            <label class="field"><span>第二段宣言（中列错位标题）</span><input type="text" name="intro_line2" value="${esc(h.intro.line2)}" /></label>
+            <label class="field"><span>第三段宣言（吸顶引导标题）</span><input type="text" name="intro_line3" value="${esc(h.intro.line3)}" /></label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title" style="flex-wrap:wrap;gap:8px;">
+            <span>2. 活态动态系统视频卡片（共 ${h.systems.length} 张）</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <select id="quick-add-sys-source" class="btn btn--secondary btn--sm" style="padding:5px 10px;max-width:240px;">
+                ${buildWorkOptionsHtml('', '+ 从游戏 / 影片直接添加卡片…')}
+              </select>
+              <button type="button" id="btn-add-home-sys" class="btn btn--secondary btn--sm">+ 添加自定义卡片</button>
+            </div>
+          </h3>
+          <div class="repeater-list" id="home-systems-repeater">
+            ${h.systems.length ? h.systems.map((s, i) => {
+              const curSrc = (s.sourceType && s.sourceId) ? `${s.sourceType}:${s.sourceId}` : '';
+              const badgeHtml = s.sourceType === 'game'
+                ? '<span class="tag-pill tag-pill--blue" style="margin-left:6px;">关联游戏</span>'
+                : (s.sourceType === 'film' ? '<span class="tag-pill tag-pill--blue" style="margin-left:6px;">关联影片</span>' : '');
+              return `
+              <div class="repeater-item" data-sys-idx="${i}">
+                <div class="repeater-item__head">
+                  <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>系统卡片 #${i + 1}${s.title ? ' · ' + esc(s.title) : ''}${badgeHtml}</span></span>
+                  <div class="repeater-ops">
+                    ${curSrc ? `<button type="button" class="btn btn--ghost btn--sm" data-sys-resync="${i}" title="从关联的游戏/影片重新拉取最新标题、简介和视频">同步最新 ↻</button>` : ''}
+                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="systems" data-idx="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="systems" data-idx="${i}" data-dir="1" ${i === h.systems.length - 1 ? 'disabled' : ''}>↓</button>
+                    <button type="button" class="btn btn--danger btn--sm" data-home-del="systems" data-idx="${i}">删除</button>
+                  </div>
+                </div>
+                <label class="field" style="margin-bottom:10px;">
+                  <span>内容来源（从已有游戏 / 影片一键引入，选后自动填充且首页卡片可直接点击跳转）</span>
+                  <select data-sys-source data-idx="${i}">
+                    ${buildWorkOptionsHtml(curSrc, '自定义手动填写（不关联具体作品）')}
+                  </select>
+                </label>
+                <div class="grid-2">
+                  <label class="field"><span>卡片标题</span><input type="text" data-sys-title value="${esc(s.title)}" placeholder="例如：数字生命体" /></label>
+                  <label class="field"><span>副标题说明</span><input type="text" data-sys-desc value="${esc(s.desc)}" placeholder="例如：以新技术创造全新的生命形态" /></label>
+                </div>
+                <div class="grid-2">
+                  ${mediaFieldHtml({ name: `sys_video_${i}`, label: '卡片背景视频（.mp4 / .webm）', value: s.video, category: 'videos' })}
+                  ${mediaFieldHtml({ name: `sys_poster_${i}`, label: '视频封面图（可选）', value: s.poster, category: 'images' })}
+                </div>
+              </div>`;
+            }).join('') : '<p class="muted">暂无卡片，可直接从上方「从游戏 / 影片直接添加卡片」选择或点击「+ 添加自定义卡片」。</p>'}
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">3. 原型实验板块（主打新作区）</h3>
+          <div class="grid-2">
+            <label class="field"><span>左侧吸顶主标题</span><input type="text" name="proto_heading" value="${esc(h.prototypeSection.heading)}" /></label>
+            ${mediaFieldHtml({ name: 'proto_extraVideo', label: '板块底部补充展示视频（留空则隐藏）', value: h.prototypeSection.extraVideo, category: 'videos' })}
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title" style="flex-wrap:wrap;gap:8px;">
+            <span>4. 项目方向展示卡片（共 ${h.projectsSection.items.length} 张）</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <select id="quick-add-proj-source" class="btn btn--secondary btn--sm" style="padding:5px 10px;max-width:240px;">
+                ${buildWorkOptionsHtml('', '+ 从游戏 / 影片直接添加卡片…')}
+              </select>
+              <button type="button" id="btn-add-home-proj" class="btn btn--secondary btn--sm">+ 添加自定义卡片</button>
+            </div>
+          </h3>
+          <label class="field" style="margin-bottom:12px;">
+            <span>左侧吸顶主标题</span>
+            <input type="text" name="proj_heading" value="${esc(h.projectsSection.heading)}" />
+          </label>
+          <div class="repeater-list" id="home-projects-repeater">
+            ${h.projectsSection.items.map((it, i) => {
+              const curSrc = (it.sourceType && it.sourceId) ? `${it.sourceType}:${it.sourceId}` : '';
+              return `
+              <div class="repeater-item" data-proj-idx="${i}">
+                <div class="repeater-item__head">
+                  <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>项目卡片 #${i + 1}${it.title ? ' · ' + esc(it.title) : ''}</span></span>
+                  <div class="repeater-ops">
+                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="projects" data-idx="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="projects" data-idx="${i}" data-dir="1" ${i === h.projectsSection.items.length - 1 ? 'disabled' : ''}>↓</button>
+                    <button type="button" class="btn btn--danger btn--sm" data-home-del="projects" data-idx="${i}">删除</button>
+                  </div>
+                </div>
+                <label class="field" style="margin-bottom:10px;">
+                  <span>内容来源（可选：从已有游戏 / 影片一键填充并自动跳转）</span>
+                  <select data-proj-source data-idx="${i}">
+                    ${buildWorkOptionsHtml(curSrc, '自定义手动填写（不关联具体作品）')}
+                  </select>
+                </label>
+                <div class="grid-2">
+                  <label class="field"><span>卡片标题</span><input type="text" data-proj-title value="${esc(it.title)}" placeholder="例如：视频、交互与实体媒体艺术" /></label>
+                  <label class="field"><span>锚点 ID（例如 art / films / research）</span><input type="text" data-proj-id value="${esc(it.id)}" /></label>
+                </div>
+                ${mediaFieldHtml({ name: `proj_video_${i}`, label: '卡片背景视频（留空则渲染为纯文字卡片）', value: it.video, category: 'videos' })}
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">5. 转场语与展览板块</h3>
+          <label class="field" style="margin-bottom:10px;">
+            <span>全宽大字转场语</span>
+            <input type="text" name="transitionHeading" value="${esc(h.transitionHeading)}" placeholder="例如：并最终成就……" />
+          </label>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <label class="field"><span>展览主标题</span><input type="text" name="exh_heading" value="${esc(h.exhibitions.heading)}" /></label>
+            <label class="field"><span>展览副标题</span><input type="text" name="exh_subheading" value="${esc(h.exhibitions.subheading)}" /></label>
+          </div>
+          ${mediaFieldHtml({ name: 'exh_video', label: '展览展示视频（.mp4 / .webm）', value: h.exhibitions.video, category: 'videos' })}
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">
+            <span>6. 合作伙伴标签（共 ${h.partners.items.length} 个）</span>
+            <button type="button" id="btn-add-home-partner" class="btn btn--secondary btn--sm">+ 添加合作伙伴</button>
+          </h3>
+          <label class="field" style="margin-bottom:12px;">
+            <span>板块主标题</span>
+            <input type="text" name="partners_heading" value="${esc(h.partners.heading)}" />
+          </label>
+          <div class="repeater-list" id="home-partners-repeater">
+            ${h.partners.items.map((pt, i) => `
+              <div class="repeater-item" data-partner-idx="${i}">
+                <div class="repeater-item__head">
+                  <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>合作伙伴 #${i + 1}</span></span>
+                  <div class="repeater-ops">
+                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="partners" data-idx="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="partners" data-idx="${i}" data-dir="1" ${i === h.partners.items.length - 1 ? 'disabled' : ''}>↓</button>
+                    <button type="button" class="btn btn--danger btn--sm" data-home-del="partners" data-idx="${i}">删除</button>
+                  </div>
+                </div>
+                <div class="grid-2">
+                  <label class="field"><span>合作伙伴名称</span><input type="text" data-partner-name value="${esc(pt.name)}" placeholder="例如：中国联通" /></label>
+                  <label class="field"><span>点击跳转链接（锚点或完整网址）</span><input type="text" data-partner-href value="${esc(pt.href)}" placeholder="#research 或 https://..." /></label>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div id="bar-home" class="panel-action-bar">${renderSectionBarHtml('home')}</div>
+      </form>`;
+
+    bindMediaUploadInputs(panel);
+    const homeFormEl = $('#home-editor-form', panel);
+    if (homeFormEl) {
+      homeFormEl.addEventListener('input', () => markSectionDirty('home'));
+      homeFormEl.addEventListener('change', () => markSectionDirty('home'));
+    }
+
+    $('#btn-add-home-sys', panel).addEventListener('click', () => {
+      syncHomeFormToDraft();
+      state.homeDraft.systems.push({ sourceType: '', sourceId: '', title: '', desc: '', video: '', poster: '' });
+      renderHomeEditor();
+    });
+    const quickSysSel = $('#quick-add-sys-source', panel);
+    if (quickSysSel) {
+      quickSysSel.addEventListener('change', () => {
+        const snap = resolveWorkSnapshot(quickSysSel.value);
+        if (!snap) return;
+        syncHomeFormToDraft();
+        state.homeDraft.systems.push(snap);
+        renderHomeEditor();
+        toast(`已一键添加卡片「${snap.title}」，记得点击保存生效`);
+      });
+    }
+    $$('[data-sys-source]', panel).forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const idx = Number(sel.dataset.idx);
+        const val = sel.value;
+        syncHomeFormToDraft();
+        if (!val) {
+          state.homeDraft.systems[idx].sourceType = '';
+          state.homeDraft.systems[idx].sourceId = '';
+          renderHomeEditor();
+          return;
+        }
+        const snap = resolveWorkSnapshot(val);
+        if (snap) {
+          state.homeDraft.systems[idx] = snap;
+          renderHomeEditor();
+          toast(`已自动填充「${snap.title}」的标题、简介与视频`);
+        }
+      });
+    });
+    $$('[data-sys-resync]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.sysResync);
+        syncHomeFormToDraft();
+        const cur = state.homeDraft.systems[idx];
+        if (!cur || !cur.sourceType || !cur.sourceId) return;
+        const snap = resolveWorkSnapshot(`${cur.sourceType}:${cur.sourceId}`);
+        if (snap) {
+          state.homeDraft.systems[idx] = snap;
+          renderHomeEditor();
+          toast(`已同步「${snap.title}」的最新内容`);
+        }
+      });
+    });
+    $('#btn-add-home-proj', panel).addEventListener('click', () => {
+      syncHomeFormToDraft();
+      state.homeDraft.projectsSection.items.push({ id: 'project-' + (state.homeDraft.projectsSection.items.length + 1), sourceType: '', sourceId: '', title: '', video: '' });
+      renderHomeEditor();
+    });
+    const quickProjSel = $('#quick-add-proj-source', panel);
+    if (quickProjSel) {
+      quickProjSel.addEventListener('change', () => {
+        const snap = resolveWorkSnapshot(quickProjSel.value);
+        if (!snap) return;
+        syncHomeFormToDraft();
+        state.homeDraft.projectsSection.items.push({
+          id: snap.sourceId || ('project-' + (state.homeDraft.projectsSection.items.length + 1)),
+          sourceType: snap.sourceType,
+          sourceId: snap.sourceId,
+          title: snap.title,
+          video: snap.video
+        });
+        renderHomeEditor();
+        toast(`已一键添加项目卡片「${snap.title}」，记得点击保存生效`);
+      });
+    }
+    $$('[data-proj-source]', panel).forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const idx = Number(sel.dataset.idx);
+        const val = sel.value;
+        syncHomeFormToDraft();
+        if (!val) {
+          state.homeDraft.projectsSection.items[idx].sourceType = '';
+          state.homeDraft.projectsSection.items[idx].sourceId = '';
+          renderHomeEditor();
+          return;
+        }
+        const snap = resolveWorkSnapshot(val);
+        if (snap) {
+          const curId = state.homeDraft.projectsSection.items[idx].id || snap.sourceId;
+          state.homeDraft.projectsSection.items[idx] = {
+            id: curId,
+            sourceType: snap.sourceType,
+            sourceId: snap.sourceId,
+            title: snap.title,
+            video: snap.video
+          };
+          renderHomeEditor();
+          toast(`已自动填充「${snap.title}」的标题与视频`);
+        }
+      });
+    });
+    $('#btn-add-home-partner', panel).addEventListener('click', () => {
+      syncHomeFormToDraft();
+      state.homeDraft.partners.items.push({ name: '', href: '#' });
+      markSectionDirty('home');
+      renderHomeEditor();
+    });
+    $$('[data-home-move]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncHomeFormToDraft();
+        const key = btn.dataset.homeMove;
+        const idx = Number(btn.dataset.idx);
+        const dir = Number(btn.dataset.dir);
+        const arr = key === 'systems' ? state.homeDraft.systems : key === 'projects' ? state.homeDraft.projectsSection.items : state.homeDraft.partners.items;
+        const target = idx + dir;
+        if (target < 0 || target >= arr.length) return;
+        const tmp = arr[idx]; arr[idx] = arr[target]; arr[target] = tmp;
+        markSectionDirty('home');
+        renderHomeEditor();
+      });
+    });
+    $$('[data-home-del]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncHomeFormToDraft();
+        const key = btn.dataset.homeDel;
+        const idx = Number(btn.dataset.idx);
+        const arr = key === 'systems' ? state.homeDraft.systems : key === 'projects' ? state.homeDraft.projectsSection.items : state.homeDraft.partners.items;
+        arr.splice(idx, 1);
+        markSectionDirty('home');
+        renderHomeEditor();
+      });
+    });
+    bindDragSort($('#home-systems-repeater', panel), {
+      itemSelector: '.repeater-item',
+      handleOnly: true,
+      onReorder: (from, to) => {
+        syncHomeFormToDraft();
+        const [m] = state.homeDraft.systems.splice(from, 1);
+        state.homeDraft.systems.splice(to, 0, m);
+        markSectionDirty('home');
+        renderHomeEditor();
+        toast('卡片顺序已调整，请点击底部「保存」→「上传」');
+      }
+    });
+    bindDragSort($('#home-projects-repeater', panel), {
+      itemSelector: '.repeater-item',
+      handleOnly: true,
+      onReorder: (from, to) => {
+        syncHomeFormToDraft();
+        const [m] = state.homeDraft.projectsSection.items.splice(from, 1);
+        state.homeDraft.projectsSection.items.splice(to, 0, m);
+        markSectionDirty('home');
+        renderHomeEditor();
+        toast('项目卡片顺序已调整，请点击底部「保存」→「上传」');
+      }
+    });
+    bindDragSort($('#home-partners-repeater', panel), {
+      itemSelector: '.repeater-item',
+      handleOnly: true,
+      onReorder: (from, to) => {
+        syncHomeFormToDraft();
+        const [m] = state.homeDraft.partners.items.splice(from, 1);
+        state.homeDraft.partners.items.splice(to, 0, m);
+        markSectionDirty('home');
+        renderHomeEditor();
+        toast('合作伙伴顺序已调整，请点击底部「保存」→「上传」');
+      }
+    });
+  }
+
+  async function saveHomeContent() {
+    syncHomeFormToDraft();
+    const topBtn = $('#btn-primary-add');
+    const botBtn = $('#btn-save-home-bottom');
+    [topBtn, botBtn].forEach((b) => { if (b) { b.disabled = true; b.textContent = '保存中...'; } });
+    try {
+      const res = await api('/api/site-content', { method: 'PUT', body: { home: state.homeDraft } });
+      if (res && res.siteContent) {
+        state.data.siteContent = res.siteContent;
+        state.homeDraft = JSON.parse(JSON.stringify(res.siteContent.home));
+      }
+      toast('主页内容已保存并同步到官网首页！');
+      await refreshAllData();
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      [topBtn, botBtn].forEach((b) => { if (b) { b.disabled = false; b.textContent = '保存主页更改'; } });
+    }
+  }
+
+  /* ---------------- 0.5 工作室简介页编辑（profile.html 积木块编辑器） ---------------- */
+  function syncProfileFormToDraft() {
+    const form = $('#profile-editor-form');
+    if (!form || !state.profileDraft) return;
+    state.profileDraft.title = ($('[name="profile_title"]', form)?.value ?? '').trim() || '工作室简介';
+    state.profileDraft.blocks = $$('[data-pblock-idx]', form).map((el, i) => {
+      const type = $('[data-pblock-type]', el).value;
+      const span = $('[data-pblock-span]', el).value;
+      const text = ($('[data-pblock-text]', el)?.value ?? '').trim();
+      const src = ($(`input[name="pblock_src_${i}"]`, el)?.value ?? '').trim();
+      const alt = ($('[data-pblock-alt]', el)?.value ?? '').trim();
+      return { type, span, text, src, alt };
+    });
+  }
+
+  function renderProfileEditor() {
+    const panel = $('#panel-profile');
+    if (!panel) return;
+    if (!state.profileDraft) state.profileDraft = JSON.parse(JSON.stringify(getSiteContent().profile));
+    const pr = state.profileDraft;
+
+    panel.innerHTML = `
+      <form id="profile-editor-form" class="page-editor-stack">
+        <div class="form-section">
+          <h3 class="form-section__title">页面主标题</h3>
+          <label class="field">
+            <span>工作室简介页大标题（profile.html）</span>
+            <input type="text" name="profile_title" value="${esc(pr.title)}" placeholder="工作室简介" />
+          </label>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">
+            <span>页面图文与视频积木块（共 ${pr.blocks.length} 块）</span>
+            <span class="muted">支持任意增删与调整顺序；文字段内换行自动分成多个段落</span>
+          </h3>
+          <div class="repeater-list" id="profile-blocks-repeater">
+            ${pr.blocks.length ? pr.blocks.map((b, i) => {
+              const typeLabel = (PROFILE_BLOCK_TYPES.find((t) => t.value === b.type) || {}).label || b.type;
+              let bodyHtml = '';
+              if (b.type === 'text' || b.type === 'jumbo') {
+                bodyHtml = `
+                  <label class="field">
+                    <span>${b.type === 'jumbo' ? '巨幅强调引语内容' : '段落文字（换行自动分段）'}</span>
+                    <textarea data-pblock-text style="min-height:${b.type === 'jumbo' ? '72px' : '92px'};" placeholder="输入内容...">${esc(b.text)}</textarea>
+                  </label>`;
+              } else if (b.type === 'image') {
+                bodyHtml = `
+                  <div class="grid-2">
+                    ${mediaFieldHtml({ name: `pblock_src_${i}`, label: '图片路径（支持 JPG / PNG / WebP / SVG）', value: b.src, category: 'images' })}
+                    <label class="field"><span>图片说明（Alt）</span><input type="text" data-pblock-alt value="${esc(b.alt)}" placeholder="例如：PlayTAFA 工作室大合照" /></label>
+                  </div>`;
+              } else {
+                bodyHtml = mediaFieldHtml({ name: `pblock_src_${i}`, label: '展示视频（.mp4 / .webm）', value: b.src, category: 'videos' });
+              }
+              return `
+                <div class="repeater-item" data-pblock-idx="${i}">
+                  <div class="repeater-item__head">
+                    <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>模块 #${i + 1} · ${esc(typeLabel)}</span></span>
+                    <div class="repeater-ops">
+                      <button type="button" class="btn btn--ghost btn--sm" data-pblock-move="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                      <button type="button" class="btn btn--ghost btn--sm" data-pblock-move="${i}" data-dir="1" ${i === pr.blocks.length - 1 ? 'disabled' : ''}>↓</button>
+                      <button type="button" class="btn btn--danger btn--sm" data-pblock-del="${i}">删除</button>
+                    </div>
+                  </div>
+                  <div class="grid-2">
+                    <label class="field">
+                      <span>模块类型</span>
+                      <select data-pblock-type>
+                        ${PROFILE_BLOCK_TYPES.map((t) => `<option value="${t.value}" ${b.type === t.value ? 'selected' : ''}>${t.label}</option>`).join('')}
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span>栅格排版位置</span>
+                      <select data-pblock-span>
+                        ${PROFILE_SPANS.map((sp) => `<option value="${sp.value}" ${b.span === sp.value ? 'selected' : ''}>${sp.label}</option>`).join('')}
+                      </select>
+                    </label>
+                  </div>
+                  ${bodyHtml}
+                </div>`;
+            }).join('') : '<p class="muted">暂无内容模块，点击下方按钮添加。</p>'}
+          </div>
+
+          <div class="block-add-bar" style="margin-top:12px;">
+            <button type="button" class="btn btn--secondary btn--sm" data-pblock-add="text">+ 添加文字段落</button>
+            <button type="button" class="btn btn--secondary btn--sm" data-pblock-add="jumbo">+ 添加巨幅引语</button>
+            <button type="button" class="btn btn--secondary btn--sm" data-pblock-add="image">+ 添加图片模块</button>
+            <button type="button" class="btn btn--secondary btn--sm" data-pblock-add="video">+ 添加视频模块</button>
+          </div>
+        </div>
+
+        <div id="bar-profile" class="panel-action-bar">${renderSectionBarHtml('profile')}</div>
+      </form>`;
+
+    bindMediaUploadInputs(panel);
+    const profFormEl = $('#profile-editor-form', panel);
+    if (profFormEl) {
+      profFormEl.addEventListener('input', () => markSectionDirty('profile'));
+      profFormEl.addEventListener('change', () => markSectionDirty('profile'));
+    }
+
+    $$('[data-pblock-type]', panel).forEach((sel) => {
+      sel.addEventListener('change', () => {
+        syncProfileFormToDraft();
+        markSectionDirty('profile');
+        renderProfileEditor();
+      });
+    });
+    $$('[data-pblock-add]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncProfileFormToDraft();
+        const type = btn.dataset.pblockAdd;
+        const defaultSpan = type === 'image' ? 'cb-span-12' : type === 'video' ? 'cb-span-10-c2' : 'cb-span-8-c3';
+        state.profileDraft.blocks.push({ type, span: defaultSpan, text: '', src: '', alt: '' });
+        markSectionDirty('profile');
+        renderProfileEditor();
+      });
+    });
+    $$('[data-pblock-move]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncProfileFormToDraft();
+        const idx = Number(btn.dataset.pblockMove);
+        const dir = Number(btn.dataset.dir);
+        const arr = state.profileDraft.blocks;
+        const target = idx + dir;
+        if (target < 0 || target >= arr.length) return;
+        const tmp = arr[idx]; arr[idx] = arr[target]; arr[target] = tmp;
+        markSectionDirty('profile');
+        renderProfileEditor();
+      });
+    });
+    $$('[data-pblock-del]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncProfileFormToDraft();
+        state.profileDraft.blocks.splice(Number(btn.dataset.pblockDel), 1);
+        markSectionDirty('profile');
+        renderProfileEditor();
+      });
+    });
+    bindDragSort($('#profile-blocks-repeater', panel), {
+      itemSelector: '.repeater-item',
+      handleOnly: true,
+      onReorder: (from, to) => {
+        syncProfileFormToDraft();
+        const [m] = state.profileDraft.blocks.splice(from, 1);
+        state.profileDraft.blocks.splice(to, 0, m);
+        markSectionDirty('profile');
+        renderProfileEditor();
+        toast('简介模块顺序已调整，请点击底部「保存」→「上传」');
+      }
+    });
+  }
+
+  async function saveProfileContent() {
+    syncProfileFormToDraft();
+    const topBtn = $('#btn-primary-add');
+    const botBtn = $('#btn-save-profile-bottom');
+    [topBtn, botBtn].forEach((b) => { if (b) { b.disabled = true; b.textContent = '保存中...'; } });
+    try {
+      const res = await api('/api/site-content', { method: 'PUT', body: { profile: state.profileDraft } });
+      if (res && res.siteContent) {
+        state.data.siteContent = res.siteContent;
+        state.profileDraft = JSON.parse(JSON.stringify(res.siteContent.profile));
+      }
+      toast('工作室简介页已保存并同步！');
+      await refreshAllData();
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      [topBtn, botBtn].forEach((b) => { if (b) { b.disabled = false; b.textContent = '保存工作室简介'; } });
+    }
+  }
+
+  /* ---------------- 0.6 全局导航、开场动画与页脚设置 ---------------- */
+  function syncGlobalFormToDraft() {
+    const form = $('#global-editor-form');
+    if (!form || !state.globalDraft) return;
+    const val = (name) => ($('[name="' + name + '"]', form)?.value ?? '').trim();
+    state.globalDraft = {
+      brandName: val('brandName') || 'PlayTAFA',
+      nav: {
+        home: val('nav_home'),
+        games: val('nav_games'),
+        films: val('nav_films'),
+        news: val('nav_news'),
+        studio: val('nav_studio'),
+        profile: val('nav_profile'),
+        people: val('nav_people'),
+        contact: val('nav_contact')
+      },
+      loader: {
+        phrase: val('loader_phrase'),
+        sub: val('loader_sub'),
+        logoText: val('loader_logoText')
+      },
+      pageHeaders: {
+        homeTitle: val('hdr_homeTitle'),
+        gamesSubtitle: val('hdr_gamesSubtitle'),
+        filmsSubtitle: val('hdr_filmsSubtitle'),
+        newsSubtitle: val('hdr_newsSubtitle'),
+        peopleTitle: val('hdr_peopleTitle'),
+        profileTitle: val('hdr_profileTitle')
+      },
+      footer: {
+        contactHeading: val('ft_contactHeading'),
+        email: val('ft_email'),
+        newsletterHeading: val('ft_newsletterHeading'),
+        newsletterPlaceholder: val('ft_newsletterPlaceholder'),
+        newsletterBtn: val('ft_newsletterBtn'),
+        socialHeading: val('ft_socialHeading'),
+        xiaohongshuUrl: val('ft_xiaohongshuUrl'),
+        douyinUrl: val('ft_douyinUrl'),
+        weixinUrl: val('ft_weixinUrl'),
+        legalText: val('ft_legalText')
+      }
+    };
+  }
+
+  function renderGlobalEditor() {
+    const panel = $('#panel-global');
+    if (!panel) return;
+    if (!state.globalDraft) state.globalDraft = JSON.parse(JSON.stringify(getSiteContent().global));
+    const g = state.globalDraft;
+
+    panel.innerHTML = `
+      <form id="global-editor-form" class="page-editor-stack">
+        <div class="form-section">
+          <h3 class="form-section__title">1. 品牌标识与全站顶部导航菜单</h3>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <label class="field"><span>左上角 LOGO 品牌名（同时同步至页脚巨字）</span><input type="text" name="brandName" value="${esc(g.brandName)}" /></label>
+            <label class="field"><span>首页浏览器标题（document.title）</span><input type="text" name="hdr_homeTitle" value="${esc(g.pageHeaders.homeTitle)}" /></label>
+          </div>
+          <div class="grid-3">
+            <label class="field"><span>导航：首页</span><input type="text" name="nav_home" value="${esc(g.nav.home)}" /></label>
+            <label class="field"><span>导航：游戏</span><input type="text" name="nav_games" value="${esc(g.nav.games)}" /></label>
+            <label class="field"><span>导航：影片</span><input type="text" name="nav_films" value="${esc(g.nav.films)}" /></label>
+            <label class="field"><span>导航：动态/新闻（可改名）</span><input type="text" name="nav_news" value="${esc(g.nav.news || '动态')}" /></label>
+            <label class="field"><span>导航：工作室下拉</span><input type="text" name="nav_studio" value="${esc(g.nav.studio)}" /></label>
+            <label class="field"><span>下拉项：简介</span><input type="text" name="nav_profile" value="${esc(g.nav.profile)}" /></label>
+            <label class="field"><span>下拉项：团队成员</span><input type="text" name="nav_people" value="${esc(g.nav.people)}" /></label>
+          </div>
+          <div class="grid-3" style="margin-top:10px;">
+            <label class="field"><span>右上角按钮：联系我们</span><input type="text" name="nav_contact" value="${esc(g.nav.contact)}" /></label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">2. 首页开场加载动画文案</h3>
+          <div class="grid-3">
+            <label class="field"><span>加载中主文案（默认 Play With Us）</span><input type="text" name="loader_phrase" value="${esc(g.loader.phrase)}" /></label>
+            <label class="field"><span>下方副文案（默认 Games · Videos · News）</span><input type="text" name="loader_sub" value="${esc(g.loader.sub)}" /></label>
+            <label class="field"><span>变形飞入左上角的文字（默认 PlayTAFA）</span><input type="text" name="loader_logoText" value="${esc(g.loader.logoText)}" /></label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">3. 各子页面顶部标题与副标题</h3>
+          <div class="grid-2">
+            <label class="field"><span>游戏列表页副标题（games.html）</span><input type="text" name="hdr_gamesSubtitle" value="${esc(g.pageHeaders.gamesSubtitle)}" /></label>
+            <label class="field"><span>影片作品页副标题（films.html）</span><input type="text" name="hdr_filmsSubtitle" value="${esc(g.pageHeaders.filmsSubtitle)}" /></label>
+            <label class="field"><span>动态页大标题宣言（news.html）</span><input type="text" name="hdr_newsSubtitle" value="${esc(g.pageHeaders.newsSubtitle || '')}" /></label>
+            <label class="field"><span>团队成员页主标题（people.html）</span><input type="text" name="hdr_peopleTitle" value="${esc(g.pageHeaders.peopleTitle)}" /></label>
+            <label class="field"><span>简介页默认标题（profile.html）</span><input type="text" name="hdr_profileTitle" value="${esc(g.pageHeaders.profileTitle)}" /></label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">4. 全站页脚（所有页面共用）</h3>
+          <div class="grid-2">
+            <label class="field"><span>联系模块标题</span><input type="text" name="ft_contactHeading" value="${esc(g.footer.contactHeading)}" /></label>
+            <label class="field"><span>联系邮箱（点击自动唤起邮件）</span><input type="text" name="ft_email" value="${esc(g.footer.email)}" /></label>
+          </div>
+          <div class="grid-3" style="margin-top:10px;">
+            <label class="field"><span>订阅模块标题</span><input type="text" name="ft_newsletterHeading" value="${esc(g.footer.newsletterHeading)}" /></label>
+            <label class="field"><span>邮箱输入框占位符</span><input type="text" name="ft_newsletterPlaceholder" value="${esc(g.footer.newsletterPlaceholder)}" /></label>
+            <label class="field"><span>提交按钮文案</span><input type="text" name="ft_newsletterBtn" value="${esc(g.footer.newsletterBtn)}" /></label>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <label class="field"><span>社媒模块标题</span><input type="text" name="ft_socialHeading" value="${esc(g.footer.socialHeading)}" /></label>
+            <label class="field"><span>底部法律声明文案</span><input type="text" name="ft_legalText" value="${esc(g.footer.legalText)}" /></label>
+          </div>
+          <div class="stack-form" style="margin-top:10px;">
+            <label class="field"><span>小红书主页链接</span><input type="url" name="ft_xiaohongshuUrl" value="${esc(g.footer.xiaohongshuUrl)}" /></label>
+            <label class="field"><span>抖音主页链接</span><input type="url" name="ft_douyinUrl" value="${esc(g.footer.douyinUrl)}" /></label>
+            <label class="field"><span>微信视频号链接</span><input type="url" name="ft_weixinUrl" value="${esc(g.footer.weixinUrl)}" /></label>
+          </div>
+        </div>
+
+        <div id="bar-global" class="panel-action-bar">${renderSectionBarHtml('global')}</div>
+      </form>`;
+
+    const globFormEl = $('#global-editor-form', panel);
+    if (globFormEl) {
+      globFormEl.addEventListener('input', () => markSectionDirty('global'));
+      globFormEl.addEventListener('change', () => markSectionDirty('global'));
+    }
+  }
+
+  async function saveGlobalContent() {
+    syncGlobalFormToDraft();
+    const topBtn = $('#btn-primary-add');
+    const botBtn = $('#btn-save-global-bottom');
+    [topBtn, botBtn].forEach((b) => { if (b) { b.disabled = true; b.textContent = '保存中...'; } });
+    try {
+      const res = await api('/api/site-content', { method: 'PUT', body: { global: state.globalDraft } });
+      if (res && res.siteContent) {
+        state.data.siteContent = res.siteContent;
+        state.globalDraft = JSON.parse(JSON.stringify(res.siteContent.global));
+      }
+      toast('全局导航、开场动画与页脚设置已保存！');
+      await refreshAllData();
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      [topBtn, botBtn].forEach((b) => { if (b) { b.disabled = false; b.textContent = '保存全局设置'; } });
+    }
+  }
+
+  /* ---------------- 3.65 季节与节日彩蛋编辑面板 ---------------- */
+  function syncFestivalsFormToDraft() {
+    const form = $('#festivals-editor-form');
+    if (!form) return;
+    if (!state.festivalsDraft) state.festivalsDraft = JSON.parse(JSON.stringify(getSiteContent().festivals));
+    const f = state.festivalsDraft;
+    const w = f.winter || (f.winter = {});
+    const checked = (n) => {
+      const el = form.querySelector(`[name="${n}"]`);
+      return el ? Boolean(el.checked) : false;
+    };
+    const val = (n) => {
+      const el = form.querySelector(`[name="${n}"]`);
+      return el ? el.value.trim() : '';
+    };
+    w.snowEnabled = checked('winter_snowEnabled');
+    const intensity = val('winter_snowIntensity');
+    w.snowIntensity = (intensity === 'medium') ? 'medium' : 'light';
+    w.footerSnowEnabled = checked('winter_footerSnowEnabled');
+    w.easterEggsEnabled = checked('winter_easterEggsEnabled');
+  }
+
+  function renderFestivalsEditor() {
+    const panel = $('#panel-festivals');
+    if (!panel) return;
+    if (!state.festivalsDraft) state.festivalsDraft = JSON.parse(JSON.stringify(getSiteContent().festivals));
+    const f = state.festivalsDraft;
+    const w = f.winter || getSiteContent().festivals.winter;
+    const active = (f.activeFestival === 'christmas') ? 'winter' : (f.activeFestival || 'none');
+
+    panel.innerHTML = `
+      <form id="festivals-editor-form" class="page-editor-stack">
+        <div class="form-section">
+          <h3 class="form-section__title">1. 当前启用的季节 / 节日主题（全站总开关）</h3>
+          <p class="muted" style="margin:0 0 12px;font-size:12.5px;">选择一个主题生效，或切换到「全部关闭」恢复平日纯净模式（关闭后前台不加载任何氛围脚本，零性能负担）。</p>
+          <div class="festival-theme-grid">
+            <button type="button" class="festival-theme-card ${active === 'none' ? 'is-selected' : ''}" data-select-festival="none">
+              <span class="festival-theme-card__title">全部关闭 <span class="festival-pill-tag">${active === 'none' ? '当前' : '平日'}</span></span>
+              <span class="festival-theme-card__sub">关闭全部季节与节日动效，保持官网日常极简状态。</span>
+            </button>
+            <button type="button" class="festival-theme-card ${active === 'winter' ? 'is-selected' : ''}" data-select-festival="winter">
+              <span class="festival-theme-card__title">❄ 冬日初雪 <span class="festival-pill-tag">${active === 'winter' ? '已启用' : '可用'}</span></span>
+              <span class="festival-theme-card__sub">克制像素微雪、页脚 PlayTAFA 实时积雪与物理互动（无圣诞符号）。</span>
+            </button>
+            <button type="button" class="festival-theme-card" disabled>
+              <span class="festival-theme-card__title">春节 / 新年 <span class="festival-pill-tag">预留位</span></span>
+              <span class="festival-theme-card__sub">已预留插件接口，后续可拓展极简烟花或纸屑粒子等主题。</span>
+            </button>
+            <button type="button" class="festival-theme-card" disabled>
+              <span class="festival-theme-card__title">毕业季 / 其他节日 <span class="festival-pill-tag">预留位</span></span>
+              <span class="festival-theme-card__sub">支持随时按同一框架扩展毕业季、周年庆等季节性彩蛋。</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="form-section" style="${active !== 'winter' ? 'opacity:.58;' : ''}">
+          <h3 class="form-section__title">2. 冬日初雪分项开关（可独立控制飘雪、积雪与微互动）</h3>
+          <div class="festival-switch-list">
+            <div class="festival-switch-row">
+              <div class="festival-switch-row__info">
+                <span class="festival-switch-row__title">❄️ 全站轻盈微雪</span>
+                <span class="festival-switch-row__desc">低密度细雪粒 + 极简像素十字雪花，深浅底色自适应，自动避让首页 3D 开场动画，绝不遮挡阅读。</span>
+              </div>
+              <label class="pt-switch">
+                <input type="checkbox" name="winter_snowEnabled" ${w.snowEnabled ? 'checked' : ''} />
+                <span class="pt-switch__track"></span>
+              </label>
+            </div>
+
+            <div class="festival-switch-row">
+              <div class="festival-switch-row__info">
+                <span class="festival-switch-row__title">飘雪密度档位</span>
+                <span class="festival-switch-row__desc">推荐使用「微雪」，更符合美术馆与设计工作室的克制调性。</span>
+              </div>
+              <select name="winter_snowIntensity" style="width:170px;">
+                <option value="light" ${w.snowIntensity !== 'medium' ? 'selected' : ''}>微雪（克制推荐）</option>
+                <option value="medium" ${w.snowIntensity === 'medium' ? 'selected' : ''}>适中（冬夜氛围）</option>
+              </select>
+            </div>
+
+            <div class="festival-switch-row">
+              <div class="festival-switch-row__info">
+                <span class="festival-switch-row__title">☃️ 底部 PlayTAFA 字母真实积雪</span>
+                <span class="festival-switch-row__desc">严格对齐 8 个字母顶面与横杠（含 P/a/A/F 内部台面），鼠标轻拂与 4 枚手柄键帽跳跃碰撞都会实时踩雪并溅起细雪尘。</span>
+              </div>
+              <label class="pt-switch">
+                <input type="checkbox" name="winter_footerSnowEnabled" ${w.footerSnowEnabled ? 'checked' : ''} />
+                <span class="pt-switch__track"></span>
+              </label>
+            </div>
+
+            <div class="festival-switch-row">
+              <div class="festival-switch-row__info">
+                <span class="festival-switch-row__title">✨ 冬日彩蛋微互动</span>
+                <span class="festival-switch-row__desc">纯粹物理雪花交互，无弹窗、无祝福语文案打扰：点击页脚字母蹦出像素雪花，点击右下角「❄ 冬日拂雪」或键入 <code>snow</code> 吹起一阵轻盈微风落雪。</span>
+              </div>
+              <label class="pt-switch">
+                <input type="checkbox" name="winter_easterEggsEnabled" ${w.easterEggsEnabled ? 'checked' : ''} />
+                <span class="pt-switch__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div id="bar-festivals" class="panel-action-bar">${renderSectionBarHtml('festivals')}</div>
+      </form>`;
+
+    $$('[data-select-festival]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncFestivalsFormToDraft();
+        state.festivalsDraft.activeFestival = btn.dataset.selectFestival;
+        markSectionDirty('festivals');
+        syncSidebarCounts();
+        renderFestivalsEditor();
+      });
+    });
+
+    const formEl = $('#festivals-editor-form', panel);
+    if (formEl) {
+      formEl.addEventListener('input', () => {
+        syncFestivalsFormToDraft();
+        markSectionDirty('festivals');
+      });
+      formEl.addEventListener('change', () => {
+        syncFestivalsFormToDraft();
+        markSectionDirty('festivals');
+      });
+    }
+  }
+
+  /* ---------------- 1. 渲染游戏列表 ---------------- */
+  function renderGamesList() {
+    const wrap = $('#games-list');
+    const games = state.data.games || [];
+    if (!games.length) {
+      wrap.innerHTML = '<div class="empty-state">还没有游戏作品，点击右上角「+ 发布新游戏」开始创建。</div>';
+      updateSectionBarDOM('games');
+      return;
+    }
+    wrap.innerHTML = games.map((g, idx) => {
+      const thumb = g.heroImg || g.poster || g.coverImg || '';
+      const hasDownload = g.download && g.download.href;
+      const dlInfo = g.download ? `${g.download.file || '安装包'} ${g.download.size ? '(' + g.download.size + ')' : ''}` : '';
+      return `
+        <article class="item-row">
+          ${DRAG_GRIP_SVG}
+          <div class="item-thumb">
+            ${thumb ? `<img src="${esc(thumb)}" alt="${esc(g.title)}" />` : ''}
+          </div>
+          <div class="item-info">
+            <div class="item-title-line">
+              <span class="item-title">${esc(g.title)}</span>
+              ${g.en ? `<span class="muted">${esc(g.en)}</span>` : ''}
+              <code class="item-id">${esc(g.id)}</code>
+            </div>
+            <p class="item-desc">${esc(g.tagline || g.meta || '暂无简介')}</p>
+            <div class="pill-row">
+              ${g.featuredInHero ? '<span class="tag-pill tag-pill--blue">首页轮播 Banner</span>' : ''}
+              ${g.featuredOnHome ? '<span class="tag-pill tag-pill--amber">首页主打新作</span>' : ''}
+              ${hasDownload ? `<span class="tag-pill tag-pill--green">可下载 · ${esc(dlInfo)}</span>` : (g.download ? `<span class="tag-pill">待填直链 · ${esc(dlInfo)}</span>` : '')}
+              <span class="tag-pill">${esc(g.year || '')}</span>
+              <span class="tag-pill">${esc(g.genre || g.listMeta || '')}</span>
+            </div>
+          </div>
+          <div class="item-actions">
+            <button type="button" class="btn btn--ghost btn--sm" data-move="games" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}>↑</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-move="games" data-idx="${idx}" data-dir="1" ${idx === games.length - 1 ? 'disabled' : ''}>↓</button>
+            <a class="btn btn--ghost btn--sm" href="game.html?id=${encodeURIComponent(g.id)}" target="_blank" rel="noopener">预览 ↗</a>
+            <button type="button" class="btn btn--secondary btn--sm" data-edit="game" data-id="${esc(g.id)}">编辑</button>
+            <button type="button" class="btn btn--danger btn--sm" data-delete="games" data-id="${esc(g.id)}" data-name="${esc(g.title)}">删除</button>
+          </div>
+        </article>`;
+    }).join('');
+    bindDragSort(wrap, {
+      itemSelector: '.item-row',
+      onReorder: (from, to) => reorderCollectionByDrag('games', from, to)
+    });
+    updateSectionBarDOM('games');
+  }
+
+  /* ---------------- 2. 渲染影片列表 ---------------- */
+  function renderFilmsList() {
+    const wrap = $('#films-list');
+    const films = state.data.films || [];
+    if (!films.length) {
+      wrap.innerHTML = '<div class="empty-state">还没有影片作品，点击右上角「+ 新增影片」创建。</div>';
+      updateSectionBarDOM('films');
+      return;
+    }
+    wrap.innerHTML = films.map((f, idx) => `
+      <article class="item-row">
+        ${DRAG_GRIP_SVG}
+        <div class="item-thumb">
+          ${f.video ? `<video src="${esc(f.video)}" muted playsinline preload="metadata"></video>` : ''}
+        </div>
+        <div class="item-info">
+          <div class="item-title-line">
+            <span class="item-title">${esc(f.title)}</span>
+            <code class="item-id">${esc(f.id)}</code>
+          </div>
+          <p class="item-desc">${esc(f.desc || '暂无简介')}</p>
+          <div class="pill-row">
+            ${f.featuredInHero ? '<span class="tag-pill tag-pill--blue">首页轮播 Banner</span>' : ''}
+            <span class="tag-pill tag-pill--blue">${esc(f.span)}</span>
+            ${(f.tags || []).map((t) => `<span class="tag-pill">${esc(t)}</span>`).join('')}
+          </div>
+        </div>
+        <div class="item-actions">
+          <button type="button" class="btn btn--ghost btn--sm" data-move="films" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-move="films" data-idx="${idx}" data-dir="1" ${idx === films.length - 1 ? 'disabled' : ''}>↓</button>
+          <button type="button" class="btn btn--secondary btn--sm" data-edit="film" data-id="${esc(f.id)}">编辑</button>
+          <button type="button" class="btn btn--danger btn--sm" data-delete="films" data-id="${esc(f.id)}" data-name="${esc(f.title)}">删除</button>
+        </div>
+      </article>`).join('');
+    bindDragSort(wrap, {
+      itemSelector: '.item-row',
+      onReorder: (from, to) => reorderCollectionByDrag('films', from, to)
+    });
+    updateSectionBarDOM('films');
+  }
+
+  /* ---------------- 2.5 渲染动态 / 新闻列表 ---------------- */
+  function renderNewsList() {
+    const wrap = $('#news-list');
+    if (!wrap) return;
+    const list = state.data.news || [];
+    if (!list.length) {
+      wrap.innerHTML = '<div class="empty-state">还没有动态或新闻，点击右上角「+ 发布新动态」创建。</div>';
+      updateSectionBarDOM('news');
+      return;
+    }
+    wrap.innerHTML = list.map((n, idx) => `
+      <article class="item-row">
+        ${DRAG_GRIP_SVG}
+        <div class="item-thumb">
+          ${n.image ? `<img src="${esc(n.image)}" alt="${esc(n.title)}" />` : (n.video ? `<video src="${esc(n.video)}" muted playsinline preload="metadata"></video>` : '')}
+        </div>
+        <div class="item-info">
+          <div class="item-title-line">
+            <span class="item-title">${esc(n.title)}</span>
+            <code class="item-id">${esc(n.id)}</code>
+          </div>
+          <p class="item-desc">${esc(n.summary || '暂无摘要')}</p>
+          <div class="pill-row">
+            ${n.featured ? '<span class="tag-pill tag-pill--amber">置顶头条</span>' : ''}
+            <span class="tag-pill tag-pill--blue">${esc(n.categoryLabel || n.category || '动态')}</span>
+            <span class="tag-pill">${esc(n.date || '')}</span>
+            ${n.location ? `<span class="tag-pill">${esc(n.location)}</span>` : ''}
+          </div>
+        </div>
+        <div class="item-actions">
+          <button type="button" class="btn btn--ghost btn--sm" data-move="news" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}>↑</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-move="news" data-idx="${idx}" data-dir="1" ${idx === list.length - 1 ? 'disabled' : ''}>↓</button>
+          <a class="btn btn--ghost btn--sm" href="article.html?id=${encodeURIComponent(n.id)}" target="_blank" rel="noopener">预览 ↗</a>
+          <button type="button" class="btn btn--secondary btn--sm" data-edit="news" data-id="${esc(n.id)}">编辑</button>
+          <button type="button" class="btn btn--danger btn--sm" data-delete="news" data-id="${esc(n.id)}" data-name="${esc(n.title)}">删除</button>
+        </div>
+      </article>`).join('');
+    bindDragSort(wrap, {
+      itemSelector: '.item-row',
+      onReorder: (from, to) => reorderCollectionByDrag('news', from, to)
+    });
+    updateSectionBarDOM('news');
+  }
+
+  /* ---------------- 3. 渲染团队成员列表（支持一键首字母 A → Z 排序 + 自主调整排序） ---------------- */
+  const PEOPLE_PINYIN_COLL = new Intl.Collator('zh-CN-u-co-pinyin', { numeric: true, sensitivity: 'base' });
+  const PEOPLE_PINYIN_LETTERS = 'ABCDEFGHJKLMNOPQRSTWXYZ'.split('');
+  const PEOPLE_PINYIN_ANCHORS = '阿八擦搭鹅发旮哈讥咔垃妈拿哦啪七然撒他挖夕压匝'.split('');
+  let peopleInitialFilter = 'ALL';
+  let peopleManualSortMode = false;
+
+  function getPersonInitial(name) {
+    const s = String(name || '').trim();
+    if (!s) return '#';
+    const ch = s[0];
+    if (/[A-Za-z]/.test(ch)) return ch.toUpperCase();
+    if (!/[\u4e00-\u9fff]/.test(ch)) return '#';
+    for (let i = PEOPLE_PINYIN_ANCHORS.length - 1; i >= 0; i--) {
+      if (PEOPLE_PINYIN_COLL.compare(ch, PEOPLE_PINYIN_ANCHORS[i]) >= 0) return PEOPLE_PINYIN_LETTERS[i];
+    }
+    return 'A';
+  }
+
+  function sortPeopleAlpha(list) {
+    return (Array.isArray(list) ? list.slice() : []).sort((a, b) => {
+      const na = String((a && a.name) || '').trim();
+      const nb = String((b && b.name) || '').trim();
+      const ia = getPersonInitial(na);
+      const ib = getPersonInitial(nb);
+      if (ia !== ib) {
+        if (ia === '#') return 1;
+        if (ib === '#') return -1;
+        return ia.localeCompare(ib);
+      }
+      return PEOPLE_PINYIN_COLL.compare(na, nb);
+    });
+  }
+
+  function renderPeopleList() {
+    const wrap = $('#people-list');
+    const alphaBar = $('#people-alpha-bar');
+    const people = state.data.people || [];
+    if (!people.length) {
+      if (alphaBar) alphaBar.innerHTML = '';
+      wrap.innerHTML = '<div class="empty-state">还没有团队成员，点击右上角「+ 新增成员」添加。</div>';
+      updateSectionBarDOM('people');
+      return;
+    }
+
+    const initials = [];
+    sortPeopleAlpha(people).forEach((p) => {
+      const ch = getPersonInitial(p.name);
+      if (!initials.includes(ch)) initials.push(ch);
+    });
+    if (peopleManualSortMode) {
+      peopleInitialFilter = 'ALL';
+    } else if (peopleInitialFilter !== 'ALL' && !initials.includes(peopleInitialFilter)) {
+      peopleInitialFilter = 'ALL';
+    }
+
+    if (alphaBar) {
+      alphaBar.innerHTML = `
+        <div class="alpha-bar__left">
+          <span class="alpha-bar__label">首字母筛选：</span>
+          <div class="alpha-bar__pills">
+            <button type="button" class="alpha-pill ${peopleInitialFilter === 'ALL' ? 'is-active' : ''}" data-alpha="ALL">全部 (${people.length})</button>
+            ${initials.map((ch) => `<button type="button" class="alpha-pill ${peopleInitialFilter === ch ? 'is-active' : ''}" data-alpha="${ch}">${ch}</button>`).join('')}
+          </div>
+        </div>
+        <div class="alpha-bar__ops">
+          <button type="button" id="btn-people-sort-alpha" class="btn btn--secondary btn--sm">按首字母 A→Z 排序</button>
+          <button type="button" id="btn-people-manual-sort" class="btn ${peopleManualSortMode ? 'btn--primary' : 'btn--ghost'} btn--sm">${peopleManualSortMode ? '✓ 完成自主排序' : '⇅ 自主调整排序'}</button>
+        </div>`;
+
+      $$('[data-alpha]', alphaBar).forEach((btn) => {
+        btn.addEventListener('click', () => {
+          peopleManualSortMode = false;
+          peopleInitialFilter = btn.dataset.alpha || 'ALL';
+          renderPeopleList();
+        });
+      });
+
+      const sortAlphaBtn = $('#btn-people-sort-alpha', alphaBar);
+      if (sortAlphaBtn) {
+        sortAlphaBtn.addEventListener('click', () => {
+          state.data.people = sortPeopleAlpha(state.data.people || []);
+          peopleManualSortMode = false;
+          markSectionDirty('people');
+          renderPeopleList();
+          toast('已按姓名拼音首字母（A → Z）重排，请点击底部「保存」→「上传」发布到官网！');
+        });
+      }
+
+      const manualBtn = $('#btn-people-manual-sort', alphaBar);
+      if (manualBtn) {
+        manualBtn.addEventListener('click', () => {
+          peopleManualSortMode = !peopleManualSortMode;
+          if (peopleManualSortMode) peopleInitialFilter = 'ALL';
+          renderPeopleList();
+        });
+      }
+    }
+
+    const visible = peopleInitialFilter === 'ALL'
+      ? people.map((p, idx) => ({ p, idx }))
+      : people.map((p, idx) => ({ p, idx })).filter((row) => getPersonInitial(row.p.name) === peopleInitialFilter);
+
+    wrap.innerHTML = visible.map(({ p, idx }) => {
+      const initial = getPersonInitial(p.name);
+      const sortBtns = peopleManualSortMode ? `
+          <button type="button" class="btn btn--ghost btn--sm" data-people-top="${idx}" ${idx === 0 ? 'disabled' : ''} title="移到第一位">置顶</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-move="people" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} title="前移一位">←</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-move="people" data-idx="${idx}" data-dir="1" ${idx === people.length - 1 ? 'disabled' : ''} title="后移一位">→</button>` : '';
+      return `
+      <article class="person-admin-card${peopleManualSortMode ? ' is-sorting' : ''}">
+        <div class="person-admin-top">
+          ${peopleInitialFilter === 'ALL' ? DRAG_GRIP_SVG : ''}
+          <img class="person-admin-avatar" src="${esc(p.avatar)}" alt="${esc(p.name)}" />
+          <div style="min-width:0;flex:1;">
+            <div class="person-admin-name">
+              <span>${esc(p.name)}</span>
+              <span class="person-initial-badge" title="首字母：${initial}">${initial}</span>
+              ${peopleManualSortMode ? `<span class="muted" style="font-size:11px;margin-left:auto;">#${idx + 1}</span>` : ''}
+            </div>
+            <div class="person-admin-role">${esc(p.role || '团队成员')}</div>
+            <div class="muted" style="font-size:11px;margin-top:2px;">参与 ${(p.projects || []).length} 个项目</div>
+          </div>
+        </div>
+        <div class="person-admin-actions">
+          ${sortBtns}
+          <a class="btn btn--ghost btn--sm" href="person.html?id=${encodeURIComponent(p.id)}" target="_blank" rel="noopener">预览 ↗</a>
+          <button type="button" class="btn btn--secondary btn--sm" data-edit="person" data-id="${esc(p.id)}">编辑</button>
+          <button type="button" class="btn btn--danger btn--sm" data-delete="people" data-id="${esc(p.id)}" data-name="${esc(p.name)}">删除</button>
+        </div>
+      </article>`;
+    }).join('');
+
+    if (peopleInitialFilter === 'ALL') {
+      bindDragSort(wrap, {
+        itemSelector: '.person-admin-card',
+        axis: 'x',
+        onReorder: (from, to) => reorderCollectionByDrag('people', from, to)
+      });
+    }
+
+    $$('[data-people-top]', wrap).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.peopleTop);
+        const list = state.data.people || [];
+        if (idx <= 0 || idx >= list.length) return;
+        const [item] = list.splice(idx, 1);
+        list.unshift(item);
+        markSectionDirty('people');
+        renderPeopleList();
+        toast(`已将「${item.name}」移到第一位，请点击底部「保存」→「上传」发布`);
+      });
+    });
+    updateSectionBarDOM('people');
+  }
+
+  /* ---------------- 3.7 订阅用户与 SMTP 邮件提醒面板 ---------------- */
+  function renderSubscribersPanel() {
+    const panel = $('#panel-subscribers');
+    if (!panel) return;
+    const list = (state.subscribers && state.subscribers.items) || [];
+    const cfg = state.mailConfig || {};
+
+    panel.innerHTML = `
+      <div class="page-editor-stack">
+        <div class="form-section">
+          <h3 class="form-section__title">
+            <span>1. 已收集的订阅邮箱（共 ${list.length} 人）</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="btn-copy-all-subs" class="btn btn--secondary btn--sm" ${list.length ? '' : 'disabled'}>一键复制全部邮箱</button>
+              <a class="btn btn--primary btn--sm" href="/api/subscribers/export.csv">导出 CSV 表格</a>
+            </div>
+          </h3>
+          ${list.length ? `
+            <div class="uploads-table-wrap">
+              <table class="uploads-table">
+                <thead>
+                  <tr><th>订阅邮箱</th><th>订阅时间</th><th>来源页面</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  ${list.map((s) => `
+                    <tr>
+                      <td><strong>${esc(s.email)}</strong></td>
+                      <td class="muted">${new Date(s.createdAt).toLocaleString('zh-CN', { hour12: false })}</td>
+                      <td><code>${esc(s.page || '/')}</code></td>
+                      <td>
+                        <div style="display:flex;gap:6px;">
+                          <button type="button" class="btn btn--ghost btn--sm" data-copy-url="${esc(s.email)}">复制</button>
+                          <button type="button" class="btn btn--danger btn--sm" data-del-sub="${esc(s.id)}" data-sub-email="${esc(s.email)}">删除</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : '<div class="empty-state">还没有访客订阅。访客在官网任意页面底部填写邮箱并点击「提交」后，会自动出现在这里。</div>'}
+        </div>
+
+        <form id="smtp-config-form" class="form-section">
+          <h3 class="form-section__title">
+            <span>2. 新订阅实时邮件提醒（内置零依赖 SMTP 发信）</span>
+            <span class="tag-pill ${cfg.enabled ? 'tag-pill--green' : ''}">${cfg.enabled ? '已开启实时提醒' : '未开启'}</span>
+          </h3>
+          <p class="muted" style="margin-bottom:12px;">
+            国内云服务器（如联通云天津）直连 Gmail SMTP 可能超时，推荐用 <strong>QQ 邮箱</strong> 或 <strong>网易 163 邮箱</strong>（在邮箱设置中开启 POP3/SMTP 获取 16 位授权码）作为发信通道，接收提醒的邮箱照常填你的 <code>wanzhuantianmei@gmail.com</code> 或任意常用邮箱即可。
+          </p>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <span class="muted" style="align-self:center;">快捷填入服务器：</span>
+            <button type="button" class="btn btn--ghost btn--sm" data-smtp-preset="qq">QQ 邮箱 (465)</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-smtp-preset="163">网易 163 (465)</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-smtp-preset="exmail">腾讯企业邮 (465)</button>
+            <button type="button" class="btn btn--ghost btn--sm" data-smtp-preset="gmail">Gmail (465)</button>
+          </div>
+
+          <label class="toggle-row">
+            <input type="checkbox" name="smtp_enabled" ${cfg.enabled ? 'checked' : ''} />
+            <span><strong>开启新订阅邮件提醒</strong>（每有新访客订阅，立即发一封邮件到下方「接收提醒邮箱」）</span>
+          </label>
+
+          <div class="grid-3">
+            <label class="field"><span>SMTP 服务器地址</span><input type="text" name="smtp_host" value="${esc(cfg.host || 'smtp.qq.com')}" placeholder="smtp.qq.com" /></label>
+            <label class="field"><span>端口（推荐 465 SSL）</span><input type="text" name="smtp_port" value="${esc(cfg.port || 465)}" placeholder="465" /></label>
+            <label class="field">
+              <span>加密方式</span>
+              <select name="smtp_secure">
+                <option value="true" ${cfg.secure !== false ? 'selected' : ''}>SSL / TLS（465 端口）</option>
+                <option value="false" ${cfg.secure === false ? 'selected' : ''}>STARTTLS（587 端口）</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid-3" style="margin-top:10px;">
+            <label class="field"><span>发信邮箱账号</span><input type="text" name="smtp_user" value="${esc(cfg.user || '')}" placeholder="例如：123456@qq.com" /></label>
+            <label class="field"><span>SMTP 授权码（非登录密码）</span><input type="password" name="smtp_pass" value="" placeholder="${cfg.hasPass ? '已保存授权码（留空则保持不变）' : '粘贴邮箱生成的 SMTP 授权码'}" autocomplete="new-password" /></label>
+            <label class="field"><span>接收提醒邮箱（你的收件箱）</span><input type="text" name="smtp_toEmail" value="${esc(cfg.toEmail || 'wanzhuantianmei@gmail.com')}" placeholder="wanzhuantianmei@gmail.com" /></label>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+            <button type="submit" class="btn btn--primary">保存邮箱提醒配置</button>
+            <button type="button" id="btn-test-smtp" class="btn btn--secondary">发送一封测试邮件</button>
+          </div>
+        </form>
+      </div>`;
+
+    const copyAllBtn = $('#btn-copy-all-subs', panel);
+    if (copyAllBtn) {
+      copyAllBtn.addEventListener('click', () => {
+        const allEmails = list.map((x) => x.email).join(', ');
+        if (!allEmails) return;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(allEmails).then(() => toast(`已复制全部 ${list.length} 个订阅邮箱`)).catch(() => toast(allEmails));
+        } else {
+          toast(allEmails);
+        }
+      });
+    }
+
+    $$('[data-del-sub]', panel).forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const email = btn.dataset.subEmail;
+        if (!window.confirm(`确认从订阅名单移除 ${email} 吗？`)) return;
+        try {
+          await api(`/api/subscribers/${encodeURIComponent(btn.dataset.delSub)}`, { method: 'DELETE' });
+          toast(`已移除 ${email}`);
+          await refreshAllData();
+        } catch (err) {
+          toast(err.message, 'err');
+        }
+      });
+    });
+
+    const smtpForm = $('#smtp-config-form', panel);
+    const PRESETS = {
+      qq: { host: 'smtp.qq.com', port: 465, secure: 'true' },
+      163: { host: 'smtp.163.com', port: 465, secure: 'true' },
+      exmail: { host: 'smtp.exmail.qq.com', port: 465, secure: 'true' },
+      gmail: { host: 'smtp.gmail.com', port: 465, secure: 'true' }
+    };
+    $$('[data-smtp-preset]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.smtpPreset];
+        if (!p) return;
+        $('[name="smtp_host"]', smtpForm).value = p.host;
+        $('[name="smtp_port"]', smtpForm).value = p.port;
+        $('[name="smtp_secure"]', smtpForm).value = p.secure;
+        toast(`已填入 ${btn.textContent} 参数`);
+      });
+    });
+
+    function readSmtpPayload() {
+      return {
+        enabled: $('[name="smtp_enabled"]', smtpForm).checked,
+        host: $('[name="smtp_host"]', smtpForm).value.trim(),
+        port: parseInt($('[name="smtp_port"]', smtpForm).value.trim() || '465', 10) || 465,
+        secure: $('[name="smtp_secure"]', smtpForm).value === 'true',
+        user: $('[name="smtp_user"]', smtpForm).value.trim(),
+        pass: $('[name="smtp_pass"]', smtpForm).value.trim(),
+        toEmail: $('[name="smtp_toEmail"]', smtpForm).value.trim()
+      };
+    }
+
+    smtpForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api('/api/mail/config', { method: 'PUT', body: readSmtpPayload() });
+        if (res && res.config) state.mailConfig = res.config;
+        toast('SMTP 邮件提醒配置已保存到 server/config.json');
+        renderSubscribersPanel();
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    });
+
+    $('#btn-test-smtp', panel).addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = '发送中...';
+      try {
+        const res = await api('/api/mail/test', { method: 'POST', body: readSmtpPayload() });
+        toast(res.message || '测试邮件发送成功！请检查收件箱');
+      } catch (err) {
+        toast(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '发送一封测试邮件';
+      }
+    });
+  }
+
+  /* ---------------- 4. 渲染上传资源库 ---------------- */
+  function renderUploadsList() {
+    const wrap = $('#uploads-list');
+    const all = state.uploads.items || [];
+    $('#uploads-total').textContent = `共 ${all.length} 个文件 · 总占用 ${state.uploads.totalFormatted || '0 B'}`;
+    const filtered = state.uploadFilter === 'all' ? all : all.filter((x) => x.category === state.uploadFilter);
+    if (!filtered.length) {
+      wrap.innerHTML = '<div class="empty-state">暂无上传文件。在编辑游戏/影片/成员时上传的素材，或点击右上角按钮上传的文件都会出现在这里。</div>';
+      return;
+    }
+    const catLabel = { images: '图片', videos: '视频', packages: '安装包' };
+    wrap.innerHTML = `
+      <table class="uploads-table">
+        <thead>
+          <tr><th>文件名 / 路径</th><th>分类</th><th>大小</th><th>上传时间</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+          ${filtered.map((it) => `
+            <tr>
+              <td>
+                <div><strong>${esc(it.filename)}</strong></div>
+                <div class="muted"><code>${esc(it.url)}</code></div>
+              </td>
+              <td><span class="tag-pill">${catLabel[it.category] || it.category}</span></td>
+              <td>${esc(it.sizeFormatted)}</td>
+              <td class="muted">${new Date(it.mtime).toLocaleString('zh-CN', { hour12: false })}</td>
+              <td>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="btn btn--ghost btn--sm" data-copy-url="${esc(it.url)}">复制路径</button>
+                  <a class="btn btn--ghost btn--sm" href="${esc(it.url)}" target="_blank" rel="noopener">打开</a>
+                  <button type="button" class="btn btn--danger btn--sm" data-del-upload="${esc(it.url)}">删除</button>
+                </div>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  /* ---------------- 排序与删除 ---------------- */
+  async function moveItem(col, idx, dir) {
+    const list = state.data[col] || [];
+    const target = idx + dir;
+    if (target < 0 || target >= list.length) return;
+    const tmp = list[idx];
+    list[idx] = list[target];
+    list[target] = tmp;
+    markSectionDirty(col);
+    renderCurrentTab();
+    toast('顺序已调整，请点击底部「保存」→「上传」发布到官网');
+  }
+
+  async function deleteItem(col, id, name) {
+    if (!window.confirm(`确认删除「${name}」吗？删除后需点击底部「保存」→「上传」才会同步到官网。`)) return;
+    state.data[col] = (state.data[col] || []).filter((x) => x.id !== id);
+    syncSidebarCounts();
+    markSectionDirty(col);
+    renderCurrentTab();
+    toast(`已从列表中移除「${name}」，请点击底部「保存」→「上传」发布`);
+  }
+
+  /* ---------------- 抽屉编辑器 ---------------- */
+  function openDrawer(type, item) {
+    const isNew = !item;
+    let draft;
+    if (type === 'game') {
+      draft = item ? JSON.parse(JSON.stringify(item)) : {
+        id: '',
+        title: '',
+        en: '',
+        displayTitle: '',
+        tagline: '',
+        year: String(new Date().getFullYear()),
+        platform: 'WINDOWS PC',
+        genre: '独立游戏',
+        listMeta: '',
+        meta: `PlayTAFA 原创研发 · ${new Date().getFullYear()}`,
+        themes: ['lifeforms'],
+        formats: ['interactive'],
+        featuredInHero: true,
+        heroTag: '新作发布',
+        heroDesc: '',
+        heroCtaText: '进入游戏详情',
+        heroGhostText: '全部游戏',
+        heroGhostHref: 'games.html',
+        featuredOnHome: false,
+        homeNote: '',
+        homeSubtitle: '',
+        homeStills: [],
+        heroImg: '',
+        wordmarkImg: '',
+        coverImg: '',
+        mediaBg: '',
+        video: '',
+        poster: '',
+        download: { label: '下载游戏 · Windows', file: '', size: '', version: 'v1.0', href: '' },
+        packageDesc: '',
+        features: [
+          { heading: '', body: '' },
+          { heading: '', body: '' }
+        ],
+        screenshots: []
+      };
+      if (!draft.download) {
+        draft.download = { label: '下载游戏 · Windows', file: '', size: '', version: 'v1.0', href: '' };
+      }
+      if (!Array.isArray(draft.features)) draft.features = [];
+      if (!Array.isArray(draft.screenshots)) draft.screenshots = [];
+      if (!Array.isArray(draft.homeStills)) draft.homeStills = [];
+    } else if (type === 'film') {
+      draft = item ? JSON.parse(JSON.stringify(item)) : {
+        id: '', title: '', en: '', desc: '', video: '', poster: '',
+        span: 'tile-span-3', themes: ['art'], formats: ['short'], tags: ['艺术短片'],
+        featuredInHero: false, heroTag: '', heroDesc: '',
+        heroCtaText: '观看影片', heroGhostText: '全部影片', heroGhostHref: 'films.html'
+      };
+    } else if (type === 'news') {
+      draft = item ? JSON.parse(JSON.stringify(item)) : {
+        id: '',
+        title: '',
+        category: 'release',
+        categoryLabel: '新作发布',
+        date: new Date().toISOString().slice(0, 7).replace('-', '.'),
+        location: '天津 · PlayTAFA 实验室',
+        featured: false,
+        summary: '',
+        video: '',
+        image: '',
+        body: [''],
+        linkText: '',
+        linkHref: ''
+      };
+    } else {
+      draft = item ? JSON.parse(JSON.stringify(item)) : {
+        id: '', name: '', role: '', city: '',
+        avatar: 'resources/images/team/huluwa-1.svg', bio: [''], projects: []
+      };
+    }
+
+    state.editor = { type, isNew, originalId: item ? item.id : '', draft };
+    const titleMap = {
+      game: isNew ? '发布新游戏作品' : `编辑游戏：${draft.title}`,
+      film: isNew ? '新增影片作品' : `编辑影片：${draft.title}`,
+      news: isNew ? '发布新动态 / 新闻' : `编辑动态：${draft.title}`,
+      person: isNew ? '新增团队成员' : `编辑成员：${draft.name}`
+    };
+    $('#drawer-title').textContent = titleMap[type];
+    $('#drawer-subtitle').textContent = isNew
+      ? '填写完成后点击右下角「保存并立即生效」，前台所有对应页面自动同步。'
+      : `记录 ID：${draft.id}`;
+
+    if (type === 'game') renderGameForm(draft);
+    if (type === 'film') renderFilmForm(draft);
+    if (type === 'news') renderNewsForm(draft);
+    if (type === 'person') renderPersonForm(draft);
+
+    $('#editor-drawer').classList.add('is-open');
+    $('#editor-drawer').setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeDrawer() {
+    $('#editor-drawer').classList.remove('is-open');
+    $('#editor-drawer').setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    state.editor = null;
+  }
+
+  /* ---- 辅助组件：带上传按钮的媒体输入框 ---- */
+  function mediaFieldHtml(opts) {
+    const accept = opts.category === 'videos' ? 'video/*' : opts.category === 'images' ? 'image/*' : '*/*';
+    let preview = '';
+    if (opts.category === 'images' && opts.value) {
+      preview = `<img class="preview-thumb" src="${esc(opts.value)}" alt="预览" />`;
+    } else if (opts.category === 'videos' && opts.value) {
+      preview = `<video class="preview-video" src="${esc(opts.value)}" muted playsinline preload="metadata" controls></video>`;
+    }
+    return `
+      <div class="field" data-media-field="${esc(opts.name)}">
+        <span>${esc(opts.label)}</span>
+        <div class="media-input-row">
+          <input type="text" name="${esc(opts.name)}" value="${esc(opts.value || '')}" placeholder="${esc(opts.placeholder || '粘贴链接或点击右侧上传')}" />
+          <label class="btn btn--secondary btn--sm">
+            <span>上传</span>
+            <input type="file" accept="${accept}" data-upload-target="${esc(opts.name)}" data-upload-cat="${esc(opts.category)}" hidden />
+          </label>
+        </div>
+        <div class="progress-box" data-progress-for="${esc(opts.name)}" hidden></div>
+        <div data-preview-for="${esc(opts.name)}">${preview}</div>
+      </div>`;
+  }
+
+  /* ---- 游戏编辑表单 ---- */
+  function renderGameForm(g) {
+    const body = $('#drawer-body');
+    body.innerHTML = `
+      <form id="entity-form">
+        <div class="form-section">
+          <h3 class="form-section__title">1. 基础信息</h3>
+          <div class="grid-2">
+            <label class="field"><span>中文标题 *</span><input type="text" name="title" value="${esc(g.title)}" required placeholder="例如：天美对决" /></label>
+            <label class="field"><span>英文标题</span><input type="text" name="en" value="${esc(g.en)}" placeholder="例如：Tianmei Duel" /></label>
+          </div>
+          <div class="grid-3" style="margin-top:10px;">
+            <label class="field"><span>URL 标识 ID（留空自动生成）</span><input type="text" name="id" value="${esc(g.id)}" placeholder="例如：tianmei-duel" /></label>
+            <label class="field"><span>年份</span><input type="text" name="year" value="${esc(g.year)}" placeholder="2026" /></label>
+            <label class="field"><span>类型标签</span><input type="text" name="genre" value="${esc(g.genre)}" placeholder="2D 像素格斗" /></label>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <label class="field"><span>列表页副标签</span><input type="text" name="listMeta" value="${esc(g.listMeta)}" placeholder="例如：2D 像素格斗 · 交互游戏" /></label>
+            <label class="field"><span>详情页元信息</span><input type="text" name="meta" value="${esc(g.meta)}" placeholder="PlayTAFA 原创研发 · 2026" /></label>
+          </div>
+          <label class="field" style="margin-top:10px;">
+            <span>一句话标语（Tagline）</span>
+            <input type="text" name="tagline" value="${esc(g.tagline)}" placeholder="显示在详情页主标题下方" />
+          </label>
+          <div class="grid-2" style="margin-top:12px;">
+            <div class="field">
+              <span>筛选主题（games.html 筛选器 · 可新增/编辑）</span>
+              <div id="tax-game-themes"></div>
+            </div>
+            <div class="field">
+              <span>筛选形式（games.html 筛选器 · 可新增/编辑）</span>
+              <div id="tax-game-formats"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">2. 首页首屏轮播 &amp; 主打曝光</h3>
+          <label class="toggle-row">
+            <input type="checkbox" name="featuredInHero" ${g.featuredInHero ? 'checked' : ''} />
+            <span><strong>加入首页首屏全宽轮播 Banner</strong>（自动同步到 index.html 顶部）</span>
+          </label>
+          <div class="grid-2">
+            <label class="field"><span>轮播顶标签</span><input type="text" name="heroTag" value="${esc(g.heroTag)}" placeholder="主打新作 · 2D 像素格斗" /></label>
+            <label class="field"><span>主按钮文案</span><input type="text" name="heroCtaText" value="${esc(g.heroCtaText)}" placeholder="进入游戏详情" /></label>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <label class="field"><span>次按钮文案</span><input type="text" name="heroGhostText" value="${esc(g.heroGhostText)}" placeholder="全部游戏" /></label>
+            <label class="field"><span>次按钮跳转链接</span><input type="text" name="heroGhostHref" value="${esc(g.heroGhostHref)}" placeholder="games.html" /></label>
+          </div>
+          <label class="field" style="margin-top:10px;">
+            <span>轮播简介文案</span>
+            <textarea name="heroDesc" placeholder="首页首屏轮播上展示的 1-2 句简介">${esc(g.heroDesc)}</textarea>
+          </label>
+
+          <label class="toggle-row" style="margin-top:12px;">
+            <input type="checkbox" name="featuredOnHome" ${g.featuredOnHome ? 'checked' : ''} />
+            <span><strong>设为首页正文「原型实验」主打新作</strong>（同时间仅 1 款，勾选会自动替换旧主打）</span>
+          </label>
+          <div class="grid-2">
+            <label class="field"><span>首页左侧引导语</span><input type="text" name="homeNote" value="${esc(g.homeNote)}" placeholder="最新自研作品现已上线展示..." /></label>
+            <label class="field"><span>首页视频卡片副标题</span><input type="text" name="homeSubtitle" value="${esc(g.homeSubtitle)}" placeholder="像素风 2D 校园格斗新作..." /></label>
+          </div>
+          <div style="margin-top:12px;">
+            <div class="form-section__title" style="margin-bottom:8px;">
+              <span>首页主打双静帧图（显示在首页主打视频下方）</span>
+              <button type="button" id="btn-add-home-still" class="btn btn--secondary btn--sm">+ 添加首页静帧图</button>
+            </div>
+            <div id="home-stills-repeater" class="repeater-list"></div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">3. 游戏安装包上传（支持 2GB+ 大文件流式直传）</h3>
+          <div id="pkg-dropzone" class="upload-dropzone">
+            <p style="margin:0 0 8px;">拖拽 <code>.zip</code> / <code>.exe</code> / <code>.dmg</code> / <code>.apk</code> 到此处，或点击选择安装包</p>
+            <label class="btn btn--primary btn--sm">
+              <span>选择游戏安装包上传</span>
+              <input id="pkg-file-input" type="file" hidden />
+            </label>
+            <p class="muted" style="margin-top:8px;">大文件采用流式写盘，实时显示进度；也可以直接下方粘贴 Cloudflare R2 / GitHub Releases / itch.io 外链。</p>
+            <div id="pkg-progress" class="progress-box" hidden></div>
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <label class="field"><span>下载直链（上传自动填充，也可填外链）</span><input type="text" name="dl_href" value="${esc(g.download.href)}" placeholder="uploads/packages/... 或 https://..." /></label>
+            <label class="field"><span>下载按钮文案</span><input type="text" name="dl_label" value="${esc(g.download.label)}" placeholder="下载游戏 · Windows" /></label>
+          </div>
+          <div class="grid-3" style="margin-top:10px;">
+            <label class="field"><span>文件名</span><input type="text" name="dl_file" value="${esc(g.download.file)}" placeholder="TianmeiDuel-v1.0.zip" /></label>
+            <label class="field"><span>文件大小</span><input type="text" name="dl_size" value="${esc(g.download.size)}" placeholder="366 MB" /></label>
+            <label class="field"><span>版本号</span><input type="text" name="dl_version" value="${esc(g.download.version)}" placeholder="v1.0" /></label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">4. 视觉主图与实机视频</h3>
+          <div class="grid-2">
+            ${mediaFieldHtml({ name: 'heroImg', label: '宣传主视觉（列表页 & 详情页首屏）', value: g.heroImg, category: 'images' })}
+            ${mediaFieldHtml({ name: 'wordmarkImg', label: '透明标题艺术字 PNG（可选）', value: g.wordmarkImg, category: 'images' })}
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            ${mediaFieldHtml({ name: 'video', label: '实机演示视频（.mp4 / .webm）', value: g.video, category: 'videos' })}
+            ${mediaFieldHtml({ name: 'poster', label: '视频封面图', value: g.poster, category: 'images' })}
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            ${mediaFieldHtml({ name: 'mediaBg', label: '详情页底部背景图（留空同主视觉）', value: g.mediaBg, category: 'images' })}
+            <label class="field"><span>作品档案说明（MEDIA PACKAGE）</span><input type="text" name="packageDesc" value="${esc(g.packageDesc)}" placeholder="收录实机对战录屏与官方宣传视觉..." /></label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">
+            <span>5. 核心玩法特色（详情页纯黑居中展示区）</span>
+            <button type="button" id="btn-add-feature" class="btn btn--secondary btn--sm">+ 添加一段特色</button>
+          </h3>
+          <div id="features-repeater" class="repeater-list"></div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">
+            <span>6. 实机截图画廊</span>
+            <label class="btn btn--secondary btn--sm">
+              <span>+ 批量上传截图</span>
+              <input id="batch-shots-input" type="file" accept="image/*" multiple hidden />
+            </label>
+          </h3>
+          <div id="batch-shots-progress" class="progress-box" hidden></div>
+          <div id="shots-repeater" class="repeater-list" style="margin-top:10px;"></div>
+        </div>
+      </form>`;
+
+    mountEditableTaxonomy($('#tax-game-themes', body), 'gameThemes', 'themes', g.themes);
+    mountEditableTaxonomy($('#tax-game-formats', body), 'gameFormats', 'formats', g.formats);
+    bindMediaUploadInputs(body);
+    bindPackageUpload(body);
+    renderFeaturesRepeater(g.features);
+    renderShotsRepeater(g.screenshots);
+    renderHomeStillsRepeater(g.homeStills || []);
+
+    $('#btn-add-home-still', body).addEventListener('click', () => {
+      syncRepeatersToDraft();
+      state.editor.draft.homeStills.push({ src: '', alt: g.title || '', cap: '' });
+      renderHomeStillsRepeater(state.editor.draft.homeStills);
+    });
+
+    $('#btn-add-feature', body).addEventListener('click', () => {
+      syncRepeatersToDraft();
+      state.editor.draft.features.push({ heading: '', body: '' });
+      renderFeaturesRepeater(state.editor.draft.features);
+    });
+
+    $('#batch-shots-input', body).addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      syncRepeatersToDraft();
+      const prog = $('#batch-shots-progress', body);
+      for (let i = 0; i < files.length; i++) {
+        try {
+          const saved = await uploadFileStream(files[i], 'images', (info) => renderProgress(prog, info, `[${i + 1}/${files.length}] ${files[i].name}`));
+          const cap = files[i].name.replace(/\.[^.]+$/, '');
+          state.editor.draft.screenshots.push({ src: saved.url, cap });
+        } catch (err) {
+          toast(err.message, 'err');
+        }
+      }
+      prog.hidden = true;
+      e.target.value = '';
+      renderShotsRepeater(state.editor.draft.screenshots);
+      toast(`已上传 ${files.length} 张截图`);
+    });
+  }
+
+  function renderFeaturesRepeater(features) {
+    const wrap = $('#features-repeater');
+    if (!wrap) return;
+    if (!features.length) {
+      wrap.innerHTML = '<p class="muted">暂无特色段落，点击右上角「+ 添加一段特色」。</p>';
+      return;
+    }
+    wrap.innerHTML = features.map((f, i) => `
+      <div class="repeater-item" data-feat-idx="${i}">
+        <div class="repeater-item__head">
+          <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>特色 #${i + 1}</span></span>
+          <button type="button" class="btn btn--danger btn--sm" data-rm-feat="${i}">删除</button>
+        </div>
+        <label class="field"><span>标题</span><input type="text" data-feat-heading value="${esc(f.heading)}" placeholder="例如：硬核连段与精准攻防博弈" /></label>
+        <label class="field"><span>正文</span><textarea data-feat-body placeholder="详细描述玩法亮点">${esc(f.body)}</textarea></label>
+      </div>`).join('');
+    $$('[data-rm-feat]', wrap).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncRepeatersToDraft();
+        state.editor.draft.features.splice(Number(btn.dataset.rmFeat), 1);
+        renderFeaturesRepeater(state.editor.draft.features);
+      });
+    });
+    bindDragSort(wrap, {
+      itemSelector: '.repeater-item',
+      handleOnly: true,
+      onReorder: (from, to) => {
+        syncRepeatersToDraft();
+        const [m] = state.editor.draft.features.splice(from, 1);
+        state.editor.draft.features.splice(to, 0, m);
+        renderFeaturesRepeater(state.editor.draft.features);
+      }
+    });
+  }
+
+  function renderShotsRepeater(shots) {
+    const wrap = $('#shots-repeater');
+    if (!wrap) return;
+    if (!shots.length) {
+      wrap.innerHTML = '<p class="muted">暂无实机截图，可点击右上角「+ 批量上传截图」。</p>';
+      return;
+    }
+    wrap.innerHTML = shots.map((s, i) => `
+      <div class="repeater-item" data-shot-idx="${i}">
+        <div class="repeater-item__head">
+          <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>截图 #${i + 1}</span></span>
+          <button type="button" class="btn btn--danger btn--sm" data-rm-shot="${i}">删除</button>
+        </div>
+        <div style="display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;">
+          <img src="${esc(s.src)}" alt="" style="width:96px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--border);" />
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <input type="text" data-shot-src value="${esc(s.src)}" placeholder="图片路径" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);" />
+            <input type="text" data-shot-cap value="${esc(s.cap)}" placeholder="截图说明文字" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 8px;color:var(--text);" />
+          </div>
+        </div>
+      </div>`).join('');
+    $$('[data-rm-shot]', wrap).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncRepeatersToDraft();
+        state.editor.draft.screenshots.splice(Number(btn.dataset.rmShot), 1);
+        renderShotsRepeater(state.editor.draft.screenshots);
+      });
+    });
+    bindDragSort(wrap, {
+      itemSelector: '.repeater-item',
+      handleOnly: true,
+      onReorder: (from, to) => {
+        syncRepeatersToDraft();
+        const [m] = state.editor.draft.screenshots.splice(from, 1);
+        state.editor.draft.screenshots.splice(to, 0, m);
+        renderShotsRepeater(state.editor.draft.screenshots);
+      }
+    });
+  }
+
+  function renderHomeStillsRepeater(stills) {
+    const wrap = $('#home-stills-repeater');
+    if (!wrap) return;
+    if (!stills.length) {
+      wrap.innerHTML = '<p class="muted">留空时会自动取下方前 2 张实机截图；如需自定义首页双图，可点击右上角「+ 添加首页静帧图」。</p>';
+      return;
+    }
+    wrap.innerHTML = stills.map((st, i) => `
+      <div class="repeater-item" data-still-idx="${i}">
+        <div class="repeater-item__head">
+          <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>首页静帧图 #${i + 1}</span></span>
+          <button type="button" class="btn btn--danger btn--sm" data-rm-still="${i}">删除</button>
+        </div>
+        ${mediaFieldHtml({ name: `homeStill_src_${i}`, label: '静帧图片路径', value: st.src, category: 'images' })}
+        <div class="grid-2">
+          <label class="field"><span>右下角标注文字</span><input type="text" data-still-cap value="${esc(st.cap)}" placeholder="例如：主视觉 · 火焰校门" /></label>
+          <label class="field"><span>图片说明（Alt）</span><input type="text" data-still-alt value="${esc(st.alt)}" placeholder="例如：天美对决主视觉" /></label>
+        </div>
+      </div>`).join('');
+    bindMediaUploadInputs(wrap);
+    $$('[data-rm-still]', wrap).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncRepeatersToDraft();
+        state.editor.draft.homeStills.splice(Number(btn.dataset.rmStill), 1);
+        renderHomeStillsRepeater(state.editor.draft.homeStills);
+      });
+    });
+    bindDragSort(wrap, {
+      itemSelector: '.repeater-item',
+      handleOnly: true,
+      onReorder: (from, to) => {
+        syncRepeatersToDraft();
+        const [m] = state.editor.draft.homeStills.splice(from, 1);
+        state.editor.draft.homeStills.splice(to, 0, m);
+        renderHomeStillsRepeater(state.editor.draft.homeStills);
+      }
+    });
+  }
+
+  function syncRepeatersToDraft() {
+    if (!state.editor || state.editor.type !== 'game') return;
+    const stillEls = $$('#home-stills-repeater .repeater-item');
+    if (stillEls.length) {
+      state.editor.draft.homeStills = stillEls.map((el, i) => ({
+        src: ($(`input[name="homeStill_src_${i}"]`, el)?.value || '').trim(),
+        cap: ($('[data-still-cap]', el)?.value || '').trim(),
+        alt: ($('[data-still-alt]', el)?.value || '').trim()
+      }));
+    }
+    const featEls = $$('#features-repeater .repeater-item');
+    if (featEls.length) {
+      state.editor.draft.features = featEls.map((el) => ({
+        heading: $('[data-feat-heading]', el).value.trim(),
+        body: $('[data-feat-body]', el).value.trim()
+      }));
+    }
+    const shotEls = $$('#shots-repeater .repeater-item');
+    if (shotEls.length) {
+      state.editor.draft.screenshots = shotEls.map((el) => ({
+        src: $('[data-shot-src]', el).value.trim(),
+        cap: $('[data-shot-cap]', el).value.trim()
+      }));
+    }
+  }
+
+  /* ---- 影片编辑表单 ---- */
+  function renderFilmForm(f) {
+    const body = $('#drawer-body');
+    body.innerHTML = `
+      <form id="entity-form">
+        <div class="form-section">
+          <h3 class="form-section__title">影片基本信息</h3>
+          <div class="grid-2">
+            <label class="field"><span>影片标题 *</span><input type="text" name="title" value="${esc(f.title)}" required placeholder="例如：蜕变 · Transfiguration" /></label>
+            <label class="field"><span>URL 标识 ID（留空自动生成）</span><input type="text" name="id" value="${esc(f.id)}" placeholder="例如：transfiguration" /></label>
+          </div>
+          <label class="field" style="margin-top:10px;">
+            <span>影片简介</span>
+            <textarea name="desc" placeholder="一句话介绍影片概念与视觉语言">${esc(f.desc)}</textarea>
+          </label>
+          <div class="grid-2" style="margin-top:10px;">
+            <label class="field">
+              <span>页面排版宽度</span>
+              <select name="span">
+                ${FILM_SPANS.map((s) => `<option value="${s.value}" ${f.span === s.value ? 'selected' : ''}>${s.label}</option>`).join('')}
+              </select>
+            </label>
+            <label class="field"><span>展示标签（逗号分隔）</span><input type="text" name="tags" value="${esc((f.tags || []).join(', '))}" placeholder="艺术短片, 影像艺术" /></label>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">视频文件与筛选分类</h3>
+          <div class="grid-2">
+            ${mediaFieldHtml({ name: 'video', label: '影片视频（.mp4 / .webm）', value: f.video, category: 'videos' })}
+            ${mediaFieldHtml({ name: 'poster', label: '影片封面图（可选）', value: f.poster, category: 'images' })}
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <div class="field">
+              <span>主题筛选（films.html 筛选器 · 可新增/编辑）</span>
+              <div id="tax-film-themes"></div>
+            </div>
+            <div class="field">
+              <span>形式筛选（films.html 筛选器 · 可新增/编辑）</span>
+              <div id="tax-film-formats"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">首页首屏轮播 Banner 设置</h3>
+          <label class="check-card" style="margin-bottom:12px;">
+            <input type="checkbox" name="featuredInHero" ${f.featuredInHero ? 'checked' : ''} />
+            <span>加入首页首屏轮播 Banner（勾选后本影片将与主打游戏共同出现在首页顶部大轮播中）</span>
+          </label>
+          <div class="grid-2">
+            <label class="field"><span>Banner 左上角标签（留空自动取首个标签）</span><input type="text" name="heroTag" value="${esc(f.heroTag || '')}" placeholder="例如：动态影像 · 艺术短片" /></label>
+            <label class="field"><span>Banner 英文副标题（可选）</span><input type="text" name="en" value="${esc(f.en || '')}" placeholder="例如：Transfiguration" /></label>
+            <label class="field"><span>Banner 主按钮文案（点击跳转至影片页对应位置）</span><input type="text" name="heroCtaText" value="${esc(f.heroCtaText || '观看影片')}" placeholder="观看影片" /></label>
+            <label class="field"><span>Banner 次按钮文案</span><input type="text" name="heroGhostText" value="${esc(f.heroGhostText || '全部影片')}" placeholder="全部影片" /></label>
+          </div>
+          <label class="field" style="margin-top:10px;">
+            <span>Banner 次按钮链接</span>
+            <input type="text" name="heroGhostHref" value="${esc(f.heroGhostHref || 'films.html')}" placeholder="films.html" />
+          </label>
+          <label class="field" style="margin-top:10px;">
+            <span>Banner 简介文案（留空默认使用上方影片简介）</span>
+            <textarea name="heroDesc" placeholder="首页轮播上展示的简短推荐语">${esc(f.heroDesc || '')}</textarea>
+          </label>
+        </div>
+      </form>`;
+    mountEditableTaxonomy($('#tax-film-themes', body), 'filmThemes', 'themes', f.themes);
+    mountEditableTaxonomy($('#tax-film-formats', body), 'filmFormats', 'formats', f.formats);
+    bindMediaUploadInputs(body);
+  }
+
+  /* ---- 动态 / 新闻编辑表单 ---- */
+  function renderNewsForm(n) {
+    const body = $('#drawer-body');
+    const NEWS_CATS = [
+      { value: 'release', label: '新作发布' },
+      { value: 'exhibition', label: '展览现场' },
+      { value: 'talk', label: '对谈研究' },
+      { value: 'award', label: '合作与荣誉' }
+    ];
+    body.innerHTML = `
+      <form id="entity-form">
+        <div class="form-section">
+          <h3 class="form-section__title">1. 动态基本信息</h3>
+          <label class="field">
+            <span>主标题 *</span>
+            <input type="text" name="title" value="${esc(n.title)}" required placeholder="例如：自研像素格斗新作《天美对决》实机演示公开" />
+          </label>
+          <div class="grid-3" style="margin-top:10px;">
+            <label class="field">
+              <span>分类</span>
+              <select name="category">
+                ${NEWS_CATS.map((c) => `<option value="${c.value}" ${n.category === c.value ? 'selected' : ''}>${c.label}</option>`).join('')}
+              </select>
+            </label>
+            <label class="field"><span>时间标注（如 2026.12）</span><input type="text" name="date" value="${esc(n.date)}" placeholder="2026.12" /></label>
+            <label class="field"><span>URL 标识 ID（留空自动生成）</span><input type="text" name="id" value="${esc(n.id)}" placeholder="例如：tianmei-duel-launch" /></label>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <label class="field"><span>现场地点 / 机构</span><input type="text" name="location" value="${esc(n.location)}" placeholder="例如：上海 · 西岸艺术中心" /></label>
+            <label class="field"><span>自定义分类显示名（留空按上方分类）</span><input type="text" name="categoryLabel" value="${esc(n.categoryLabel)}" placeholder="新作发布" /></label>
+          </div>
+          <label class="toggle-row" style="margin-top:12px;">
+            <input type="checkbox" name="featured" ${n.featured ? 'checked' : ''} />
+            <span><strong>设为动态页置顶头条</strong>（展示在页面最上方 4:2 大图/视频聚焦位）</span>
+          </label>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">2. 配图与视频素材</h3>
+          <div class="grid-2">
+            ${mediaFieldHtml({ name: 'image', label: '封面配图（列表缩略图 & 视频海报）', value: n.image, category: 'images' })}
+            ${mediaFieldHtml({ name: 'video', label: '动态展示视频（可选，头条与阅读抽屉自动循环播放）', value: n.video, category: 'videos' })}
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">3. 摘要、正文与跳转链接</h3>
+          <label class="field">
+            <span>导语摘要（显示在卡片与编年列表）</span>
+            <textarea name="summary" placeholder="2 句精炼介绍...">${esc(n.summary)}</textarea>
+          </label>
+          <label class="field" style="margin-top:10px;">
+            <span>全文正文（支持用 <code>## 小标题</code> 插入章节标题，每换行自动分为独立段落）</span>
+            <textarea name="body" style="min-height:150px;" placeholder="输入完整报道、展览介绍或开发日志...">${esc((n.body || []).join('\n\n'))}</textarea>
+          </label>
+          <div class="grid-2" style="margin-top:10px;">
+            <label class="field"><span>底部跳转按钮文案（可选）</span><input type="text" name="linkText" value="${esc(n.linkText)}" placeholder="例如：进入《天美对决》专题页" /></label>
+            <label class="field"><span>跳转链接（站内路径或外链）</span><input type="text" name="linkHref" value="${esc(n.linkHref)}" placeholder="game.html?id=tianmei-duel 或 https://..." /></label>
+          </div>
+        </div>
+      </form>`;
+
+    const catSel = $('select[name="category"]', body);
+    const catLbl = $('input[name="categoryLabel"]', body);
+    catSel.addEventListener('change', () => {
+      const found = NEWS_CATS.find((c) => c.value === catSel.value);
+      if (found) catLbl.value = found.label;
+    });
+    bindMediaUploadInputs(body);
+  }
+
+  /* ---- 团队成员编辑表单 ---- */
+  function renderPersonForm(p) {
+    const body = $('#drawer-body');
+    const allProjects = [
+      ...(state.data.games || []).map((g) => ({ id: g.id, label: `[游戏] ${g.displayTitle || g.title}` })),
+      ...(state.data.films || []).map((f) => ({ id: f.id, label: `[影片] ${f.title}` }))
+    ];
+    body.innerHTML = `
+      <form id="entity-form">
+        <div class="form-section">
+          <h3 class="form-section__title">成员资料</h3>
+          <div class="grid-2">
+            <label class="field"><span>姓名 *</span><input type="text" name="name" value="${esc(p.name)}" required placeholder="成员姓名" /></label>
+            <label class="field"><span>URL 标识 ID（留空自动生成）</span><input type="text" name="id" value="${esc(p.id)}" placeholder="例如：zhang-san" /></label>
+          </div>
+          <div style="margin-top:10px;">
+            <label class="field"><span>职位 / 角色</span><input type="text" name="role" value="${esc(p.role)}" placeholder="例如：视觉设计师 / 主程序 / 美术指导" /></label>
+          </div>
+          <div style="margin-top:10px;">
+            ${mediaFieldHtml({ name: 'avatar', label: '头像图片（支持 JPG / PNG / WebP / SVG）', value: p.avatar, category: 'images' })}
+          </div>
+          <label class="field" style="margin-top:10px;">
+            <span>个人简介（每换行一次自动分为独立段落）</span>
+            <textarea name="bio" style="min-height:130px;" placeholder="输入成员经历与研究方向...">${esc((p.bio || []).join('\n\n'))}</textarea>
+          </label>
+        </div>
+
+        <div class="form-section">
+          <h3 class="form-section__title">参与的精选项目（显示在成员详情页底部）</h3>
+          <div class="check-group">
+            ${allProjects.map((pr) => `
+              <label class="check-chip">
+                <input type="checkbox" name="projects" value="${esc(pr.id)}" ${(p.projects || []).includes(pr.id) ? 'checked' : ''} />
+                ${esc(pr.label)}
+              </label>`).join('')}
+          </div>
+        </div>
+      </form>`;
+    bindMediaUploadInputs(body);
+  }
+
+  function bindMediaUploadInputs(root) {
+    $$('input[data-upload-target]', root).forEach((fileInput) => {
+      fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const targetName = fileInput.dataset.uploadTarget;
+        const cat = fileInput.dataset.uploadCat;
+        const textInput = $(`input[name="${targetName}"]`, root);
+        const prog = $(`[data-progress-for="${targetName}"]`, root);
+        const prev = $(`[data-preview-for="${targetName}"]`, root);
+        try {
+          const saved = await uploadFileStream(file, cat, (info) => renderProgress(prog, info, file.name));
+          if (textInput) textInput.value = saved.url;
+          if (prev && cat === 'images') {
+            prev.innerHTML = `<img class="preview-thumb" src="${esc(saved.url)}" alt="预览" />`;
+          } else if (prev && cat === 'videos') {
+            prev.innerHTML = `<video class="preview-video" src="${esc(saved.url)}" muted playsinline preload="metadata" controls></video>`;
+          }
+          toast(`上传成功：${saved.originalName} (${saved.sizeFormatted})`);
+        } catch (err) {
+          toast(err.message, 'err');
+        } finally {
+          if (prog) prog.hidden = true;
+          e.target.value = '';
+        }
+      });
+    });
+  }
+
+  function bindPackageUpload(root) {
+    const dropzone = $('#pkg-dropzone', root);
+    const input = $('#pkg-file-input', root);
+    const prog = $('#pkg-progress', root);
+    if (!dropzone || !input) return;
+
+    async function handlePkgFile(file) {
+      if (!file) return;
+      try {
+        const saved = await uploadFileStream(file, 'packages', (info) => renderProgress(prog, info, file.name));
+        $('input[name="dl_href"]', root).value = saved.url;
+        $('input[name="dl_file"]', root).value = saved.originalName;
+        $('input[name="dl_size"]', root).value = saved.sizeFormatted;
+        if (!$('input[name="dl_label"]', root).value.trim()) {
+          $('input[name="dl_label"]', root).value = '下载游戏';
+        }
+        toast(`安装包上传完成：${saved.originalName}（${saved.sizeFormatted}）`);
+      } catch (err) {
+        toast(err.message, 'err');
+      } finally {
+        prog.hidden = true;
+      }
+    }
+
+    input.addEventListener('change', () => {
+      if (input.files && input.files[0]) handlePkgFile(input.files[0]);
+      input.value = '';
+    });
+
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('is-drag'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-drag'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('is-drag');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handlePkgFile(e.dataTransfer.files[0]);
+      }
+    });
+  }
+
+  /* ---------------- 保存抽屉表单 ---------------- */
+  async function saveDrawer() {
+    if (!state.editor) return;
+    const form = $('#entity-form');
+    if (!form.reportValidity()) return;
+
+    const btn = $('#drawer-save-btn');
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+
+    try {
+      const { type, isNew, originalId, draft } = state.editor;
+      let col = type === 'game' ? 'games' : type === 'film' ? 'films' : type === 'news' ? 'news' : 'people';
+      let payload;
+
+      if (type === 'game') {
+        syncRepeatersToDraft();
+        const getVal = (n) => ($('[name="' + n + '"]', form)?.value || '').trim();
+        const getChecks = (n) => $$(`input[name="${n}"]:checked`, form).map((x) => x.value);
+        const dlHref = getVal('dl_href');
+        const dlFile = getVal('dl_file');
+        const dlSize = getVal('dl_size');
+        const dlVersion = getVal('dl_version');
+        const dlLabel = getVal('dl_label');
+        payload = Object.assign({}, draft, {
+          id: getVal('id'),
+          title: getVal('title'),
+          en: getVal('en'),
+          year: getVal('year'),
+          genre: getVal('genre'),
+          listMeta: getVal('listMeta') || getVal('genre'),
+          meta: getVal('meta'),
+          tagline: getVal('tagline'),
+          themes: getChecks('themes'),
+          formats: getChecks('formats'),
+          featuredInHero: $('[name="featuredInHero"]', form).checked,
+          heroTag: getVal('heroTag'),
+          heroCtaText: getVal('heroCtaText'),
+          heroGhostText: getVal('heroGhostText'),
+          heroGhostHref: getVal('heroGhostHref'),
+          heroDesc: getVal('heroDesc'),
+          featuredOnHome: $('[name="featuredOnHome"]', form).checked,
+          homeNote: getVal('homeNote'),
+          homeSubtitle: getVal('homeSubtitle'),
+          homeStills: (draft.homeStills || []).filter((st) => st.src),
+          heroImg: getVal('heroImg'),
+          wordmarkImg: getVal('wordmarkImg'),
+          video: getVal('video'),
+          poster: getVal('poster'),
+          mediaBg: getVal('mediaBg') || getVal('heroImg'),
+          coverImg: draft.coverImg || getVal('heroImg'),
+          packageDesc: getVal('packageDesc'),
+          download: (dlHref || dlFile) ? { label: dlLabel || '下载游戏', file: dlFile, size: dlSize, version: dlVersion || 'v1.0', href: dlHref } : null,
+          features: draft.features.filter((f) => f.heading || f.body),
+          screenshots: draft.screenshots.filter((s) => s.src)
+        });
+      } else if (type === 'film') {
+        const getVal = (n) => ($('[name="' + n + '"]', form)?.value || '').trim();
+        const getChecks = (n) => $$(`input[name="${n}"]:checked`, form).map((x) => x.value);
+        payload = {
+          id: getVal('id'),
+          title: getVal('title'),
+          en: getVal('en'),
+          desc: getVal('desc'),
+          video: getVal('video'),
+          poster: getVal('poster'),
+          span: getVal('span'),
+          tags: getVal('tags').split(/[,，]/).map((s) => s.trim()).filter(Boolean),
+          themes: getChecks('themes'),
+          formats: getChecks('formats'),
+          featuredInHero: $('[name="featuredInHero"]', form).checked,
+          heroTag: getVal('heroTag'),
+          heroDesc: getVal('heroDesc'),
+          heroCtaText: getVal('heroCtaText'),
+          heroGhostText: getVal('heroGhostText'),
+          heroGhostHref: getVal('heroGhostHref')
+        };
+      } else if (type === 'news') {
+        const getVal = (n) => ($('[name="' + n + '"]', form)?.value || '').trim();
+        payload = {
+          id: getVal('id'),
+          title: getVal('title'),
+          category: getVal('category'),
+          categoryLabel: getVal('categoryLabel'),
+          date: getVal('date'),
+          location: getVal('location'),
+          featured: $('[name="featured"]', form).checked,
+          summary: getVal('summary'),
+          image: getVal('image'),
+          video: getVal('video'),
+          body: getVal('body').split(/\r?\n+/).map((s) => s.trim()).filter(Boolean),
+          linkText: getVal('linkText'),
+          linkHref: getVal('linkHref')
+        };
+      } else {
+        const getVal = (n) => ($('[name="' + n + '"]', form)?.value || '').trim();
+        const getChecks = (n) => $$(`input[name="${n}"]:checked`, form).map((x) => x.value);
+        payload = {
+          id: getVal('id'),
+          name: getVal('name'),
+          role: getVal('role'),
+          city: '',
+          avatar: getVal('avatar'),
+          bio: getVal('bio').split(/\r?\n+/).map((s) => s.trim()).filter(Boolean),
+          projects: getChecks('projects')
+        };
+      }
+
+      const list = state.data[col] || [];
+      const fallbackPrefix = type === 'game' ? 'game' : type === 'film' ? 'film' : type === 'news' ? 'news' : 'member';
+      const nextId = payload.id
+        ? slugifyClientId(payload.id, fallbackPrefix)
+        : (isNew ? slugifyClientId(payload.en || payload.title || payload.name, fallbackPrefix) : originalId);
+      payload.id = nextId;
+
+      if (isNew) {
+        if (list.some((x) => x.id === nextId)) {
+          throw new Error(`标识 ID "${nextId}" 已存在，请换一个 ID`);
+        }
+        if (col === 'games' && payload.featuredOnHome) list.forEach((g) => { g.featuredOnHome = false; });
+        if (col === 'news' && payload.featured) list.forEach((n) => { n.featured = false; });
+        list.unshift(payload);
+      } else {
+        const idx = list.findIndex((x) => x.id === originalId);
+        if (idx === -1) throw new Error(`未找到记录 "${originalId}"`);
+        if (nextId !== originalId && list.some((x) => x.id === nextId)) {
+          throw new Error(`新 ID "${nextId}" 已被占用`);
+        }
+        if (col === 'games' && payload.featuredOnHome) list.forEach((g) => { g.featuredOnHome = false; });
+        if (col === 'news' && payload.featured) list.forEach((n) => { n.featured = false; });
+        list[idx] = payload;
+      }
+      state.data[col] = list;
+      syncSidebarCounts();
+      markSectionDirty(col);
+      closeDrawer();
+      renderCurrentTab();
+      toast(isNew ? '已写入列表，请点击底部「保存」→「上传」发布到官网！' : '修改已暂存到列表，请点击底部「保存」→「上传」发布到官网！');
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '确认写入列表';
+    }
+  }
+
+  /* ---------------- 全局事件绑定 ---------------- */
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = $('#login-error');
+    errEl.hidden = true;
+    try {
+      await api('/api/auth/login', { method: 'POST', body: { password: $('#login-password').value } });
+      $('#login-password').value = '';
+      showApp();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.hidden = false;
+    }
+  });
+
+  $('#btn-logout').addEventListener('click', async () => {
+    await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    $('#app-view').hidden = true;
+    $('#login-view').hidden = false;
+  });
+
+  $$('.nav-item').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  $('#btn-primary-add').addEventListener('click', () => {
+    if (state.tab === 'home') saveHomeContent();
+    if (state.tab === 'profile') saveProfileContent();
+    if (state.tab === 'global') saveGlobalContent();
+    if (state.tab === 'subscribers') { window.location.href = '/api/subscribers/export.csv'; }
+    if (state.tab === 'games') openDrawer('game', null);
+    if (state.tab === 'films') openDrawer('film', null);
+    if (state.tab === 'news') openDrawer('news', null);
+    if (state.tab === 'people') openDrawer('person', null);
+  });
+
+  $('#drawer-save-btn').addEventListener('click', saveDrawer);
+  $$('[data-close-drawer]').forEach((el) => el.addEventListener('click', closeDrawer));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && $('#editor-drawer').classList.contains('is-open')) closeDrawer();
+  });
+
+  ['btn-export-json', 'btn-export-json-2'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('click', () => { window.location.href = '/api/export'; });
+  });
+
+  $('#upload-filter-bar').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-cat]');
+    if (!btn) return;
+    state.uploadFilter = btn.dataset.cat;
+    $$('button', $('#upload-filter-bar')).forEach((b) => b.classList.toggle('is-active', b === btn));
+    renderUploadsList();
+  });
+
+  $('#quick-upload-input').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const prog = $('#quick-upload-progress');
+    try {
+      const saved = await uploadFileStream(file, '', (info) => renderProgress(prog, info, file.name));
+      toast(`已上传到资源库：${saved.url}`);
+      await refreshAllData();
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      prog.hidden = true;
+      e.target.value = '';
+    }
+  });
+
+  $('#password-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const currentPassword = form.currentPassword.value;
+    const newPassword = form.newPassword.value;
+    const confirmPassword = form.confirmPassword.value;
+    if (newPassword !== confirmPassword) {
+      return toast('两次输入的新密码不一致', 'err');
+    }
+    try {
+      await api('/api/auth/password', { method: 'POST', body: { currentPassword, newPassword } });
+      form.reset();
+      toast('后台登录密码已更新');
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  });
+
+  document.addEventListener('click', async (e) => {
+    const savePanelBtn = e.target.closest('[data-panel-save]');
+    if (savePanelBtn) {
+      handlePanelSave(savePanelBtn.dataset.panelSave);
+      return;
+    }
+
+    const uploadPanelBtn = e.target.closest('[data-panel-upload]');
+    if (uploadPanelBtn) {
+      handlePanelUpload(uploadPanelBtn.dataset.panelUpload);
+      return;
+    }
+
+    const jumpBtn = e.target.closest('[data-jump-tab]');
+    if (jumpBtn) {
+      switchTab(jumpBtn.dataset.jumpTab);
+      return;
+    }
+
+    const editBtn = e.target.closest('[data-edit]');
+    if (editBtn) {
+      const type = editBtn.dataset.edit;
+      const id = editBtn.dataset.id;
+      const col = type === 'game' ? 'games' : type === 'film' ? 'films' : type === 'news' ? 'news' : 'people';
+      const item = (state.data[col] || []).find((x) => x.id === id);
+      if (item) openDrawer(type, item);
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-delete]');
+    if (delBtn) {
+      deleteItem(delBtn.dataset.delete, delBtn.dataset.id, delBtn.dataset.name).catch((err) => toast(err.message, 'err'));
+      return;
+    }
+
+    const moveBtn = e.target.closest('[data-move]');
+    if (moveBtn) {
+      moveItem(moveBtn.dataset.move, Number(moveBtn.dataset.idx), Number(moveBtn.dataset.dir)).catch((err) => toast(err.message, 'err'));
+      return;
+    }
+
+    const copyBtn = e.target.closest('[data-copy-url]');
+    if (copyBtn) {
+      const url = copyBtn.dataset.copyUrl;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => toast('已复制路径：' + url)).catch(() => toast(url));
+      } else {
+        toast(url);
+      }
+      return;
+    }
+
+    const delUpBtn = e.target.closest('[data-del-upload]');
+    if (delUpBtn) {
+      const url = delUpBtn.dataset.delUpload;
+      if (!window.confirm(`确定永久删除文件 ${url} 吗？删除前请确认没有游戏或影片正在引用它。`)) return;
+      try {
+        await api('/api/uploads/delete', { method: 'POST', body: { url } });
+        toast('文件已删除');
+        await refreshAllData();
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    }
+  });
+
+  boot();
+})();

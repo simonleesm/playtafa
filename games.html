@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>游戏 · PlayTAFA</title>
+  <meta name="description" content="PlayTAFA 交互游戏、生成式数字生命体与实验性互动体验。" />
+  <link rel="icon" type="image/svg+xml" href="resources/brand/favicon.svg" />
+  <link rel="stylesheet" href="style.css?v=42" />
+</head>
+<body class="theme-games">
+  <div class="cursor" aria-hidden="true"><div class="cursor__dot"></div></div>
+
+  <div class="page">
+    <div class="grid-guides" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <header class="site-header" aria-label="主导航">
+      <div class="nav-backdrop" aria-hidden="true"></div>
+      <div class="header-left">
+        <a class="pill pill--glass logo-mark-pill" href="index.html" aria-label="PlayTAFA 首页"><span class="logo-mark" aria-hidden="true"></span></a>
+        <a class="pill pill--glass logo-pill" href="index.html">PlayTAFA</a>
+      </div>
+      <div class="header-center">
+        <nav class="pill pill--glass nav-pill">
+          <ul>
+            <li><a href="index.html">首页</a></li>
+            <li><a class="is-active" href="games.html">游戏</a></li>
+            <li><a href="films.html">影片</a></li>
+            <li><a href="news.html">动态</a></li>
+            <li class="studio">
+              <button type="button" class="studio__toggle" aria-expanded="false" aria-haspopup="menu" aria-controls="studio-menu">
+                <span>工作室</span>
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" stroke="currentColor" stroke-width="1"/></svg>
+              </button>
+              <ul id="studio-menu" class="studio__menu" role="menu">
+                <li role="none"><a role="menuitem" href="profile.html">简介</a></li>
+                <li role="none"><a role="menuitem" href="people.html">团队成员</a></li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <div class="header-right">
+        <button type="button" class="pill pill--glass contact-btn" aria-pressed="false">联系我们</button>
+      </div>
+      <button type="button" class="burger" aria-expanded="false" aria-controls="mobile-nav" aria-label="打开导航菜单">
+        <span></span><span></span><span></span>
+      </button>
+    </header>
+
+    <div id="mobile-nav" class="mobile-nav" aria-hidden="true">
+      <ul class="mobile-nav__col">
+        <li><a href="index.html">首页</a></li>
+        <li><a href="games.html">游戏</a></li>
+        <li><a href="films.html">影片</a></li>
+        <li><a href="news.html">动态</a></li>
+      </ul>
+      <div class="mobile-nav__col">
+        <button type="button" class="mobile-contact">联系我们</button>
+        <ul class="mobile-nav__sub">
+          <li><a href="profile.html">简介</a></li>
+          <li><a href="people.html">团队成员</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <main class="main">
+      <div class="page-title-block">
+        <div class="page-subtitle-filters-wrapper">
+          <h1 class="page-subtitle">
+            <span class="tt" data-text="以实时模拟、生成算法与空间交互构建鲜活的游戏世界"></span>
+          </h1>
+          <div class="filters-wrapper">
+            <div class="filter-group" data-filter="theme">
+              <button type="button" class="filter-lozenge" aria-expanded="false" aria-controls="filter-theme">
+                <span class="filter-label">主题</span>
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" stroke="currentColor" stroke-width="1"/></svg>
+              </button>
+              <ul id="filter-theme" class="filter-list">
+                <li><button type="button" data-value="fighting">格斗对战</button></li>
+                <li><button type="button" data-value="lifeforms">数字生命体</button></li>
+                <li><button type="button" data-value="ecosystems">沉浸式生态</button></li>
+                <li><button type="button" data-value="sound">响应式声音</button></li>
+                <li><button type="button" data-value="futures">积极未来</button></li>
+              </ul>
+            </div>
+            <div class="filter-group" data-filter="format">
+              <button type="button" class="filter-lozenge" aria-expanded="false" aria-controls="filter-format">
+                <span class="filter-label">形式</span>
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M1.5 3.5L5 7l3.5-3.5" stroke="currentColor" stroke-width="1"/></svg>
+              </button>
+              <ul id="filter-format" class="filter-list">
+                <li><button type="button" data-value="interactive">实时交互游戏</button></li>
+                <li><button type="button" data-value="ar">增强现实体验</button></li>
+                <li><button type="button" data-value="installation">大型交互装置</button></li>
+                <li><button type="button" data-value="prototype">实验原型</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="games-showcase" aria-label="游戏作品列表">
+        <article id="tianmei-duel" class="game-band" data-tile data-theme="fighting,lifeforms" data-format="interactive" data-cursor="light">
+          <div class="game-band__media" aria-hidden="true">
+            <img class="fade-img" src="resources/images/games/tianmei-duel/banner-tianmei-duel.jpg?v=2" alt="天美对决宣传主视觉" />
+          </div>
+          <div class="game-band__scrim" aria-hidden="true"></div>
+          <div class="game-band__content">
+            <a class="game-band__cta" href="game.html?id=tianmei-duel">
+              <span class="game-band__title">天美对决 · Tianmei Duel</span>
+            </a>
+            <div class="game-band__meta">
+              <span>2D 像素格斗</span>
+              <span class="game-band__year">2026</span>
+            </div>
+          </div>
+        </article>
+
+        <article id="forma-fluida" class="game-band" data-tile data-theme="lifeforms" data-format="interactive,prototype" data-cursor="light">
+          <div class="game-band__media" aria-hidden="true">
+            <img class="fade-img" src="resources/images/games/showcase/banner-forma-fluida.jpg" alt="流形演化宣传主视觉" />
+          </div>
+          <div class="game-band__scrim" aria-hidden="true"></div>
+          <div class="game-band__content">
+            <a class="game-band__cta" href="game.html?id=forma-fluida">
+              <span class="game-band__title">流形演化 · Forma Fluida</span>
+            </a>
+            <div class="game-band__meta">
+              <span>实时物理模拟 · 交互游戏</span>
+              <span class="game-band__year">2026</span>
+            </div>
+          </div>
+        </article>
+
+        <article id="playground" class="game-band" data-tile data-theme="ecosystems" data-format="ar,interactive" data-cursor="light">
+          <div class="game-band__media" aria-hidden="true">
+            <img class="fade-img" src="resources/images/games/showcase/banner-playground.jpg" alt="超自然游乐场宣传主视觉" />
+          </div>
+          <div class="game-band__scrim" aria-hidden="true"></div>
+          <div class="game-band__content">
+            <a class="game-band__cta" href="game.html?id=playground">
+              <span class="game-band__title">超自然游乐场</span>
+            </a>
+            <div class="game-band__meta">
+              <span>AR 增强现实互动游戏</span>
+              <span class="game-band__year">2025</span>
+            </div>
+          </div>
+        </article>
+
+        <article id="polyfauna" class="game-band" data-tile data-theme="sound" data-format="interactive" data-cursor="light">
+          <div class="game-band__media" aria-hidden="true">
+            <img class="fade-img" src="resources/images/games/showcase/banner-polyfauna.jpg" alt="声景共生宣传主视觉" />
+          </div>
+          <div class="game-band__scrim" aria-hidden="true"></div>
+          <div class="game-band__content">
+            <a class="game-band__cta" href="game.html?id=polyfauna">
+              <span class="game-band__title">声景共生 · PolyFauna</span>
+            </a>
+            <div class="game-band__meta">
+              <span>空间音频 · 探索冒险</span>
+              <span class="game-band__year">2025</span>
+            </div>
+          </div>
+        </article>
+
+        <article id="living-arch" class="game-band" data-tile data-theme="ecosystems" data-format="installation" data-cursor="light">
+          <div class="game-band__media" aria-hidden="true">
+            <img class="fade-img" src="resources/images/games/showcase/banner-living-arch.jpg" alt="活态建筑生态宣传主视觉" />
+          </div>
+          <div class="game-band__scrim" aria-hidden="true"></div>
+          <div class="game-band__content">
+            <a class="game-band__cta" href="game.html?id=living-arch">
+              <span class="game-band__title">活态建筑生态</span>
+            </a>
+            <div class="game-band__meta">
+              <span>大型交互装置 · 沉浸式生态</span>
+              <span class="game-band__year">2024</span>
+            </div>
+          </div>
+        </article>
+
+        <article id="future-you" class="game-band" data-tile data-theme="futures" data-format="prototype,interactive" data-cursor="light">
+          <div class="game-band__media" aria-hidden="true">
+            <img class="fade-img" src="resources/images/games/showcase/banner-future-you.jpg" alt="未来你我宣传主视觉" />
+          </div>
+          <div class="game-band__scrim" aria-hidden="true"></div>
+          <div class="game-band__content">
+            <a class="game-band__cta" href="game.html?id=future-you">
+              <span class="game-band__title">未来你我 · Future You</span>
+            </a>
+            <div class="game-band__meta">
+              <span>动作捕捉 · 交互镜像体验</span>
+              <span class="game-band__year">2024</span>
+            </div>
+          </div>
+        </article>
+
+        <div class="games-empty" hidden>
+          <p>当前筛选条件下暂无匹配的游戏作品。</p>
+          <button type="button" class="games-empty__reset">重置筛选</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer id="contact" class="site-footer" data-cursor="light">
+    <div class="footer-grid">
+      <div class="wordmark" aria-label="PlayTAFA">
+        <span class="wm">P</span><span class="wm">l</span><span class="wm">a</span><span class="wm">y</span><span class="wm">T</span><span class="wm">A</span><span class="wm">F</span><span class="wm">A</span>
+      </div>
+      <div>
+        <h3 class="footer-h">联系我们：</h3>
+        <a class="btn btn--light btn--big" href="mailto:wanzhuantianmei@gmail.com">wanzhuantianmei@gmail.com</a>
+      </div>
+      <div>
+        <h3 class="footer-h">订阅通讯：</h3>
+        <form class="newsletter">
+          <input type="email" name="email" placeholder="邮箱地址" required />
+          <button type="submit" class="btn btn--light">提交</button>
+        </form>
+        <p class="fine">注册即表示你同意我们的 <a href="#privacy">隐私政策</a>。<br />你可以随时取消订阅。</p>
+        <p class="status" role="status" aria-live="polite"></p>
+      </div>
+      <div>
+        <h3 class="footer-h">关注我们：</h3>
+        <ul class="social">
+          <li><a href="https://www.xiaohongshu.com/user/profile/5bfaa8eb45cc4e0001355829?xsec_token=ABC4q7cEP_GyvowgZ8u77eKGWBPF20DQGhn-0klpCJkQk%3D&amp;xsec_source=pc_search" target="_blank" rel="noopener noreferrer" aria-label="小红书" title="小红书">
+            <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+              <defs>
+                <mask id="xhs-mask">
+                  <rect width="28" height="28" rx="6.5" fill="#fff"/>
+                  <text x="14" y="17.2" text-anchor="middle" font-size="8.2" font-weight="700" font-family="'Alibaba PuHuiTi 2.0','PingFang SC','Microsoft YaHei',sans-serif" letter-spacing="-0.4" fill="#000">小红书</text>
+                </mask>
+              </defs>
+              <rect width="28" height="28" rx="6.5" fill="currentColor" mask="url(#xhs-mask)"/>
+            </svg>
+          </a></li>
+          <li><a href="https://www.douyin.com/user/MS4wLjABAAAA3hbirwEM8NOYO4p87GeJYP-Pa4oSOlwrjDagZQFL-UStniYENAgaC_cTo0xQMaPS?from_tab_name=main" target="_blank" rel="noopener noreferrer" aria-label="抖音" title="抖音">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+            </svg>
+          </a></li>
+          <li><a href="https://weixin.qq.com/sph/ARX86YnRXr" target="_blank" rel="noopener noreferrer" aria-label="微信视频号" title="微信视频号">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <g transform="rotate(-32 12 12)">
+                <path d="M10.4 10.3C8.8 8.4 7.1 7.4 5.5 7.4a4.6 4.6 0 1 0 0 9.2c2.5 0 4.8-2.3 6.5-4.6 1.7-2.3 4-4.6 6.5-4.6a4.6 4.6 0 1 1 0 9.2c-1.6 0-3.3-1-4.9-2.9"/>
+              </g>
+            </svg>
+          </a></li>
+        </ul>
+      </div>
+      <div class="legal">
+        <div class="legal__info">
+          <span>© <span class="year">2026</span> PlayTAFA</span>
+          <ul><li><a href="#legal">法律声明</a></li></ul>
+        </div>
+        <span class="footer-logo-stamp" aria-label="PlayTAFA 玩转天美"></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="site-data.js?v=16"></script>
+  <script src="main.js?v=30"></script>
+</body>
+</html>
