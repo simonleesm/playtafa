@@ -156,6 +156,8 @@ html, body {
 const ptParams = new URLSearchParams(window.location.search);
 const ptPlatform = (ptParams.get('pt_platform') || '').toLowerCase();
 const ptUa = navigator.userAgent || '';
+const ptIsIOS = /iPhone|iPad|iPod/i.test(ptUa) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const ptIsWeChat = /MicroMessenger/i.test(ptUa);
 const ptIsMobile = ptPlatform === 'mobile' || (
 	ptPlatform !== 'windows' && ptPlatform !== 'desktop' && (
 		/Android|OpenHarmony|HarmonyOS|ArkWeb|iPhone|iPad|iPod|Mobile/i.test(ptUa) ||
@@ -164,17 +166,29 @@ const ptIsMobile = ptPlatform === 'mobile' || (
 	)
 );
 
+// 关键优化：iPhone 13 Pro 等 3x 超视网膜屏幕若按 3x DPR 建 WebGL2 帧缓冲，显存暴涨 9 倍易触发 Safari 崩溃闪退。
+// 《天美对决》为像素风 2D 格斗，在 iOS 上将像素密度限制到 1.25（其他手机限 1.5），可省下 80% 显存且画面依然清晰流畅！
+if (ptIsMobile && window.devicePixelRatio > 1.25) {
+	try {
+		const cappedDpr = ptIsIOS ? 1.25 : Math.min(window.devicePixelRatio, 1.5);
+		Object.defineProperty(window, 'devicePixelRatio', {
+			configurable: true,
+			get: function () { return cappedDpr; }
+		});
+	} catch (_) {}
+}
+
 const GODOT_CONFIG = {
 	"args": ptIsMobile ? ["--", "--touch-preview"] : [],
 	"canvasResizePolicy": 2,
-	"emscriptenPoolSize": ptIsMobile ? 4 : 8,
+	"emscriptenPoolSize": 0,
 	"ensureCrossOriginIsolationHeaders": false,
 	"executable": "index",
 	"experimentalVK": false,
 	"fileSizes": {"index.pck": 187231976, "index.wasm": 37700666},
 	"focusCanvas": true,
 	"gdextensionLibs": [],
-	"godotPoolSize": ptIsMobile ? 2 : 4
+	"godotPoolSize": 0
 };
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
@@ -224,13 +238,35 @@ const engine = new Engine(GODOT_CONFIG);
 	function displayFailureNotice(err) {
 		console.error(err);
 		let msg = err instanceof Error ? err.message : (typeof err === 'string' ? err : '游戏启动失败，请刷新重试。');
-		if (ptIsMobile && /memory|oom|webgl|context|fetch|abort/i.test(msg)) {
-			msg += '\n提示：当前手机浏览器内存或 WebGL 受限，建议更换 Chrome / Edge 浏览器，或返回游戏详情页下载 Android 客户端安装包获得最佳帧率。';
+		if (ptIsWeChat) {
+			msg += '\n提示：微信内置浏览器对大型 3D/WebGL 游戏内存限制较严格，请点击右上角「···」→「在默认浏览器（Safari / Chrome）中打开」即可流畅游玩。';
+		} else if (ptIsIOS) {
+			msg += '\n提示：iPhone 需 iOS 15.2 及以上系统。如遇到内存不足，请关闭多余 Safari 标签页后刷新重试，或先体验轻量版《比赛日》与《拿来吧你》。';
+		} else if (ptIsMobile && /memory|oom|webgl|context|fetch|abort/i.test(msg)) {
+			msg += '\n提示：当前手机浏览器内存或 WebGL 受限，建议更换 Chrome / Edge / 华为浏览器，或返回游戏详情页下载 Android 客户端安装包获得最佳帧率。';
 		}
 		setStatusNotice(msg);
 		setStatusMode('notice');
 		initializing = false;
 	}
+
+	const canvasEl = document.getElementById('canvas');
+	if (canvasEl) {
+		canvasEl.addEventListener('webglcontextlost', function (e) {
+			e.preventDefault();
+			displayFailureNotice('WebGL 图形上下文已释放（手机内存紧张），请关闭其他标签页后点击刷新重新进入。');
+		});
+	}
+	window.addEventListener('error', function (ev) {
+		if (initializing && ev && ev.message) {
+			displayFailureNotice(ev.message);
+		}
+	});
+	window.addEventListener('unhandledrejection', function (ev) {
+		if (initializing && ev && ev.reason) {
+			displayFailureNotice(ev.reason);
+		}
+	});
 
 	const missing = Engine.getMissingFeatures({
 		threads: GODOT_THREADS_ENABLED,

@@ -253,13 +253,26 @@
     if (!e.target.closest('.studio')) setStudio(false);
   });
 
-  /* ---------- 页脚高度（滚动揭示） ---------- */
+  /* ---------- 页脚高度（滚动揭示） + 防止隐藏的蓝色页脚被 iOS Safari 采样染色底栏 ---------- */
+  function syncFooterRevealVisibility() {
+    if (!footer) return;
+    if (footerOpen) {
+      document.body.classList.remove('is-footer-hidden');
+      return;
+    }
+    var fh = footer.offsetHeight || 360;
+    var distToBottom = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
+    var isNearBottom = distToBottom <= (fh + 120);
+    document.body.classList.toggle('is-footer-hidden', !isNearBottom);
+  }
   function measure() {
     document.documentElement.style.setProperty('--footer-height', footer.offsetHeight + 'px');
+    syncFooterRevealVisibility();
   }
   measure();
   if ('ResizeObserver' in window) new ResizeObserver(measure).observe(footer);
   window.addEventListener('resize', measure);
+  window.addEventListener('scroll', syncFooterRevealVisibility, { passive: true });
 
   /* ---------- 联系我们：页脚上滑覆盖（含滚动/外部点击自动收起） ---------- */
   var contactBtn = document.querySelector('.contact-btn');
@@ -275,12 +288,16 @@
     void footer.offsetWidth;
     if (open) {
       lastScrollY = window.scrollY;
+      document.body.classList.remove('is-footer-hidden');
       footer.classList.add('is-raised', 'is-opening');
     } else {
       footer.classList.add('is-closing');
       footer.addEventListener('animationend', function done() {
         footer.removeEventListener('animationend', done);
-        if (!footerOpen) footer.classList.remove('is-raised', 'is-closing');
+        if (!footerOpen) {
+          footer.classList.remove('is-raised', 'is-closing');
+          syncFooterRevealVisibility();
+        }
       });
     }
   }
@@ -320,26 +337,66 @@
     }
   });
 
-  /* ---------- 移动端菜单 ---------- */
+  /* ---------- 移动端半屏侧边抽屉菜单 ---------- */
   var burger = document.querySelector('.burger');
   var mnav = document.getElementById('mobile-nav');
+  var mnavBackdrop = null;
+  if (mnav && mnav.parentNode) {
+    mnavBackdrop = document.createElement('div');
+    mnavBackdrop.className = 'mobile-nav-backdrop';
+    mnavBackdrop.setAttribute('aria-hidden', 'true');
+    mnav.parentNode.insertBefore(mnavBackdrop, mnav);
+
+    // 自动高亮当前页面对应的导航项
+    var curFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    Array.prototype.slice.call(mnav.querySelectorAll('a[href]')).forEach(function (a) {
+      var hrefFile = String(a.getAttribute('href') || '').split('?')[0].split('#')[0].toLowerCase();
+      var isCur = hrefFile === curFile ||
+        (curFile === '' && hrefFile === 'index.html') ||
+        (curFile === 'game.html' && hrefFile === 'games.html') ||
+        (curFile === 'article.html' && hrefFile === 'news.html') ||
+        (curFile === 'person.html' && hrefFile === 'people.html');
+      if (isCur) a.classList.add('is-active');
+    });
+  }
   function setMenu(open) {
+    if (!burger || !mnav) return;
     burger.setAttribute('aria-expanded', String(open));
     burger.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
     mnav.classList.toggle('is-open', open);
     mnav.setAttribute('aria-hidden', String(!open));
+    if (mnavBackdrop) mnavBackdrop.classList.toggle('is-open', open);
+    document.body.classList.toggle('is-mobile-nav-open', open);
     document.body.style.overflow = open ? 'hidden' : '';
   }
-  burger.addEventListener('click', function () {
-    if (footerOpen) { setFooter(false); burger.setAttribute('aria-expanded', 'false'); return; }
-    setMenu(burger.getAttribute('aria-expanded') !== 'true');
-  });
-  mnav.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
-  document.querySelector('.mobile-contact').addEventListener('click', function () {
-    setMenu(false);
-    setFooter(true);
-    burger.setAttribute('aria-expanded', 'true');
-  });
+  if (burger) {
+    burger.addEventListener('click', function () {
+      if (footerOpen) { setFooter(false); burger.setAttribute('aria-expanded', 'false'); return; }
+      setMenu(burger.getAttribute('aria-expanded') !== 'true');
+    });
+  }
+  if (mnavBackdrop) {
+    mnavBackdrop.addEventListener('click', function () { setMenu(false); });
+  }
+  if (mnav) {
+    mnav.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
+  }
+  var mobileContactBtn = document.querySelector('.mobile-contact');
+  if (mobileContactBtn) {
+    mobileContactBtn.addEventListener('click', function () {
+      setMenu(false);
+      setFooter(true);
+      if (burger) burger.setAttribute('aria-expanded', 'true');
+    });
+  }
+
+  /* 动态同步 iOS / Android 浏览器顶栏与底栏 theme-color，消除突兀蓝条 */
+  function syncThemeColor(hex) {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && meta.getAttribute('content') !== hex) {
+      meta.setAttribute('content', hex);
+    }
+  }
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
@@ -964,6 +1021,7 @@
         if (isOverHero !== false) {
           isOverHero = false;
           siteHeader.classList.remove('is-over-hero');
+          syncThemeColor('#ffffff');
         }
         return;
       }
@@ -974,6 +1032,7 @@
       if (next !== isOverHero) {
         isOverHero = next;
         siteHeader.classList.toggle('is-over-hero', next);
+        syncThemeColor(next ? '#04061a' : '#ffffff');
       }
     }
     updateHeaderTone();
@@ -1340,6 +1399,7 @@
       if (next !== gamesOverDark) {
         gamesOverDark = next;
         siteHeader.classList.toggle('is-over-hero', next);
+        syncThemeColor(next ? '#050814' : '#ffffff');
       }
     };
 

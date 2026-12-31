@@ -314,6 +314,11 @@
       window.location.href = playUrl;
       return;
     }
+    // 暂停详情页宣传视频，释放内存给网页游戏
+    var detailVideo = document.getElementById('gd-video');
+    if (detailVideo) {
+      try { detailVideo.pause(); } catch (_) {}
+    }
     stage.hidden = false;
     document.body.classList.add('is-play-stage-open');
     document.body.style.overflow = 'hidden';
@@ -446,6 +451,7 @@
       var isHarmony = isHarmonyNext || /HarmonyOS/i.test(ua);
       var isAndroid = !isHarmonyNext && /Android/i.test(ua);
       var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var isWeChat = /MicroMessenger/i.test(ua);
       var isWindows = /Windows/i.test(ua) || (uad && /Windows/i.test(uad.platform || ''));
       var isMac = !isIOS && /Macintosh|Mac OS X/i.test(ua);
       var coarse = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -465,6 +471,7 @@
         isHarmonyNext: isHarmonyNext,
         isAndroid: isAndroid,
         isIOS: isIOS,
+        isWeChat: isWeChat,
         isMac: isMac,
         shortLabel: shortLabel
       };
@@ -523,6 +530,11 @@
         playBtn.href = playHref;
         playBtnClickHandler = function (e) {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          // iPhone / iPad Safari 与微信内置浏览器不支持网页全屏 API，且单标签内存严格受限（如 iPhone 13 Pro 6GB 内存）：
+          // 直接跳转到独立 play.html 卸载详情页视频与大图，彻底释放内存并避免双层 iframe 导致崩溃或黑屏
+          if (clientPlat.isIOS || clientPlat.isWeChat) {
+            return;
+          }
           e.preventDefault();
           var preferLand = Boolean(wp && wp.orientation === 'landscape' && clientPlat.isMobile);
           openFullscreenPlayStage(playHref, preferLand);

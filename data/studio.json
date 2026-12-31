@@ -458,15 +458,15 @@
       ],
       "webPlay": {
         "enabled": true,
-        "version": "2026.12.31.1",
+        "version": "2026.12.31.2",
         "entryUrl": "uploads/webgames/tianmei-duel/v2026.12.31/index.html",
         "mobileEntryUrl": "",
         "orientation": "landscape",
         "engine": "godot",
         "controlsDesktop": "A/D 或方向键移动 · J 普攻 · K 跳跃 · U/I 技能 · O 防御 · P 替身反制 · 支持全屏与双人同屏键盘",
-        "controlsMobile": "内置屏幕虚拟摇杆与技能触控键 · 点击「在线试玩」自动全屏横屏游玩",
-        "changelog": "修复手机端网页自动激活内置虚拟摇杆与技能触控键，并支持点击在线试玩自动弹出全屏",
-        "updatedAt": "2026-12-31T09:16:00.000Z",
+        "controlsMobile": "内置屏幕虚拟摇杆与技能触控键 · 支持 iPhone / 安卓 / 鸿蒙自适应全屏横屏游玩",
+        "changelog": "优化 iPhone 13 Pro 等高分屏显存占用与 iOS/微信直开内存释放，全面适配三端触控",
+        "updatedAt": "2026-12-31T09:40:00.000Z",
         "history": [
           {
             "version": "2026.12.31",
