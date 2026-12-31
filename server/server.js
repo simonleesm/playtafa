@@ -381,16 +381,31 @@ function normalizeNews(input, existingId) {
 
 /* ---------------- 静态文件服务（含 Range 流式支持） ---------------- */
 function serveStatic(req, res, parsedUrl) {
-  let reqPath = decodeURIComponent(parsedUrl.pathname);
+  let reqPath;
+  try {
+    reqPath = decodeURIComponent(parsedUrl.pathname);
+  } catch (_) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request');
+    return;
+  }
   if (reqPath === '/') reqPath = '/index.html';
   if (reqPath === '/admin' || reqPath === '/admin/') reqPath = '/admin.html';
 
   const rel = reqPath.replace(/^\/+/, '');
-  // 禁止访问后端配置目录与隐藏点文件
+  const relLower = rel.toLowerCase();
+  // 禁止访问后端配置目录、部署脚本目录、日志、隐藏文件与工程配置文件（Windows 下必须大小写不敏感校验）
+  const blockedPrefixes = ['server/', 'deploy/', 'logs/', 'node_modules/'];
+  const blockedExact = new Set([
+    'server', 'deploy', 'logs', 'node_modules',
+    'package.json', 'package-lock.json', 'start-studio.bat', 'readme.md'
+  ]);
   if (
-    rel.startsWith('server/') ||
-    rel === 'server' ||
-    rel.startsWith('.git') ||
+    blockedExact.has(relLower) ||
+    blockedPrefixes.some((p) => relLower.startsWith(p)) ||
+    relLower.startsWith('.') ||
+    relLower.includes('/.') ||
+    relLower.includes('\\') ||
     rel.includes('..')
   ) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -559,8 +574,10 @@ async function handleApi(req, res, parsedUrl) {
     if (!valid) {
       return sendJson(res, 401, { error: '密码不正确，请重试' });
     }
+    const isHttps = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase() === 'https';
+    const secureFlag = isHttps ? '; Secure' : '';
     const token = signToken({ role: 'admin', exp: Date.now() + SESSION_TTL_MS });
-    const cookie = `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`;
+    const cookie = `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`;
     return sendJson(res, 200, {
       ok: true,
       isDefaultPassword: Boolean(config.isDefaultPassword)
@@ -568,7 +585,9 @@ async function handleApi(req, res, parsedUrl) {
   }
 
   if (method === 'POST' && pathname === '/api/auth/logout') {
-    const cookie = `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+    const isHttps = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase() === 'https';
+    const secureFlag = isHttps ? '; Secure' : '';
+    const cookie = `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax${secureFlag}; Max-Age=0`;
     return sendJson(res, 200, { ok: true }, { 'Set-Cookie': cookie });
   }
 

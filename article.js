@@ -161,15 +161,27 @@
 
     var artPageTitle = current.title + ' · 动态 · PlayTAFA';
     document.title = artPageTitle;
+    var toAbsUrl = function (u) {
+      if (!u) return '';
+      if (/^https?:\/\//i.test(u)) return u;
+      var base = /^https?:\/\/(127\.0\.0\.1|localhost)/i.test(window.location.origin)
+        ? 'https://www.playtafa.com/'
+        : (window.location.origin + '/');
+      return base + String(u).replace(/^\/+/, '');
+    };
+    var canonicalUrl = 'https://www.playtafa.com/article.html?id=' + encodeURIComponent(current.id || id);
+    var canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
     var setMeta = function (sel, val) {
       if (!val) return;
       var m = document.querySelector(sel);
       if (m) m.setAttribute('content', val);
     };
     setMeta('meta[name="description"]', current.summary || '');
+    setMeta('meta[property="og:url"]', canonicalUrl);
     setMeta('meta[property="og:title"]', artPageTitle);
     setMeta('meta[property="og:description"]', current.summary || '');
-    setMeta('meta[property="og:image"]', current.image || '');
+    setMeta('meta[property="og:image"]', toAbsUrl(current.image || ''));
 
     // 更新邮件分享链接
     var mailShare = document.getElementById('art-share-mail');

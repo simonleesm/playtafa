@@ -6,6 +6,10 @@ server/subscribers.json
 uploads/packages/
 uploads/**/*.part
 
-# 系统临时文件
+# 系统临时文件与线上运行日志 / Caddy 程序及证书状态
 .DS_Store
 Thumbs.db
+logs/
+deploy/bin/
+deploy/caddy-data/
+deploy/caddy-config/

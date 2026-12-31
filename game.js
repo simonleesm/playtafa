@@ -295,15 +295,27 @@
 
     var pageTitle = game.title + (game.en ? ' · ' + game.en : '') + ' · PlayTAFA';
     document.title = pageTitle;
+    var toAbsUrl = function (u) {
+      if (!u) return '';
+      if (/^https?:\/\//i.test(u)) return u;
+      var base = /^https?:\/\/(127\.0\.0\.1|localhost)/i.test(window.location.origin)
+        ? 'https://www.playtafa.com/'
+        : (window.location.origin + '/');
+      return base + String(u).replace(/^\/+/, '');
+    };
+    var canonicalUrl = 'https://www.playtafa.com/game.html?id=' + encodeURIComponent(game.id || id);
+    var canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
     var setMeta = function (sel, val) {
       if (!val) return;
       var m = document.querySelector(sel);
       if (m) m.setAttribute('content', val);
     };
     setMeta('meta[name="description"]', game.tagline || game.heroDesc || '');
+    setMeta('meta[property="og:url"]', canonicalUrl);
     setMeta('meta[property="og:title"]', pageTitle);
     setMeta('meta[property="og:description"]', game.tagline || game.heroDesc || '');
-    setMeta('meta[property="og:image"]', game.heroImg || game.coverImg || '');
+    setMeta('meta[property="og:image"]', toAbsUrl(game.heroImg || game.coverImg || ''));
 
     var heroEn = document.getElementById('gd-hero-en');
     var heroTitle = document.getElementById('gd-hero-title');
