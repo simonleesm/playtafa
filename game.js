@@ -278,6 +278,7 @@
   var dlClickHandler = null;
   var playBtnClickHandler = null;
   var playStageBound = false;
+  var suspendedDetailVideoSrc = '';
 
   function requestElFullscreen(el, preferLandscape) {
     if (!el) return;
@@ -314,10 +315,16 @@
       window.location.href = playUrl;
       return;
     }
-    // 暂停详情页宣传视频，释放内存给网页游戏
+    // 暂停并临时释放详情页宣传视频解码器内存，避免安卓/鸿蒙手机运行全屏网页游戏时占用额外显存
     var detailVideo = document.getElementById('gd-video');
     if (detailVideo) {
       try { detailVideo.pause(); } catch (_) {}
+      var isMobileAgent = /Android|OpenHarmony|HarmonyOS|ArkWeb|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      if (isMobileAgent && detailVideo.getAttribute('src')) {
+        suspendedDetailVideoSrc = detailVideo.getAttribute('src');
+        detailVideo.removeAttribute('src');
+        try { detailVideo.load(); } catch (_) {}
+      }
     }
     stage.hidden = false;
     document.body.classList.add('is-play-stage-open');
@@ -339,6 +346,13 @@
     if (stage) stage.hidden = true;
     document.body.classList.remove('is-play-stage-open');
     document.body.style.overflow = '';
+    if (suspendedDetailVideoSrc) {
+      var detailVideo = document.getElementById('gd-video');
+      if (detailVideo) {
+        detailVideo.src = suspendedDetailVideoSrc;
+      }
+      suspendedDetailVideoSrc = '';
+    }
   }
 
   function bindPlayStageMessagesOnce() {

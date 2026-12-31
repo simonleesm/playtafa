@@ -527,6 +527,46 @@ function serveStatic(req, res, parsedUrl) {
       }
     }
 
+    if (isWebGameAsset && ext === '.html' && !range && stat.size < 20 * 1024 * 1024) {
+      fs.readFile(absPath, 'utf8', (readErr, html) => {
+        if (readErr) {
+          res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('Read Error');
+          return;
+        }
+        let body = html;
+        if (!body.includes('__PT_VRAM_GUARD__')) {
+          const guardScript =
+            '<script>(function(){if(window.__PT_VRAM_GUARD__)return;window.__PT_VRAM_GUARD__=1;' +
+            'var p=new URLSearchParams(location.search),plat=(p.get("pt_platform")||"").toLowerCase(),ua=navigator.userAgent||"";' +
+            'var isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);' +
+            'var isMobile=plat==="mobile"||(plat!=="windows"&&plat!=="desktop"&&(/Android|OpenHarmony|HarmonyOS|ArkWeb|iPhone|iPad|iPod|Mobile/i.test(ua)||isIOS||(window.matchMedia&&window.matchMedia("(pointer: coarse)").matches&&Math.min(innerWidth,innerHeight)<=1024)));' +
+            'if(!isMobile)return;' +
+            'var mem=Number(navigator.deviceMemory||0),isLowRam=mem>0&&mem<=4;' +
+            'var isTablet=Math.min(screen.width||innerWidth,screen.height||innerHeight)>=720;' +
+            'var isGodot=/tianmei-duel/i.test(location.pathname);' +
+            'var cap=isGodot?(isLowRam?1:(isTablet?1.5:1.25)):(isLowRam?1.25:1.5);' +
+            'if((window.devicePixelRatio||1)>cap){try{Object.defineProperty(window,"devicePixelRatio",{configurable:true,get:function(){return cap;}});}catch(_){}}' +
+            'if(typeof HTMLCanvasElement!=="undefined"&&HTMLCanvasElement.prototype.getContext){' +
+            'var og=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,a){' +
+            'if(t==="webgl"||t==="webgl2"||t==="experimental-webgl"){var n=Object.assign({},a||{});if(isGodot||isLowRam||isIOS)n.antialias=false;if(!n.powerPreference)n.powerPreference="default";return og.call(this,t,n);}' +
+            'return og.call(this,t,a);};}' +
+            '})();</script>';
+          if (/<head[^>]*>/i.test(body)) {
+            body = body.replace(/<head[^>]*>/i, (m) => m + guardScript);
+          } else {
+            body = guardScript + body;
+          }
+        }
+        const buf = Buffer.from(body, 'utf8');
+        headers['Content-Length'] = buf.length;
+        res.writeHead(200, headers);
+        if (req.method === 'HEAD') return res.end();
+        res.end(buf);
+      });
+      return;
+    }
+
     headers['Content-Length'] = stat.size;
     res.writeHead(200, headers);
     if (req.method === 'HEAD') return res.end();

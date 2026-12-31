@@ -166,16 +166,34 @@ const ptIsMobile = ptPlatform === 'mobile' || (
 	)
 );
 
-// 关键优化：iPhone 13 Pro 等 3x 超视网膜屏幕若按 3x DPR 建 WebGL2 帧缓冲，显存暴涨 9 倍易触发 Safari 崩溃闪退。
-// 《天美对决》为像素风 2D 格斗，在 iOS 上将像素密度限制到 1.25（其他手机限 1.5），可省下 80% 显存且画面依然清晰流畅！
-if (ptIsMobile && window.devicePixelRatio > 1.25) {
-	try {
-		const cappedDpr = ptIsIOS ? 1.25 : Math.min(window.devicePixelRatio, 1.5);
-		Object.defineProperty(window, 'devicePixelRatio', {
-			configurable: true,
-			get: function () { return cappedDpr; }
-		});
-	} catch (_) {}
+// 全平台手机显存与内存降压（覆盖 iPhone、安卓、鸿蒙 3x/3.5x 超分屏与 4GB-6GB 中低内存机型）：
+// 1) 将像素密度按机型内存与屏幕档位智能封顶（低内存<=4GB 限 1.0，普通/旗舰手机限 1.25，平板/折叠屏展开限 1.5），可压降 75%-90% WebGL 显存；
+// 2) 移动端 WebGL 上下文强制关闭 MSAA 抗锯齿（像素风游戏无需 MSAA，避免额外 4 倍帧缓冲显存开销）。
+if (ptIsMobile && !window.__PT_VRAM_GUARD__) {
+	window.__PT_VRAM_GUARD__ = 1;
+	const ptMem = Number(navigator.deviceMemory || 0);
+	const ptLowRam = ptMem > 0 && ptMem <= 4;
+	const ptIsTablet = Math.min(screen.width || window.innerWidth, screen.height || window.innerHeight) >= 720;
+	const cappedDpr = ptLowRam ? 1 : (ptIsTablet ? 1.5 : 1.25);
+	if ((window.devicePixelRatio || 1) > cappedDpr) {
+		try {
+			Object.defineProperty(window, 'devicePixelRatio', {
+				configurable: true,
+				get: function () { return cappedDpr; }
+			});
+		} catch (_) {}
+	}
+	if (typeof HTMLCanvasElement !== 'undefined' && HTMLCanvasElement.prototype.getContext) {
+		const origGetCtx = HTMLCanvasElement.prototype.getContext;
+		HTMLCanvasElement.prototype.getContext = function (type, attrs) {
+			if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+				const next = Object.assign({}, attrs || {}, { antialias: false });
+				if (!next.powerPreference) next.powerPreference = 'default';
+				return origGetCtx.call(this, type, next);
+			}
+			return origGetCtx.call(this, type, attrs);
+		};
+	}
 }
 
 const GODOT_CONFIG = {
