@@ -71,10 +71,25 @@
         xiaohongshuUrl: '',
         douyinUrl: '',
         weixinUrl: '',
-        legalText: '法律声明'
+        legalText: '法律声明',
+        privacyTitle: '隐私政策',
+        privacyUpdatedAt: '2026 年 12 月',
+        privacyContent: '',
+        legalTitle: '法律声明',
+        legalUpdatedAt: '2026 年 12 月',
+        legalContent: ''
       }
     },
     home: {
+      visibility: {
+        hero: true,
+        intro: true,
+        systems: true,
+        prototype: true,
+        projects: true,
+        exhibitions: true,
+        partners: true
+      },
       intro: {
         line1: '我们是媒体艺术家与体验设计师',
         line2: '我们为未来体验创造鲜活的动态',
@@ -94,6 +109,12 @@
         snowEnabled: true,
         snowIntensity: 'light',
         footerSnowEnabled: true,
+        easterEggsEnabled: true
+      },
+      spring: {
+        ambientEnabled: true,
+        intensity: 'light',
+        footerDecorEnabled: true,
         easterEggsEnabled: true
       }
     }
@@ -125,6 +146,10 @@
     }
     if (raw.home) {
       Object.assign(def.home, raw.home);
+      def.home.visibility = Object.assign(
+        { hero: true, intro: true, systems: true, prototype: true, projects: true, exhibitions: true, partners: true },
+        (raw.home.visibility && typeof raw.home.visibility === 'object') ? raw.home.visibility : {}
+      );
       if (raw.home.intro) Object.assign(def.home.intro, raw.home.intro);
       if (raw.home.prototypeSection) Object.assign(def.home.prototypeSection, raw.home.prototypeSection);
       if (raw.home.projectsSection) {
@@ -152,9 +177,14 @@
       const activeRaw = raw.festivals.activeFestival;
       if (activeRaw === 'none') def.festivals.activeFestival = 'none';
       else if (activeRaw === 'winter' || activeRaw === 'christmas') def.festivals.activeFestival = 'winter';
+      else if (activeRaw === 'spring' || activeRaw === 'newyear' || activeRaw === 'cny') def.festivals.activeFestival = 'spring';
       const wSrc = raw.festivals.winter || raw.festivals.christmas;
       if (wSrc && typeof wSrc === 'object') {
         Object.assign(def.festivals.winter, wSrc);
+      }
+      const sSrc = raw.festivals.spring || raw.festivals.newyear;
+      if (sSrc && typeof sSrc === 'object') {
+        Object.assign(def.festivals.spring, sSrc);
       }
     }
     return def;
@@ -511,7 +541,10 @@
     const badgeFest = $('#badge-festivals');
     if (badgeFest) {
       const f = state.festivalsDraft || getSiteContent().festivals;
-      badgeFest.textContent = (f && (f.activeFestival === 'winter' || f.activeFestival === 'christmas')) ? '冬日' : '关';
+      const af = f && f.activeFestival;
+      badgeFest.textContent = (af === 'spring' || af === 'newyear' || af === 'cny')
+        ? '新春'
+        : ((af === 'winter' || af === 'christmas') ? '冬日' : '关');
     }
   }
 
@@ -688,7 +721,7 @@
     people: { title: '团队成员管理', desc: '维护工作室成员头像、职位、简介与参与项目，支持首字母排序与拖拽调整；完成后请点击底部「保存」→「上传」。', btn: '+ 新增成员' },
     profile: { title: '工作室简介页编辑', desc: '自由增删、拖拽排序工作室简介页（profile.html）的文字段落、巨幅引语、大合照与展示视频。', btn: '' },
     global: { title: '全站导航、开场动画与页脚', desc: '统一管理品牌名、顶部菜单、开场加载动画文案、各页标题副标题、联系邮箱与社媒外链。', btn: '' },
-    festivals: { title: '冬日与节日彩蛋管理', desc: '按季节或节日一键开关克制的氛围动效与物理微互动（当前内置冬日飘雪与积雪，预留未来春节、毕业季等拓展位）。', btn: '' },
+    festivals: { title: '季节与节日彩蛋管理', desc: '按季节或节日一键开关克制的氛围动效与物理微互动（当前内置冬日初雪、新年春节双主题，预留毕业季等拓展位）。', btn: '' },
     subscribers: { title: '订阅用户与邮箱提醒', desc: '查看官网页脚收集的全部订阅邮箱，支持一键复制/导出 CSV，并可配置 SMTP 实时邮件提醒到你的个人邮箱。', btn: '导出 CSV 名单' },
     uploads: { title: '上传资源库', desc: '查看已上传到 uploads/ 目录的安装包、实机视频与图片素材，支持一键复制路径与清理。', btn: '' },
     settings: { title: '系统与迁云设置', desc: '修改后台登录密码、备份数据配置，查看后续无缝迁移云端对象存储的路径。', btn: '' }
@@ -839,6 +872,24 @@
     const form = $('#home-editor-form');
     if (!form || !state.homeDraft) return;
     const val = (name) => ($('[name="' + name + '"]', form)?.value ?? '').trim();
+    const prevVis = (state.homeDraft.visibility && typeof state.homeDraft.visibility === 'object')
+      ? state.homeDraft.visibility
+      : {};
+    state.homeDraft.visibility = {
+      hero: prevVis.hero !== false,
+      intro: prevVis.intro !== false,
+      systems: prevVis.systems !== false,
+      prototype: prevVis.prototype !== false,
+      projects: prevVis.projects !== false,
+      exhibitions: prevVis.exhibitions !== false,
+      partners: prevVis.partners !== false
+    };
+    $$('[data-home-vis]', form).forEach((cb) => {
+      const k = cb.dataset.homeVis;
+      if (k && Object.prototype.hasOwnProperty.call(state.homeDraft.visibility, k)) {
+        state.homeDraft.visibility[k] = Boolean(cb.checked);
+      }
+    });
     state.homeDraft.intro = {
       line1: val('intro_line1'),
       line2: val('intro_line2'),
@@ -894,6 +945,36 @@
     if (!panel) return;
     if (!state.homeDraft) state.homeDraft = JSON.parse(JSON.stringify(getSiteContent().home));
     const h = state.homeDraft;
+    const vis = Object.assign(
+      { hero: true, intro: true, systems: true, prototype: true, projects: true, exhibitions: true, partners: true },
+      (h.visibility && typeof h.visibility === 'object') ? h.visibility : {}
+    );
+    h.visibility = vis;
+    const HOME_SECTION_LABELS = {
+      hero: '首屏轮播 Banner',
+      intro: '1. 开场三段宣言',
+      systems: '2. 活态动态系统视频卡片',
+      prototype: '3. 原型实验板块（主打新作区）',
+      projects: '4. 项目方向展示卡片',
+      exhibitions: '5. 转场语与展览板块',
+      partners: '6. 合作伙伴标签'
+    };
+    const visSwitchHtml = (key) => {
+      const shown = vis[key] !== false;
+      return `
+        <label class="section-vis-toggle ${shown ? 'is-visible' : 'is-hidden'}" data-home-vis-wrap="${key}" title="${shown ? '当前在前台首页显示，关闭后将在首页隐藏该板块' : '当前已在前台首页隐藏，开启后恢复显示'}">
+          <span class="section-vis-toggle__label">${shown ? '前台显示' : '已隐藏'}</span>
+          <span class="pt-switch pt-switch--sm">
+            <input type="checkbox" data-home-vis="${key}" ${shown ? 'checked' : ''} />
+            <span class="pt-switch__track"></span>
+          </span>
+        </label>`;
+    };
+    const hiddenNoteHtml = (key, canExpand = true) => `
+      <div class="section-hidden-note">
+        <span>该板块当前已在前台首页隐藏（所有已填写内容均已保留，开启右上角开关可随时恢复）</span>
+        ${canExpand ? `<button type="button" class="btn btn--ghost btn--sm" data-toggle-hidden-body="${key}">展开编辑</button>` : ''}
+      </div>`;
     const games = state.data.games || [];
     const films = state.data.films || [];
     const heroGames = games.filter((g) => g.featuredInHero);
@@ -951,7 +1032,7 @@
 
     panel.innerHTML = `
       <form id="home-editor-form" class="page-editor-stack">
-        <div class="callout-bar">
+        <div class="callout-bar ${vis.hero ? '' : 'is-section-hidden'}" data-home-sec-card="hero">
           <div class="callout-bar__text">
             <strong>首屏轮播 Banner（共 ${heroTotal} 项：游戏 ${heroGames.length} · 影片 ${heroFilms.length}）与首页主打新作</strong>
             <p class="muted">游戏与影片均可在各自编辑面板勾选「加入首页首屏轮播 Banner」，点击下方任意作品可直接弹出编辑：</p>
@@ -961,157 +1042,197 @@
               ${featuredGame ? `<button type="button" class="btn btn--secondary btn--sm" data-edit="game" data-id="${esc(featuredGame.id)}">主打新作：${esc(featuredGame.title)} ✎</button>` : ''}
             </div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="form-section__actions">
             <button type="button" class="btn btn--ghost btn--sm" data-jump-tab="games">游戏管理 →</button>
             <button type="button" class="btn btn--ghost btn--sm" data-jump-tab="films">影片管理 →</button>
+            ${visSwitchHtml('hero')}
+          </div>
+          ${hiddenNoteHtml('hero', false)}
+        </div>
+
+        <div class="form-section ${vis.intro ? '' : 'is-section-hidden'}" data-home-sec-card="intro">
+          <h3 class="form-section__title" style="flex-wrap:wrap;gap:8px;">
+            <span>1. 开场三段宣言（首屏轮播下方）</span>
+            <div class="form-section__actions">
+              ${visSwitchHtml('intro')}
+            </div>
+          </h3>
+          ${hiddenNoteHtml('intro')}
+          <div class="form-section__body">
+            <div class="stack-form" style="margin-top:0;">
+              <label class="field"><span>第一段宣言（左上主标题）</span><input type="text" name="intro_line1" value="${esc(h.intro.line1)}" /></label>
+              <label class="field"><span>第二段宣言（中列错位标题）</span><input type="text" name="intro_line2" value="${esc(h.intro.line2)}" /></label>
+              <label class="field"><span>第三段宣言（吸顶引导标题）</span><input type="text" name="intro_line3" value="${esc(h.intro.line3)}" /></label>
+            </div>
           </div>
         </div>
 
-        <div class="form-section">
-          <h3 class="form-section__title">1. 开场三段宣言（首屏轮播下方）</h3>
-          <div class="stack-form" style="margin-top:0;">
-            <label class="field"><span>第一段宣言（左上主标题）</span><input type="text" name="intro_line1" value="${esc(h.intro.line1)}" /></label>
-            <label class="field"><span>第二段宣言（中列错位标题）</span><input type="text" name="intro_line2" value="${esc(h.intro.line2)}" /></label>
-            <label class="field"><span>第三段宣言（吸顶引导标题）</span><input type="text" name="intro_line3" value="${esc(h.intro.line3)}" /></label>
-          </div>
-        </div>
-
-        <div class="form-section">
+        <div class="form-section ${vis.systems ? '' : 'is-section-hidden'}" data-home-sec-card="systems">
           <h3 class="form-section__title" style="flex-wrap:wrap;gap:8px;">
             <span>2. 活态动态系统视频卡片（共 ${h.systems.length} 张）</span>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="form-section__actions">
               <select id="quick-add-sys-source" class="btn btn--secondary btn--sm" style="padding:5px 10px;max-width:240px;">
                 ${buildWorkOptionsHtml('', '+ 从游戏 / 影片直接添加卡片…')}
               </select>
               <button type="button" id="btn-add-home-sys" class="btn btn--secondary btn--sm">+ 添加自定义卡片</button>
+              ${visSwitchHtml('systems')}
             </div>
           </h3>
-          <div class="repeater-list" id="home-systems-repeater">
-            ${h.systems.length ? h.systems.map((s, i) => {
-              const curSrc = (s.sourceType && s.sourceId) ? `${s.sourceType}:${s.sourceId}` : '';
-              const badgeHtml = s.sourceType === 'game'
-                ? '<span class="tag-pill tag-pill--blue" style="margin-left:6px;">关联游戏</span>'
-                : (s.sourceType === 'film' ? '<span class="tag-pill tag-pill--blue" style="margin-left:6px;">关联影片</span>' : '');
-              return `
-              <div class="repeater-item" data-sys-idx="${i}">
-                <div class="repeater-item__head">
-                  <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>系统卡片 #${i + 1}${s.title ? ' · ' + esc(s.title) : ''}${badgeHtml}</span></span>
-                  <div class="repeater-ops">
-                    ${curSrc ? `<button type="button" class="btn btn--ghost btn--sm" data-sys-resync="${i}" title="从关联的游戏/影片重新拉取最新标题、简介和视频">同步最新 ↻</button>` : ''}
-                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="systems" data-idx="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
-                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="systems" data-idx="${i}" data-dir="1" ${i === h.systems.length - 1 ? 'disabled' : ''}>↓</button>
-                    <button type="button" class="btn btn--danger btn--sm" data-home-del="systems" data-idx="${i}">删除</button>
+          ${hiddenNoteHtml('systems')}
+          <div class="form-section__body">
+            <div class="repeater-list" id="home-systems-repeater">
+              ${h.systems.length ? h.systems.map((s, i) => {
+                const curSrc = (s.sourceType && s.sourceId) ? `${s.sourceType}:${s.sourceId}` : '';
+                const badgeHtml = s.sourceType === 'game'
+                  ? '<span class="tag-pill tag-pill--blue" style="margin-left:6px;">关联游戏</span>'
+                  : (s.sourceType === 'film' ? '<span class="tag-pill tag-pill--blue" style="margin-left:6px;">关联影片</span>' : '');
+                return `
+                <div class="repeater-item" data-sys-idx="${i}">
+                  <div class="repeater-item__head">
+                    <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>系统卡片 #${i + 1}${s.title ? ' · ' + esc(s.title) : ''}${badgeHtml}</span></span>
+                    <div class="repeater-ops">
+                      ${curSrc ? `<button type="button" class="btn btn--ghost btn--sm" data-sys-resync="${i}" title="从关联的游戏/影片重新拉取最新标题、简介和视频">同步最新 ↻</button>` : ''}
+                      <button type="button" class="btn btn--ghost btn--sm" data-home-move="systems" data-idx="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                      <button type="button" class="btn btn--ghost btn--sm" data-home-move="systems" data-idx="${i}" data-dir="1" ${i === h.systems.length - 1 ? 'disabled' : ''}>↓</button>
+                      <button type="button" class="btn btn--danger btn--sm" data-home-del="systems" data-idx="${i}">删除</button>
+                    </div>
                   </div>
-                </div>
-                <label class="field" style="margin-bottom:10px;">
-                  <span>内容来源（从已有游戏 / 影片一键引入，选后自动填充且首页卡片可直接点击跳转）</span>
-                  <select data-sys-source data-idx="${i}">
-                    ${buildWorkOptionsHtml(curSrc, '自定义手动填写（不关联具体作品）')}
-                  </select>
-                </label>
-                <div class="grid-2">
-                  <label class="field"><span>卡片标题</span><input type="text" data-sys-title value="${esc(s.title)}" placeholder="例如：数字生命体" /></label>
-                  <label class="field"><span>副标题说明</span><input type="text" data-sys-desc value="${esc(s.desc)}" placeholder="例如：以新技术创造全新的生命形态" /></label>
-                </div>
-                <div class="grid-2">
-                  ${mediaFieldHtml({ name: `sys_video_${i}`, label: '卡片背景视频（.mp4 / .webm）', value: s.video, category: 'videos' })}
-                  ${mediaFieldHtml({ name: `sys_poster_${i}`, label: '视频封面图（可选）', value: s.poster, category: 'images' })}
-                </div>
-              </div>`;
-            }).join('') : '<p class="muted">暂无卡片，可直接从上方「从游戏 / 影片直接添加卡片」选择或点击「+ 添加自定义卡片」。</p>'}
+                  <label class="field" style="margin-bottom:10px;">
+                    <span>内容来源（从已有游戏 / 影片一键引入，选后自动填充且首页卡片可直接点击跳转）</span>
+                    <select data-sys-source data-idx="${i}">
+                      ${buildWorkOptionsHtml(curSrc, '自定义手动填写（不关联具体作品）')}
+                    </select>
+                  </label>
+                  <div class="grid-2">
+                    <label class="field"><span>卡片标题</span><input type="text" data-sys-title value="${esc(s.title)}" placeholder="例如：数字生命体" /></label>
+                    <label class="field"><span>副标题说明</span><input type="text" data-sys-desc value="${esc(s.desc)}" placeholder="例如：以新技术创造全新的生命形态" /></label>
+                  </div>
+                  <div class="grid-2">
+                    ${mediaFieldHtml({ name: `sys_video_${i}`, label: '卡片背景视频（.mp4 / .webm）', value: s.video, category: 'videos' })}
+                    ${mediaFieldHtml({ name: `sys_poster_${i}`, label: '视频封面图（可选）', value: s.poster, category: 'images' })}
+                  </div>
+                </div>`;
+              }).join('') : '<p class="muted">暂无卡片，可直接从上方「从游戏 / 影片直接添加卡片」选择或点击「+ 添加自定义卡片」。</p>'}
+            </div>
           </div>
         </div>
 
-        <div class="form-section">
-          <h3 class="form-section__title">3. 原型实验板块（主打新作区）</h3>
-          <div class="grid-2">
-            <label class="field"><span>左侧吸顶主标题</span><input type="text" name="proto_heading" value="${esc(h.prototypeSection.heading)}" /></label>
-            ${mediaFieldHtml({ name: 'proto_extraVideo', label: '板块底部补充展示视频（留空则隐藏）', value: h.prototypeSection.extraVideo, category: 'videos' })}
+        <div class="form-section ${vis.prototype ? '' : 'is-section-hidden'}" data-home-sec-card="prototype">
+          <h3 class="form-section__title" style="flex-wrap:wrap;gap:8px;">
+            <span>3. 原型实验板块（主打新作区）</span>
+            <div class="form-section__actions">
+              ${visSwitchHtml('prototype')}
+            </div>
+          </h3>
+          ${hiddenNoteHtml('prototype')}
+          <div class="form-section__body">
+            <div class="grid-2">
+              <label class="field"><span>左侧吸顶主标题</span><input type="text" name="proto_heading" value="${esc(h.prototypeSection.heading)}" /></label>
+              ${mediaFieldHtml({ name: 'proto_extraVideo', label: '板块底部补充展示视频（留空则隐藏）', value: h.prototypeSection.extraVideo, category: 'videos' })}
+            </div>
           </div>
         </div>
 
-        <div class="form-section">
+        <div class="form-section ${vis.projects ? '' : 'is-section-hidden'}" data-home-sec-card="projects">
           <h3 class="form-section__title" style="flex-wrap:wrap;gap:8px;">
             <span>4. 项目方向展示卡片（共 ${h.projectsSection.items.length} 张）</span>
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div class="form-section__actions">
               <select id="quick-add-proj-source" class="btn btn--secondary btn--sm" style="padding:5px 10px;max-width:240px;">
                 ${buildWorkOptionsHtml('', '+ 从游戏 / 影片直接添加卡片…')}
               </select>
               <button type="button" id="btn-add-home-proj" class="btn btn--secondary btn--sm">+ 添加自定义卡片</button>
+              ${visSwitchHtml('projects')}
             </div>
           </h3>
-          <label class="field" style="margin-bottom:12px;">
-            <span>左侧吸顶主标题</span>
-            <input type="text" name="proj_heading" value="${esc(h.projectsSection.heading)}" />
-          </label>
-          <div class="repeater-list" id="home-projects-repeater">
-            ${h.projectsSection.items.map((it, i) => {
-              const curSrc = (it.sourceType && it.sourceId) ? `${it.sourceType}:${it.sourceId}` : '';
-              return `
-              <div class="repeater-item" data-proj-idx="${i}">
-                <div class="repeater-item__head">
-                  <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>项目卡片 #${i + 1}${it.title ? ' · ' + esc(it.title) : ''}</span></span>
-                  <div class="repeater-ops">
-                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="projects" data-idx="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
-                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="projects" data-idx="${i}" data-dir="1" ${i === h.projectsSection.items.length - 1 ? 'disabled' : ''}>↓</button>
-                    <button type="button" class="btn btn--danger btn--sm" data-home-del="projects" data-idx="${i}">删除</button>
+          ${hiddenNoteHtml('projects')}
+          <div class="form-section__body">
+            <label class="field" style="margin-bottom:12px;">
+              <span>左侧吸顶主标题</span>
+              <input type="text" name="proj_heading" value="${esc(h.projectsSection.heading)}" />
+            </label>
+            <div class="repeater-list" id="home-projects-repeater">
+              ${h.projectsSection.items.map((it, i) => {
+                const curSrc = (it.sourceType && it.sourceId) ? `${it.sourceType}:${it.sourceId}` : '';
+                return `
+                <div class="repeater-item" data-proj-idx="${i}">
+                  <div class="repeater-item__head">
+                    <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>项目卡片 #${i + 1}${it.title ? ' · ' + esc(it.title) : ''}</span></span>
+                    <div class="repeater-ops">
+                      <button type="button" class="btn btn--ghost btn--sm" data-home-move="projects" data-idx="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                      <button type="button" class="btn btn--ghost btn--sm" data-home-move="projects" data-idx="${i}" data-dir="1" ${i === h.projectsSection.items.length - 1 ? 'disabled' : ''}>↓</button>
+                      <button type="button" class="btn btn--danger btn--sm" data-home-del="projects" data-idx="${i}">删除</button>
+                    </div>
                   </div>
-                </div>
-                <label class="field" style="margin-bottom:10px;">
-                  <span>内容来源（可选：从已有游戏 / 影片一键填充并自动跳转）</span>
-                  <select data-proj-source data-idx="${i}">
-                    ${buildWorkOptionsHtml(curSrc, '自定义手动填写（不关联具体作品）')}
-                  </select>
-                </label>
-                <div class="grid-2">
-                  <label class="field"><span>卡片标题</span><input type="text" data-proj-title value="${esc(it.title)}" placeholder="例如：视频、交互与实体媒体艺术" /></label>
-                  <label class="field"><span>锚点 ID（例如 art / films / research）</span><input type="text" data-proj-id value="${esc(it.id)}" /></label>
-                </div>
-                ${mediaFieldHtml({ name: `proj_video_${i}`, label: '卡片背景视频（留空则渲染为纯文字卡片）', value: it.video, category: 'videos' })}
-              </div>`;
-            }).join('')}
+                  <label class="field" style="margin-bottom:10px;">
+                    <span>内容来源（可选：从已有游戏 / 影片一键填充并自动跳转）</span>
+                    <select data-proj-source data-idx="${i}">
+                      ${buildWorkOptionsHtml(curSrc, '自定义手动填写（不关联具体作品）')}
+                    </select>
+                  </label>
+                  <div class="grid-2">
+                    <label class="field"><span>卡片标题</span><input type="text" data-proj-title value="${esc(it.title)}" placeholder="例如：视频、交互与实体媒体艺术" /></label>
+                    <label class="field"><span>锚点 ID（例如 art / films / research）</span><input type="text" data-proj-id value="${esc(it.id)}" /></label>
+                  </div>
+                  ${mediaFieldHtml({ name: `proj_video_${i}`, label: '卡片背景视频（留空则渲染为纯文字卡片）', value: it.video, category: 'videos' })}
+                </div>`;
+              }).join('')}
+            </div>
           </div>
         </div>
 
-        <div class="form-section">
-          <h3 class="form-section__title">5. 转场语与展览板块</h3>
-          <label class="field" style="margin-bottom:10px;">
-            <span>全宽大字转场语</span>
-            <input type="text" name="transitionHeading" value="${esc(h.transitionHeading)}" placeholder="例如：并最终成就……" />
-          </label>
-          <div class="grid-2" style="margin-bottom:10px;">
-            <label class="field"><span>展览主标题</span><input type="text" name="exh_heading" value="${esc(h.exhibitions.heading)}" /></label>
-            <label class="field"><span>展览副标题</span><input type="text" name="exh_subheading" value="${esc(h.exhibitions.subheading)}" /></label>
-          </div>
-          ${mediaFieldHtml({ name: 'exh_video', label: '展览展示视频（.mp4 / .webm）', value: h.exhibitions.video, category: 'videos' })}
-        </div>
-
-        <div class="form-section">
-          <h3 class="form-section__title">
-            <span>6. 合作伙伴标签（共 ${h.partners.items.length} 个）</span>
-            <button type="button" id="btn-add-home-partner" class="btn btn--secondary btn--sm">+ 添加合作伙伴</button>
+        <div class="form-section ${vis.exhibitions ? '' : 'is-section-hidden'}" data-home-sec-card="exhibitions">
+          <h3 class="form-section__title" style="flex-wrap:wrap;gap:8px;">
+            <span>5. 转场语与展览板块</span>
+            <div class="form-section__actions">
+              ${visSwitchHtml('exhibitions')}
+            </div>
           </h3>
-          <label class="field" style="margin-bottom:12px;">
-            <span>板块主标题</span>
-            <input type="text" name="partners_heading" value="${esc(h.partners.heading)}" />
-          </label>
-          <div class="repeater-list" id="home-partners-repeater">
-            ${h.partners.items.map((pt, i) => `
-              <div class="repeater-item" data-partner-idx="${i}">
-                <div class="repeater-item__head">
-                  <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>合作伙伴 #${i + 1}</span></span>
-                  <div class="repeater-ops">
-                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="partners" data-idx="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
-                    <button type="button" class="btn btn--ghost btn--sm" data-home-move="partners" data-idx="${i}" data-dir="1" ${i === h.partners.items.length - 1 ? 'disabled' : ''}>↓</button>
-                    <button type="button" class="btn btn--danger btn--sm" data-home-del="partners" data-idx="${i}">删除</button>
+          ${hiddenNoteHtml('exhibitions')}
+          <div class="form-section__body">
+            <label class="field" style="margin-bottom:10px;">
+              <span>全宽大字转场语</span>
+              <input type="text" name="transitionHeading" value="${esc(h.transitionHeading)}" placeholder="例如：并最终成就……" />
+            </label>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <label class="field"><span>展览主标题</span><input type="text" name="exh_heading" value="${esc(h.exhibitions.heading)}" /></label>
+              <label class="field"><span>展览副标题</span><input type="text" name="exh_subheading" value="${esc(h.exhibitions.subheading)}" /></label>
+            </div>
+            ${mediaFieldHtml({ name: 'exh_video', label: '展览展示视频（.mp4 / .webm）', value: h.exhibitions.video, category: 'videos' })}
+          </div>
+        </div>
+
+        <div class="form-section ${vis.partners ? '' : 'is-section-hidden'}" data-home-sec-card="partners">
+          <h3 class="form-section__title" style="flex-wrap:wrap;gap:8px;">
+            <span>6. 合作伙伴标签（共 ${h.partners.items.length} 个）</span>
+            <div class="form-section__actions">
+              <button type="button" id="btn-add-home-partner" class="btn btn--secondary btn--sm">+ 添加合作伙伴</button>
+              ${visSwitchHtml('partners')}
+            </div>
+          </h3>
+          ${hiddenNoteHtml('partners')}
+          <div class="form-section__body">
+            <label class="field" style="margin-bottom:12px;">
+              <span>板块主标题</span>
+              <input type="text" name="partners_heading" value="${esc(h.partners.heading)}" />
+            </label>
+            <div class="repeater-list" id="home-partners-repeater">
+              ${h.partners.items.map((pt, i) => `
+                <div class="repeater-item" data-partner-idx="${i}">
+                  <div class="repeater-item__head">
+                    <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>合作伙伴 #${i + 1}</span></span>
+                    <div class="repeater-ops">
+                      <button type="button" class="btn btn--ghost btn--sm" data-home-move="partners" data-idx="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
+                      <button type="button" class="btn btn--ghost btn--sm" data-home-move="partners" data-idx="${i}" data-dir="1" ${i === h.partners.items.length - 1 ? 'disabled' : ''}>↓</button>
+                      <button type="button" class="btn btn--danger btn--sm" data-home-del="partners" data-idx="${i}">删除</button>
+                    </div>
+                  </div>
+                  <div class="grid-2">
+                    <label class="field"><span>合作伙伴名称</span><input type="text" data-partner-name value="${esc(pt.name)}" placeholder="例如：中国联通" /></label>
+                    <label class="field"><span>点击跳转链接（锚点或完整网址）</span><input type="text" data-partner-href value="${esc(pt.href)}" placeholder="#research 或 https://..." /></label>
                   </div>
                 </div>
-                <div class="grid-2">
-                  <label class="field"><span>合作伙伴名称</span><input type="text" data-partner-name value="${esc(pt.name)}" placeholder="例如：中国联通" /></label>
-                  <label class="field"><span>点击跳转链接（锚点或完整网址）</span><input type="text" data-partner-href value="${esc(pt.href)}" placeholder="#research 或 https://..." /></label>
-                </div>
-              </div>
-            `).join('')}
+              `).join('')}
+            </div>
           </div>
         </div>
 
@@ -1124,6 +1245,46 @@
       homeFormEl.addEventListener('input', () => markSectionDirty('home'));
       homeFormEl.addEventListener('change', () => markSectionDirty('home'));
     }
+
+    $$('[data-home-vis]', panel).forEach((cb) => {
+      cb.addEventListener('change', () => {
+        const key = cb.dataset.homeVis;
+        const shown = Boolean(cb.checked);
+        state.homeDraft.visibility[key] = shown;
+        const wrap = $(`[data-home-vis-wrap="${key}"]`, panel);
+        if (wrap) {
+          wrap.classList.toggle('is-visible', shown);
+          wrap.classList.toggle('is-hidden', !shown);
+          wrap.title = shown ? '当前在前台首页显示，关闭后将在首页隐藏该板块' : '当前已在前台首页隐藏，开启后恢复显示';
+          const lbl = $('.section-vis-toggle__label', wrap);
+          if (lbl) lbl.textContent = shown ? '前台显示' : '已隐藏';
+        }
+        const card = $(`[data-home-sec-card="${key}"]`, panel);
+        if (card) {
+          card.classList.toggle('is-section-hidden', !shown);
+          if (shown) {
+            card.classList.remove('is-body-expanded');
+          } else {
+            card.classList.remove('is-body-expanded');
+            const expBtn = $(`[data-toggle-hidden-body="${key}"]`, card);
+            if (expBtn) expBtn.textContent = '展开编辑';
+          }
+        }
+        markSectionDirty('home');
+        const name = HOME_SECTION_LABELS[key] || key;
+        toast(shown ? `已恢复「${name}」在前台显示，记得点击底部「保存」→「上传」` : `已将「${name}」设为隐藏，记得点击底部「保存」→「上传」`);
+      });
+    });
+
+    $$('[data-toggle-hidden-body]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.toggleHiddenBody;
+        const card = $(`[data-home-sec-card="${key}"]`, panel);
+        if (!card) return;
+        const expanded = card.classList.toggle('is-body-expanded');
+        btn.textContent = expanded ? '收起内容' : '展开编辑';
+      });
+    });
 
     $('#btn-add-home-sys', panel).addEventListener('click', () => {
       syncHomeFormToDraft();
@@ -1525,7 +1686,13 @@
         xiaohongshuUrl: val('ft_xiaohongshuUrl'),
         douyinUrl: val('ft_douyinUrl'),
         weixinUrl: val('ft_weixinUrl'),
-        legalText: val('ft_legalText')
+        legalText: val('ft_legalText'),
+        privacyTitle: val('ft_privacyTitle') || '隐私政策',
+        privacyUpdatedAt: val('ft_privacyUpdatedAt'),
+        privacyContent: ($('[name="ft_privacyContent"]', form)?.value ?? '').trim(),
+        legalTitle: val('ft_legalTitle') || '法律声明',
+        legalUpdatedAt: val('ft_legalUpdatedAt'),
+        legalContent: ($('[name="ft_legalContent"]', form)?.value ?? '').trim()
       }
     };
   }
@@ -1600,6 +1767,27 @@
           </div>
         </div>
 
+        <div class="form-section">
+          <h3 class="form-section__title">5. 隐私政策与法律声明（全站页脚点击弹窗阅读）</h3>
+          <p class="muted" style="margin:0 0 12px;font-size:12px;">支持纯文本分段排版：以「1. 」「2. 」开头的行自动显示为条款小标题，以「- 」开头的行自动显示为条目列表，邮箱地址会自动转为可点击链接。</p>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <label class="field"><span>隐私政策标题</span><input type="text" name="ft_privacyTitle" value="${esc(g.footer.privacyTitle || '隐私政策')}" /></label>
+            <label class="field"><span>隐私政策更新日期</span><input type="text" name="ft_privacyUpdatedAt" value="${esc(g.footer.privacyUpdatedAt || '2026 年 12 月')}" placeholder="例如：2026 年 12 月" /></label>
+          </div>
+          <label class="field" style="margin-bottom:16px;">
+            <span>隐私政策正文</span>
+            <textarea name="ft_privacyContent" style="min-height:220px;line-height:1.65;">${esc(g.footer.privacyContent || '')}</textarea>
+          </label>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <label class="field"><span>法律声明标题</span><input type="text" name="ft_legalTitle" value="${esc(g.footer.legalTitle || '法律声明')}" /></label>
+            <label class="field"><span>法律声明更新日期</span><input type="text" name="ft_legalUpdatedAt" value="${esc(g.footer.legalUpdatedAt || '2026 年 12 月')}" placeholder="例如：2026 年 12 月" /></label>
+          </div>
+          <label class="field">
+            <span>法律声明正文</span>
+            <textarea name="ft_legalContent" style="min-height:220px;line-height:1.65;">${esc(g.footer.legalContent || '')}</textarea>
+          </label>
+        </div>
+
         <div id="bar-global" class="panel-action-bar">${renderSectionBarHtml('global')}</div>
       </form>`;
 
@@ -1636,20 +1824,32 @@
     if (!form) return;
     if (!state.festivalsDraft) state.festivalsDraft = JSON.parse(JSON.stringify(getSiteContent().festivals));
     const f = state.festivalsDraft;
-    const w = f.winter || (f.winter = {});
     const checked = (n) => {
       const el = form.querySelector(`[name="${n}"]`);
-      return el ? Boolean(el.checked) : false;
+      return el ? Boolean(el.checked) : null;
     };
     const val = (n) => {
       const el = form.querySelector(`[name="${n}"]`);
-      return el ? el.value.trim() : '';
+      return el ? el.value.trim() : null;
     };
-    w.snowEnabled = checked('winter_snowEnabled');
-    const intensity = val('winter_snowIntensity');
-    w.snowIntensity = (intensity === 'medium') ? 'medium' : 'light';
-    w.footerSnowEnabled = checked('winter_footerSnowEnabled');
-    w.easterEggsEnabled = checked('winter_easterEggsEnabled');
+
+    if (form.querySelector('[name="winter_snowEnabled"]')) {
+      const w = f.winter || (f.winter = {});
+      w.snowEnabled = Boolean(checked('winter_snowEnabled'));
+      const intensity = val('winter_snowIntensity');
+      w.snowIntensity = (intensity === 'medium') ? 'medium' : 'light';
+      w.footerSnowEnabled = Boolean(checked('winter_footerSnowEnabled'));
+      w.easterEggsEnabled = Boolean(checked('winter_easterEggsEnabled'));
+    }
+
+    if (form.querySelector('[name="spring_ambientEnabled"]')) {
+      const sp = f.spring || (f.spring = {});
+      sp.ambientEnabled = Boolean(checked('spring_ambientEnabled'));
+      const spIntensity = val('spring_intensity');
+      sp.intensity = (spIntensity === 'medium') ? 'medium' : 'light';
+      sp.footerDecorEnabled = Boolean(checked('spring_footerDecorEnabled'));
+      sp.easterEggsEnabled = Boolean(checked('spring_easterEggsEnabled'));
+    }
   }
 
   function renderFestivalsEditor() {
@@ -1657,34 +1857,14 @@
     if (!panel) return;
     if (!state.festivalsDraft) state.festivalsDraft = JSON.parse(JSON.stringify(getSiteContent().festivals));
     const f = state.festivalsDraft;
-    const w = f.winter || getSiteContent().festivals.winter;
-    const active = (f.activeFestival === 'christmas') ? 'winter' : (f.activeFestival || 'none');
+    const defFest = getSiteContent().festivals;
+    const w = f.winter || (f.winter = Object.assign({}, defFest.winter));
+    const sp = f.spring || (f.spring = Object.assign({}, defFest.spring));
+    const rawActive = f.activeFestival || 'none';
+    const active = (rawActive === 'christmas') ? 'winter'
+      : ((rawActive === 'newyear' || rawActive === 'cny') ? 'spring' : rawActive);
 
-    panel.innerHTML = `
-      <form id="festivals-editor-form" class="page-editor-stack">
-        <div class="form-section">
-          <h3 class="form-section__title">1. 当前启用的季节 / 节日主题（全站总开关）</h3>
-          <p class="muted" style="margin:0 0 12px;font-size:12.5px;">选择一个主题生效，或切换到「全部关闭」恢复平日纯净模式（关闭后前台不加载任何氛围脚本，零性能负担）。</p>
-          <div class="festival-theme-grid">
-            <button type="button" class="festival-theme-card ${active === 'none' ? 'is-selected' : ''}" data-select-festival="none">
-              <span class="festival-theme-card__title">全部关闭 <span class="festival-pill-tag">${active === 'none' ? '当前' : '平日'}</span></span>
-              <span class="festival-theme-card__sub">关闭全部季节与节日动效，保持官网日常极简状态。</span>
-            </button>
-            <button type="button" class="festival-theme-card ${active === 'winter' ? 'is-selected' : ''}" data-select-festival="winter">
-              <span class="festival-theme-card__title">❄ 冬日初雪 <span class="festival-pill-tag">${active === 'winter' ? '已启用' : '可用'}</span></span>
-              <span class="festival-theme-card__sub">克制像素微雪、页脚 PlayTAFA 实时积雪与物理互动（无圣诞符号）。</span>
-            </button>
-            <button type="button" class="festival-theme-card" disabled>
-              <span class="festival-theme-card__title">春节 / 新年 <span class="festival-pill-tag">预留位</span></span>
-              <span class="festival-theme-card__sub">已预留插件接口，后续可拓展极简烟花或纸屑粒子等主题。</span>
-            </button>
-            <button type="button" class="festival-theme-card" disabled>
-              <span class="festival-theme-card__title">毕业季 / 其他节日 <span class="festival-pill-tag">预留位</span></span>
-              <span class="festival-theme-card__sub">支持随时按同一框架扩展毕业季、周年庆等季节性彩蛋。</span>
-            </button>
-          </div>
-        </div>
-
+    const winterSectionHtml = `
         <div class="form-section" style="${active !== 'winter' ? 'opacity:.58;' : ''}">
           <h3 class="form-section__title">2. 冬日初雪分项开关（可独立控制飘雪、积雪与微互动）</h3>
           <div class="festival-switch-list">
@@ -1732,7 +1912,86 @@
               </label>
             </div>
           </div>
+        </div>`;
+
+    const springSectionHtml = `
+        <div class="form-section">
+          <h3 class="form-section__title">2. 新年春节分项开关（瑞雪烟花 · 可独立控制飘雪、建筑灯笼积雪与点击烟花）</h3>
+          <div class="festival-switch-list">
+            <div class="festival-switch-row">
+              <div class="festival-switch-row__info">
+                <span class="festival-switch-row__title">❄️ 全站瑞雪与偶发升空烟花</span>
+                <span class="festival-switch-row__desc">冷暖碰撞的春节雪夜氛围：低密度像素细雪缓缓飘落，同时屏幕左右两侧偶尔升空绽放一朵垂丝烟花，自动避让首页 3D 开场动画与阅读中心。</span>
+              </div>
+              <label class="pt-switch">
+                <input type="checkbox" name="spring_ambientEnabled" ${sp.ambientEnabled ? 'checked' : ''} />
+                <span class="pt-switch__track"></span>
+              </label>
+            </div>
+
+            <div class="festival-switch-row">
+              <div class="festival-switch-row__info">
+                <span class="festival-switch-row__title">新春氛围档位</span>
+                <span class="festival-switch-row__desc">「克制微雪」低密度细雪 + 每隔约 9–14 秒偶发一朵惊喜烟花；「新春雪夜」提高飘雪密度与偶发烟花频率（约 5–8 秒）。</span>
+              </div>
+              <select name="spring_intensity" style="width:190px;">
+                <option value="light" ${sp.intensity !== 'medium' ? 'selected' : ''}>克制微雪（推荐）</option>
+                <option value="medium" ${sp.intensity === 'medium' ? 'selected' : ''}>新春雪夜（礼花更密）</option>
+              </select>
+            </div>
+
+            <div class="festival-switch-row">
+              <div class="festival-switch-row__info">
+                <span class="festival-switch-row__title">🏮 页脚 PlayTAFA 覆雪红灯与键帽火花联动</span>
+                <span class="festival-switch-row__desc">页脚 PlayTAFA 字母「檐上覆白雪、檐下挂红灯」：顶面与横杠覆着 0px 精准积雪，横杠下方挂着 4 枚带真实阻尼摆动的红金微灯笼，4 枚手柄键帽跳跃碰撞会同时踩雪并迸出金红火花。</span>
+              </div>
+              <label class="pt-switch">
+                <input type="checkbox" name="spring_footerDecorEnabled" ${sp.footerDecorEnabled ? 'checked' : ''} />
+                <span class="pt-switch__track"></span>
+              </label>
+            </div>
+
+            <div class="festival-switch-row">
+              <div class="festival-switch-row__info">
+                <span class="festival-switch-row__title">🎆 点击即绽烟花与五连礼花微互动</span>
+                <span class="festival-switch-row__desc">无弹窗打扰：全站鼠标点击 0ms 原地直接绽放垂丝烟花（替代默认手柄四键），点击右下角「新春焰火」或键入 <code>newyear</code> / <code>spring</code> / <code>2026</code> / <code>2027</code> 绽放五连升空礼花并拂雪摇灯。</span>
+              </div>
+              <label class="pt-switch">
+                <input type="checkbox" name="spring_easterEggsEnabled" ${sp.easterEggsEnabled ? 'checked' : ''} />
+                <span class="pt-switch__track"></span>
+              </label>
+            </div>
+          </div>
+        </div>`;
+
+    const subSectionHtml = active === 'spring' ? springSectionHtml : winterSectionHtml;
+
+    panel.innerHTML = `
+      <form id="festivals-editor-form" class="page-editor-stack">
+        <div class="form-section">
+          <h3 class="form-section__title">1. 当前启用的季节 / 节日主题（全站总开关）</h3>
+          <p class="muted" style="margin:0 0 12px;font-size:12.5px;">选择一个主题生效，或切换到「全部关闭」恢复平日纯净模式（关闭后前台不加载任何氛围脚本，零性能负担）。</p>
+          <div class="festival-theme-grid">
+            <button type="button" class="festival-theme-card ${active === 'none' ? 'is-selected' : ''}" data-select-festival="none">
+              <span class="festival-theme-card__title">全部关闭 <span class="festival-pill-tag">${active === 'none' ? '当前' : '平日'}</span></span>
+              <span class="festival-theme-card__sub">关闭全部季节与节日动效，保持官网日常极简状态。</span>
+            </button>
+            <button type="button" class="festival-theme-card ${active === 'winter' ? 'is-selected' : ''}" data-select-festival="winter">
+              <span class="festival-theme-card__title">❄ 冬日初雪 <span class="festival-pill-tag">${active === 'winter' ? '已启用' : '可用'}</span></span>
+              <span class="festival-theme-card__sub">克制像素微雪、页脚 PlayTAFA 实时积雪与物理互动（无圣诞符号）。</span>
+            </button>
+            <button type="button" class="festival-theme-card ${active === 'spring' ? 'is-selected is-spring' : ''}" data-select-festival="spring">
+              <span class="festival-theme-card__title">🏮 新年春节 <span class="festival-pill-tag">${active === 'spring' ? '已启用' : '可用'}</span></span>
+              <span class="festival-theme-card__sub">瑞雪飘落、点击即绽垂丝烟花、两侧偶发礼花与页脚覆雪红灯联动。</span>
+            </button>
+            <button type="button" class="festival-theme-card" disabled>
+              <span class="festival-theme-card__title">毕业季 / 其他节日 <span class="festival-pill-tag">预留位</span></span>
+              <span class="festival-theme-card__sub">支持随时按同一框架扩展毕业季、周年庆等季节性彩蛋。</span>
+            </button>
+          </div>
         </div>
+
+        ${subSectionHtml}
 
         <div id="bar-festivals" class="panel-action-bar">${renderSectionBarHtml('festivals')}</div>
       </form>`;
@@ -3006,10 +3265,13 @@
         const dlSize = getVal('dl_size');
         const dlVersion = getVal('dl_version');
         const dlLabel = getVal('dl_label');
+        const titleVal = getVal('title');
+        const enVal = getVal('en');
         payload = Object.assign({}, draft, {
           id: getVal('id'),
-          title: getVal('title'),
-          en: getVal('en'),
+          title: titleVal,
+          en: enVal,
+          displayTitle: enVal ? `${titleVal} · ${enVal}` : titleVal,
           year: getVal('year'),
           genre: getVal('genre'),
           listMeta: getVal('listMeta') || getVal('genre'),

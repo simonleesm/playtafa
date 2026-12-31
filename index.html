@@ -6,7 +6,7 @@
   <title>PlayTAFA · 媒体艺术与体验设计工作室</title>
   <meta name="description" content="我们是媒体艺术家与体验设计师，为未来体验创造鲜活的动态。" />
   <link rel="icon" type="image/svg+xml" href="resources/brand/favicon.svg" />
-  <link rel="stylesheet" href="style.css?v=42" />
+  <link rel="stylesheet" href="style.css?v=54" />
   <link rel="stylesheet" href="loader.css?v=11" />
 </head>
 <body class="has-hero-banner is-preloading">
@@ -106,10 +106,10 @@
     <!-- ================= 主体 ================= -->
     <main id="top" class="main">
       <!-- 首屏游戏主打轮播 Banner（参考拳头游戏官网全宽沉浸结构） -->
-      <section class="hero-banner" aria-label="主打游戏轮播" data-cursor="light">
+      <section class="hero-banner" aria-label="主打游戏轮播" data-cursor="light" data-home-block="hero">
         <div class="hero-slides">
           <article class="hero-slide is-active" data-index="0">
-            <video src="resources/videos/games/tianmei-duel.mp4" poster="resources/images/games/tianmei-duel/tianmei-duel-poster.jpg" muted loop playsinline preload="auto"></video>
+            <video src="resources/videos/games/tianmei-duel-v2.mp4" poster="resources/images/games/tianmei-duel/tianmei-duel-poster.jpg" muted loop playsinline preload="auto"></video>
             <div class="hero-scrim"></div>
             <div class="hero-inner">
               <span class="hero-tag">主打新作 · 2D 像素格斗</span>
@@ -209,7 +209,7 @@
         <div class="layout">
 
           <!-- 开场陈述 -->
-          <div class="col-2 h1-block hero-1">
+          <div class="col-2 h1-block hero-1" data-home-block="intro">
             <div class="tt" data-home-section="intro-1" data-text="我们是媒体艺术家与体验设计师"></div>
             <div class="mobile-only">
               <p>&nbsp;</p>
@@ -218,20 +218,20 @@
               <div class="tt" data-home-section="intro-3" data-text="我们的活态动态系统贯穿所做的一切……"></div>
             </div>
           </div>
-          <div class="desktop-only col-4"></div>
+          <div class="desktop-only col-4" data-home-block="intro"></div>
 
-          <div class="desktop-only col-2 col-start-3 h1-block hero-2">
+          <div class="desktop-only col-2 col-start-3 h1-block hero-2" data-home-block="intro">
             <div class="tt" data-home-section="intro-2" data-text="我们为未来体验创造鲜活的动态"></div>
           </div>
-          <div class="desktop-only col-2"></div>
+          <div class="desktop-only col-2" data-home-block="intro"></div>
 
           <!-- 活态动态系统 -->
-          <div id="profile" class="desktop-only col-2 h1-block">
-            <div class="sticky-100">
+          <div id="profile" class="desktop-only col-2 h1-block" data-home-block="intro-3-col">
+            <div class="sticky-100" data-home-block="intro-3-inner">
               <div class="tt" data-home-section="intro-3" data-text="我们的活态动态系统贯穿所做的一切……"></div>
             </div>
           </div>
-          <div class="col-4 stack" data-home-section="systems">
+          <div class="col-4 stack" data-home-section="systems" data-home-block="systems">
             <article class="card">
               <video data-src="resources/videos/demos/1196388970.mp4" playsinline muted loop preload="none"></video>
               <div class="card__scrim"></div>
@@ -275,7 +275,7 @@
           </div>
 
           <!-- 原型 / 游戏（主打新作：天美对决） -->
-          <section id="games" class="col-6 subgrid py-12">
+          <section id="games" class="col-6 subgrid py-12" data-home-block="prototype">
             <div class="col-2 rel">
               <div class="sticky-100 pt-4">
                 <h3 class="h1 tt" data-home-section="proto-heading" data-text="原型实验是我们实践的核心……"></h3>
@@ -286,7 +286,7 @@
             <div class="col-4 pt-64">
               <div class="stack">
                 <a class="card card--link" href="game.html?id=tianmei-duel" data-cursor="light">
-                  <video data-src="resources/videos/games/tianmei-duel.mp4" poster="resources/images/games/tianmei-duel/tianmei-duel-poster.jpg" playsinline muted loop preload="none"></video>
+                  <video data-src="resources/videos/games/tianmei-duel-v2.mp4" poster="resources/images/games/tianmei-duel/tianmei-duel-poster.jpg" playsinline muted loop preload="none"></video>
                   <div class="card__scrim"></div>
                   <div class="card__text">
                     <h3 class="tt" data-text="天美对决 · Tianmei Duel"></h3>
@@ -311,10 +311,10 @@
           </section>
 
           <!-- 项目 -->
-          <div class="col-2 rel">
+          <div class="col-2 rel" data-home-block="projects">
             <p class="h1 pt-4 sticky-100 tt" data-home-section="projects-heading" data-text="这些原型孕育了我们的项目……"></p>
           </div>
-          <div class="col-4 pt-64">
+          <div class="col-4 pt-64" data-home-block="projects">
             <div class="stack" data-home-section="projects">
               <article id="art" class="card">
                 <video data-src="resources/videos/demos/1196388869.mp4" playsinline muted loop preload="none"></video>
@@ -339,14 +339,14 @@
           </div>
 
           <!-- 转场 -->
-          <div class="col-6 my-24">
+          <div class="col-6 my-24" data-home-block="exhibitions-transition">
             <h2 class="h1 tt" data-home-section="transition" data-text="并最终成就……"></h2>
           </div>
 
           <!-- 展览 -->
-          <section id="exhibitions" class="col-6 subgrid">
+          <section id="exhibitions" class="col-6 subgrid" data-home-block="exhibitions">
             <div class="col-2 rel">
-              <div class="sticky-25vh">
+              <div class="sticky-100">
                 <h3 class="h1 mb-2 tt" data-text="展览"></h3>
                 <p class="h3 tt" data-text="国际个展与群展"></p>
               </div>
@@ -357,12 +357,17 @@
           </section>
 
           <!-- 合作伙伴 -->
-          <section id="people" class="col-6 subgrid subgrid--tight">
-            <div class="col-2"><h3 class="h1 tt" data-text="合作伙伴"></h3></div>
+          <section id="people" class="col-6 subgrid subgrid--tight" data-home-block="partners">
+            <div class="col-2 rel">
+              <div class="sticky-100">
+                <h3 class="h1 tt" data-text="合作伙伴"></h3>
+              </div>
+            </div>
             <div class="col-4">
               <ul class="list">
-                <li><a class="tag" href="#research"><span class="tt" data-text="中国联通"></span></a></li>
-                <li><a class="tag" href="#films"><span class="tt" data-text="大明眼镜"></span></a></li>
+                <li><span class="tag"><span class="tt" data-text="人民网"></span></span></li>
+                <li><span class="tag"><span class="tt" data-text="中国联通"></span></span></li>
+                <li><span class="tag"><span class="tt" data-text="大明眼镜"></span></span></li>
               </ul>
             </div>
           </section>
@@ -434,7 +439,7 @@
   </footer>
 
   <script src="loader.js?v=20"></script>
-  <script src="site-data.js?v=16"></script>
-  <script src="main.js?v=30"></script>
+  <script src="site-data.js?v=26"></script>
+  <script src="main.js?v=33"></script>
 </body>
 </html>

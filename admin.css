@@ -1082,6 +1082,15 @@ code {
   background: rgba(59, 130, 246, 0.14);
   box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35);
 }
+.festival-theme-card.is-selected.is-spring {
+  border-color: #ef4444;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.16), rgba(245, 199, 107, 0.10));
+  box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.38);
+}
+.festival-theme-card.is-selected.is-spring .festival-pill-tag {
+  background: rgba(239, 68, 68, 0.32);
+  color: #fde68a;
+}
 .festival-theme-card:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -1198,6 +1207,106 @@ code {
   font-size: 12px;
   line-height: 1.55;
   color: var(--text-muted);
+}
+
+/* ---------- 主页板块显示 / 隐藏开关 ---------- */
+.form-section__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.section-vis-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 9px 4px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  user-select: none;
+  font-weight: 500;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.section-vis-toggle:hover {
+  border-color: var(--border-strong);
+}
+.section-vis-toggle.is-visible {
+  border-color: rgba(59, 130, 246, 0.32);
+  background: rgba(59, 130, 246, 0.08);
+}
+.section-vis-toggle.is-hidden {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.09);
+}
+.section-vis-toggle__label {
+  font-size: 12px;
+  line-height: 1;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+.section-vis-toggle.is-visible .section-vis-toggle__label {
+  color: #93c5fd;
+}
+.section-vis-toggle.is-hidden .section-vis-toggle__label {
+  color: #fcd34d;
+}
+.pt-switch--sm {
+  width: 34px;
+  height: 19px;
+}
+.pt-switch--sm .pt-switch__track::after {
+  width: 13px;
+  height: 13px;
+}
+.pt-switch--sm input:checked + .pt-switch__track::after {
+  transform: translateX(15px);
+}
+.form-section.is-section-hidden,
+.callout-bar.is-section-hidden {
+  border-style: dashed;
+  border-color: rgba(245, 158, 11, 0.32);
+  background: rgba(255, 255, 255, 0.012);
+}
+.form-section.is-section-hidden > .form-section__title {
+  margin-bottom: 0;
+}
+.form-section.is-section-hidden > .form-section__title > span {
+  color: var(--text-muted);
+}
+.form-section.is-section-hidden .form-section__body {
+  display: none;
+}
+.form-section.is-section-hidden.is-body-expanded > .form-section__title {
+  margin-bottom: 12px;
+}
+.form-section.is-section-hidden.is-body-expanded .form-section__body {
+  display: block;
+  margin-top: 12px;
+  opacity: 0.78;
+}
+.section-hidden-note {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, 0.07);
+  border: 1px dashed rgba(245, 158, 11, 0.25);
+  font-size: 12px;
+  color: #fcd34d;
+}
+.form-section.is-section-hidden > .section-hidden-note,
+.callout-bar.is-section-hidden > .section-hidden-note {
+  display: flex;
+}
+.callout-bar.is-section-hidden .callout-bar__text {
+  opacity: 0.55;
 }
 .festival-egg-note strong {
   display: block;

@@ -9,19 +9,35 @@
       en: 'TIANMEI DUEL',
       tagline: '以天纬路校园与东方墨韵为舞台的像素风 2D 格斗对决',
       year: '2026',
-      platform: 'WINDOWS PC · GODOT',
+      platform: 'WINDOWS PC · ANDROID',
       genre: '2D 像素格斗',
       meta: 'PlayTAFA 原创研发 · 单人闯关 / 双人对战 · 2026',
-      heroImg: 'resources/images/games/tianmei-duel/banner-tianmei-duel.jpg?v=2',
-      wordmarkImg: 'resources/images/games/tianmei-duel/tianmei-duel-wordmark.png',
+      heroImg: 'resources/images/games/tianmei-duel/pv-cover.jpg',
+      wordmarkImg: '',
       download: {
         label: '下载游戏 · Windows',
-        file: 'TianmeiDuel.exe',
-        size: '366 MB',
+        file: 'TianmeiDuel-Windows-x64-Setup.exe',
+        size: '205.9 MB',
         version: 'v1.0',
-        href: ''
+        href: 'uploads/packages/tianmei-duel-windows-x64-setup.exe'
       },
-      coverImg: 'resources/images/games/tianmei-duel/tianmei-duel-logo.jpg',
+      downloads: [
+        {
+          label: '下载游戏 · Windows',
+          file: 'TianmeiDuel-Windows-x64-Setup.exe',
+          size: '205.9 MB',
+          version: 'v1.0',
+          href: 'uploads/packages/tianmei-duel-windows-x64-setup.exe'
+        },
+        {
+          label: '下载游戏 · Android (APK)',
+          file: 'TianmeiDuel-Android.apk',
+          size: '204.6 MB',
+          version: 'v1.0',
+          href: 'uploads/packages/tianmei-duel-android.apk'
+        }
+      ],
+      coverImg: 'resources/images/games/tianmei-duel/pv-cover.jpg',
       mediaBg: 'resources/images/games/tianmei-duel/tianmei-duel-arch.jpg',
       video: 'resources/videos/games/tianmei-duel.mp4',
       poster: 'resources/images/games/tianmei-duel/tianmei-duel-poster.jpg',
@@ -310,35 +326,78 @@
       dlClickHandler = null;
     }
     if (dlHint) dlHint.hidden = true;
-    if (dlBtn && game.download && (game.download.href || game.download.file)) {
-      if (dlLabel) dlLabel.textContent = game.download.label || '下载游戏';
+    var actionsWrap = dlBtn ? dlBtn.parentNode : null;
+    if (actionsWrap) {
+      Array.prototype.slice.call(actionsWrap.querySelectorAll('.gd-btn--download-extra')).forEach(function (el) {
+        el.remove();
+      });
+    }
+
+    function buildDownloadUrl(dl) {
+      var u = String(dl.href || '').trim();
+      if (!u) return '';
+      if (u.indexOf('uploads/') === 0 && u.indexOf('download=1') === -1) {
+        u += (u.indexOf('?') === -1 ? '?' : '&') + 'download=1' + (dl.file ? '&name=' + encodeURIComponent(dl.file) : '');
+      }
+      return u;
+    }
+
+    var dlList = (Array.isArray(game.downloads) && game.downloads.length)
+      ? game.downloads.filter(function (d) { return d && (d.href || d.file); })
+      : ((game.download && (game.download.href || game.download.file)) ? [game.download] : []);
+
+    if (dlBtn && dlList.length) {
+      var primaryDl = dlList[0];
+      if (dlLabel) dlLabel.textContent = primaryDl.label || '下载游戏';
       dlBtn.hidden = false;
       if (watchBtn) {
         watchBtn.classList.remove('gd-btn--solid');
         watchBtn.classList.add('gd-btn--outline');
       }
-      if (game.download.href) {
-        var dlUrl = game.download.href;
-        if (dlUrl.indexOf('uploads/') === 0 && dlUrl.indexOf('download=1') === -1) {
-          dlUrl += (dlUrl.indexOf('?') === -1 ? '?' : '&') + 'download=1' + (game.download.file ? '&name=' + encodeURIComponent(game.download.file) : '');
-        }
-        dlBtn.href = dlUrl;
-        dlBtn.setAttribute('download', game.download.file || '');
-        if (dlHint && (game.download.version || game.download.size)) {
-          dlHint.textContent = [game.download.file, game.download.version, game.download.size].filter(Boolean).join(' · ');
-          dlHint.hidden = false;
-        }
+      if (primaryDl.href) {
+        dlBtn.href = buildDownloadUrl(primaryDl);
+        dlBtn.setAttribute('download', primaryDl.file || '');
       } else {
         dlBtn.href = '#download';
         dlBtn.removeAttribute('download');
         dlClickHandler = function (e) {
           e.preventDefault();
           if (dlHint) {
-            dlHint.textContent = '客户端文件：' + game.download.file + '（' + (game.download.version || 'v1.0') + (game.download.size ? ' · ' + game.download.size : '') + '）— 在后台上传安装包或填入外链后即可直接下载';
+            dlHint.textContent = '客户端文件：' + primaryDl.file + '（' + (primaryDl.version || 'v1.0') + (primaryDl.size ? ' · ' + primaryDl.size : '') + '）— 在后台上传安装包或填入外链后即可直接下载';
             dlHint.hidden = false;
           }
         };
         dlBtn.addEventListener('click', dlClickHandler);
+      }
+
+      /* 支持多平台下载按钮（例如 Windows + Android APK） */
+      var insertRef = dlBtn.nextSibling;
+      for (var di = 1; di < dlList.length; di++) {
+        var extraDl = dlList[di];
+        if (!extraDl || !extraDl.href || !actionsWrap) continue;
+        var a = document.createElement('a');
+        a.className = 'gd-btn gd-btn--download gd-btn--download-extra';
+        a.href = buildDownloadUrl(extraDl);
+        a.setAttribute('download', extraDl.file || '');
+        a.innerHTML =
+          '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">' +
+            '<path d="M9 2.5v9M5.25 8.25L9 12l3.75-3.75M3 14.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '</svg>' +
+          '<span></span>';
+        a.querySelector('span').textContent = extraDl.label || '下载游戏';
+        actionsWrap.insertBefore(a, insertRef);
+      }
+
+      if (dlHint) {
+        var hintParts = dlList
+          .filter(function (d) { return d.href && (d.file || d.version || d.size); })
+          .map(function (d) {
+            return [d.file, d.version, d.size].filter(Boolean).join(' · ');
+          });
+        if (hintParts.length) {
+          dlHint.textContent = hintParts.join('  /  ');
+          dlHint.hidden = false;
+        }
       }
     } else {
       if (dlBtn) dlBtn.hidden = true;

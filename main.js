@@ -179,6 +179,9 @@
   ];
   if (!reduced) {
     document.addEventListener('pointerdown', function (e) {
+      if (window.PlaytafaSeasonal && typeof window.PlaytafaSeasonal.onPointerClick === 'function') {
+        if (window.PlaytafaSeasonal.onPointerClick(e) === true) return;
+      }
       var isLight = !!(e.target && e.target.closest && e.target.closest('[data-cursor="light"]'));
       /* 随机打乱四个符号的初始象限顺序，让每次点击都生动不呆板 */
       var baseAngle = Math.random() * Math.PI * 2;
@@ -230,6 +233,8 @@
   /* ---------- 联系我们：页脚上滑覆盖（含滚动/外部点击自动收起） ---------- */
   var contactBtn = document.querySelector('.contact-btn');
   var footerOpen = false;
+  var legalModalOpen = false;
+  var closeLegalModal = function () {};
   var lastScrollY = window.scrollY;
   function setFooter(open) {
     if (open === footerOpen) return;
@@ -258,13 +263,13 @@
   /* 往上滚动或点击页脚以外区域时自动收起覆盖层 */
   window.addEventListener('scroll', function () {
     var y = window.scrollY;
-    if (footerOpen && y < lastScrollY - 2) {
+    if (footerOpen && !legalModalOpen && y < lastScrollY - 2) {
       setFooter(false);
     }
     lastScrollY = y;
   }, { passive: true });
   window.addEventListener('wheel', function (e) {
-    if (footerOpen && e.deltaY < 0) {
+    if (footerOpen && !legalModalOpen && e.deltaY < 0) {
       setFooter(false);
     }
   }, { passive: true });
@@ -273,13 +278,13 @@
     if (e.touches && e.touches.length) touchStartY = e.touches[0].clientY;
   }, { passive: true });
   window.addEventListener('touchmove', function (e) {
-    if (footerOpen && e.touches && e.touches.length && e.touches[0].clientY - touchStartY > 12) {
+    if (footerOpen && !legalModalOpen && e.touches && e.touches.length && e.touches[0].clientY - touchStartY > 12) {
       setFooter(false);
       if (burger) burger.setAttribute('aria-expanded', 'false');
     }
   }, { passive: true });
   document.addEventListener('click', function (e) {
-    if (footerOpen && !e.target.closest('.site-footer') && !e.target.closest('.contact-btn') && !e.target.closest('.mobile-contact') && !e.target.closest('.burger')) {
+    if (footerOpen && !legalModalOpen && !e.target.closest('.site-footer') && !e.target.closest('.contact-btn') && !e.target.closest('.mobile-contact') && !e.target.closest('.burger') && !e.target.closest('.legal-modal')) {
       setFooter(false);
     }
   });
@@ -307,6 +312,10 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
+    if (legalModalOpen) {
+      closeLegalModal();
+      return;
+    }
     setStudio(false); setFooter(false); setMenu(false);
   });
 
@@ -915,8 +924,18 @@
     var DURATION = 6000;
 
     var isOverHero = null;
+    function isHeroHidden() {
+      return heroBanner.hidden || heroBanner.classList.contains('is-home-hidden');
+    }
     function updateHeaderTone() {
       if (!siteHeader) return;
+      if (isHeroHidden()) {
+        if (isOverHero !== false) {
+          isOverHero = false;
+          siteHeader.classList.remove('is-over-hero');
+        }
+        return;
+      }
       var rect = heroBanner.getBoundingClientRect();
       var next = isOverHero === null
         ? rect.bottom > 56
@@ -992,6 +1011,14 @@
     if (nextBtn) nextBtn.addEventListener('click', function () { goSlide(cur + 1); });
 
     refreshHeroBanner = function () {
+      if (isHeroHidden()) {
+        if (timer) clearTimeout(timer);
+        Array.prototype.slice.call(heroBanner.querySelectorAll('video')).forEach(function (v) {
+          try { v.pause(); } catch (_) {}
+        });
+        updateHeaderTone();
+        return;
+      }
       slides = Array.prototype.slice.call(heroBanner.querySelectorAll('.hero-slide'));
       dots = Array.prototype.slice.call(heroBanner.querySelectorAll('.hero-dot'));
       counter = heroBanner.querySelector('.hero-counter');
@@ -1000,11 +1027,13 @@
         d.addEventListener('click', function () { goSlide(i); });
       });
       if (slides.length) goSlide(0);
+      updateHeaderTone();
     };
     refreshHeroBanner();
 
     /* 开场加载动画结束后，从第 1 个 Banner 的 0 秒重新开始播放视频与 6 秒进度条 */
     window.addEventListener('playtafa:loader-done', function () {
+      if (isHeroHidden()) return;
       heroBanner.classList.remove('is-paused');
       if (slides.length) {
         var firstVideo = slides[0].querySelector('video');
@@ -1730,6 +1759,291 @@
     });
   }
   initFilmPlayers();
+
+  /* ---------- 全站页脚：隐私政策与法律声明阅读弹窗 ---------- */
+  (function initLegalModal() {
+    var DEFAULT_LEGAL_DOCS = {
+      email: 'wanzhuantianmei@gmail.com',
+      privacy: {
+        title: '隐私政策',
+        updatedAt: '2026 年 12 月',
+        content: [
+          '欢迎访问 PlayTAFA（玩转天美）官方网站（以下简称「本站」），本站由 PlayTAFA 独立创意团队运营维护。我们重视你的个人隐私，本政策说明你在浏览本站及使用订阅功能时，我们如何收集、使用和保护相关信息。',
+          '',
+          '1. 我们收集的信息',
+          '- 主动浏览：仅浏览本站作品展示、视频、图文或下载自研试玩包时，我们不要求注册账号，也不会主动收集你的姓名、手机号等个人身份信息。',
+          '- 通讯订阅：当你自愿在页脚填写邮箱并点击「提交」时，我们会收集你的电子邮箱地址、订阅时间及提交时的来源页面路径，用于向你发送 PlayTAFA 的新作发布、展览活动与动态更新。',
+          '- 邮件联系：当你通过本站公布的联系邮箱（wanzhuantianmei@gmail.com）主动与我们沟通时，我们仅在回复咨询、项目或合作沟通的必要范围内使用你的来信信息。',
+          '',
+          '2. Cookie 与本地存储说明',
+          '- 本站前台不使用第三方广告追踪 Cookie 或跨站行为统计分析工具。',
+          '- 仅会在你的浏览器 sessionStorage 中记录本次访问是否已播放过开场加载动画，以优化浏览体验；该记录不含任何个人身份信息，关闭标签页后自动清除。',
+          '- 管理后台使用的身份认证 Cookie 仅面向站点管理员，不影响普通访客。',
+          '',
+          '3. 信息存储、共享与保护',
+          '- 你的订阅邮箱仅保存于本站自建服务端，不会出售、出租或用于与本站无关的商业推广。',
+          '- 除法律法规要求或经你明确同意外，我们不会向任何无关第三方共享你的邮箱信息。',
+          '',
+          '4. 外部平台链接',
+          '- 本站包含指向小红书、抖音、微信视频号及合作伙伴等第三方平台的链接。点击跳转后，你的访问将受对应第三方平台的隐私政策约束，建议你自行查阅其相关条款。',
+          '',
+          '5. 取消订阅与你的权利',
+          '- 你可以随时发送邮件至 wanzhuantianmei@gmail.com（主题注明「取消订阅」或「删除订阅信息」），要求查询、更正或彻底删除你的订阅邮箱，我们将在核实后尽快处理。',
+          '',
+          '6. 政策更新与联系我们',
+          '- 如本站后续新增功能涉及信息处理方式变更，我们会在此更新本政策。如有任何隐私相关疑问，请联系：wanzhuantianmei@gmail.com。'
+        ].join('\n')
+      },
+      legal: {
+        title: '法律声明',
+        updatedAt: '2026 年 12 月',
+        content: [
+          '1. 站点性质与主体说明',
+          '本站为 PlayTAFA（玩转天美）的官方作品展示与动态发布平台，实际归属为 PlayTAFA 独立创意团队，主要用于展示团队原创游戏、实验影像、AIGC 与数字艺术项目及相关资讯。',
+          '',
+          '2. 知识产权声明',
+          '- 除另有标注外，本站展示的原创游戏作品、试玩安装包、影片、实机画面、美术设定、文字内容、网页代码及「PlayTAFA / 玩转天美」品牌视觉标识，其著作权及其他知识产权均归 PlayTAFA 独立创意团队及相应创作者所有。',
+          '- 未经书面许可，任何单位或个人不得以商业目的复制、转载、镜像、二次分发、反编译本站作品，或将其用于商业模型训练。非商业性的媒体报道与学术引用请注明出处为「PlayTAFA（玩转天美）」并保留原始链接。',
+          '',
+          '3. AIGC 实验内容与第三方权利说明',
+          '- 本站部分动态影像与艺术实验项目结合了人工智能辅助生成（AIGC）技术，或基于公有领域艺术文献进行当代数字化再创作；涉及合作方名称、商标或参考艺术品的既有权利仍归原权利人所有。',
+          '- 若任何权利人认为本站展示的内容、署名或链接可能侵犯你的合法权益，请携带权属说明联系 wanzhuantianmei@gmail.com，我们核实后将第一时间更正、补充署名或删除处理。',
+          '',
+          '4. 游戏与文件下载免责声明',
+          '- 本站提供的游戏客户端、试玩版及项目原型多为团队阶段性创作或实验成果，均按「现状」提供。请通过本站官方页面下载，并在常规系统环境下运行；对于因第三方篡改分发、设备软硬件兼容性或不可抗力导致的任何间接损失，本站不承担超出法律规定范围的责任。',
+          '',
+          '5. 外部链接与服务变更',
+          '- 本站不对跳转后的第三方网站或社交平台（如小红书、抖音、微信视频号及外部合作站点）的内容合法性、准确性与安全性承担责任。',
+          '- 我们保留在不提前通知的情况下调整、更新或下线部分展示内容的权利。',
+          '',
+          '6. 适用法律',
+          '本声明的解释与适用均遵循中华人民共和国法律（不含冲突法规则）。'
+        ].join('\n')
+      }
+    };
+
+    var modalEl = null;
+    var activeTab = 'privacy';
+    var prevFocusEl = null;
+    var prevOverflow = '';
+
+    function escHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function linkifyEmails(escapedText) {
+      return escapedText.replace(/([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g, '<a href="mailto:$1">$1</a>');
+    }
+
+    function renderDocBodyHtml(rawText) {
+      var lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+      var out = [];
+      var listBuf = [];
+      var flushList = function () {
+        if (!listBuf.length) return;
+        out.push('<ul>' + listBuf.join('') + '</ul>');
+        listBuf = [];
+      };
+      lines.forEach(function (line) {
+        var trimmed = line.trim();
+        if (!trimmed) {
+          flushList();
+          return;
+        }
+        if (/^[-•]\s+/.test(trimmed)) {
+          var itemText = trimmed.replace(/^[-•]\s+/, '');
+          var colonIdx = itemText.indexOf('：');
+          if (colonIdx > 0 && colonIdx <= 18) {
+            var lead = escHtml(itemText.slice(0, colonIdx + 1));
+            var rest = linkifyEmails(escHtml(itemText.slice(colonIdx + 1)));
+            listBuf.push('<li><strong>' + lead + '</strong>' + rest + '</li>');
+          } else {
+            listBuf.push('<li>' + linkifyEmails(escHtml(itemText)) + '</li>');
+          }
+          return;
+        }
+        flushList();
+        if (/^(?:\d+[.、]|[一二三四五六七八九十]+、|##\s+)/.test(trimmed)) {
+          var headingText = trimmed.replace(/^##\s+/, '');
+          out.push('<h4>' + escHtml(headingText) + '</h4>');
+        } else {
+          out.push('<p>' + linkifyEmails(escHtml(trimmed)) + '</p>');
+        }
+      });
+      flushList();
+      return out.join('');
+    }
+
+    function getDocs() {
+      var live = window.__PLAYTAFA_LEGAL_DOCS__;
+      return {
+        email: (live && live.email) || DEFAULT_LEGAL_DOCS.email,
+        privacy: {
+          title: (live && live.privacy && live.privacy.title) || DEFAULT_LEGAL_DOCS.privacy.title,
+          updatedAt: (live && live.privacy && live.privacy.updatedAt) || DEFAULT_LEGAL_DOCS.privacy.updatedAt,
+          content: (live && live.privacy && live.privacy.content) || DEFAULT_LEGAL_DOCS.privacy.content
+        },
+        legal: {
+          title: (live && live.legal && live.legal.title) || DEFAULT_LEGAL_DOCS.legal.title,
+          updatedAt: (live && live.legal && live.legal.updatedAt) || DEFAULT_LEGAL_DOCS.legal.updatedAt,
+          content: (live && live.legal && live.legal.content) || DEFAULT_LEGAL_DOCS.legal.content
+        }
+      };
+    }
+
+    function ensureModal() {
+      if (modalEl) return modalEl;
+      modalEl = document.createElement('div');
+      modalEl.className = 'legal-modal';
+      modalEl.setAttribute('data-cursor', 'light');
+      modalEl.setAttribute('role', 'dialog');
+      modalEl.setAttribute('aria-modal', 'true');
+      modalEl.setAttribute('aria-labelledby', 'legal-modal-title');
+      modalEl.hidden = true;
+      modalEl.innerHTML =
+        '<div class="legal-modal__backdrop" data-legal-close></div>' +
+        '<div class="legal-modal__dialog" data-cursor="dark">' +
+          '<div class="legal-modal__head">' +
+            '<div class="legal-modal__tabs" role="tablist" aria-label="法律与隐私条款">' +
+              '<button type="button" class="legal-modal__tab" role="tab" data-legal-tab="privacy" aria-selected="false">隐私政策</button>' +
+              '<button type="button" class="legal-modal__tab" role="tab" data-legal-tab="legal" aria-selected="false">法律声明</button>' +
+            '</div>' +
+            '<button type="button" class="legal-modal__close" data-legal-close aria-label="关闭窗口">' +
+              '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
+                '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
+              '</svg>' +
+            '</button>' +
+          '</div>' +
+          '<div class="legal-modal__body">' +
+            '<div class="legal-modal__meta">' +
+              '<h2 id="legal-modal-title" class="legal-modal__title"></h2>' +
+              '<span class="legal-modal__date"></span>' +
+            '</div>' +
+            '<div class="legal-modal__content"></div>' +
+          '</div>' +
+          '<div class="legal-modal__foot">' +
+            '<span>PlayTAFA（玩转天美）· PlayTAFA 独立创意团队</span>' +
+            '<a class="legal-modal__mail" href="mailto:wanzhuantianmei@gmail.com">wanzhuantianmei@gmail.com</a>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(modalEl);
+
+      modalEl.addEventListener('click', function (e) {
+        if (e.target.closest('[data-legal-close]')) {
+          closeLegalModal();
+          return;
+        }
+        var tabBtn = e.target.closest('[data-legal-tab]');
+        if (tabBtn) {
+          var nextTab = tabBtn.getAttribute('data-legal-tab');
+          if (nextTab === 'privacy' || nextTab === 'legal') {
+            activeTab = nextTab;
+            renderLegalModalContent();
+            var bodyEl = modalEl.querySelector('.legal-modal__body');
+            if (bodyEl) bodyEl.scrollTop = 0;
+          }
+        }
+      });
+
+      return modalEl;
+    }
+
+    function renderLegalModalContent() {
+      if (!modalEl) return;
+      var docs = getDocs();
+      var doc = activeTab === 'legal' ? docs.legal : docs.privacy;
+      var tabs = modalEl.querySelectorAll('[data-legal-tab]');
+      Array.prototype.slice.call(tabs).forEach(function (btn) {
+        var key = btn.getAttribute('data-legal-tab');
+        var isActive = key === activeTab;
+        btn.classList.toggle('is-active', isActive);
+        btn.setAttribute('aria-selected', String(isActive));
+        if (key === 'privacy') btn.textContent = docs.privacy.title;
+        if (key === 'legal') btn.textContent = docs.legal.title;
+      });
+      var titleEl = modalEl.querySelector('.legal-modal__title');
+      var dateEl = modalEl.querySelector('.legal-modal__date');
+      var contentEl = modalEl.querySelector('.legal-modal__content');
+      var mailEl = modalEl.querySelector('.legal-modal__mail');
+      if (titleEl) titleEl.textContent = 'PlayTAFA ' + doc.title;
+      if (dateEl) {
+        dateEl.textContent = doc.updatedAt ? ('更新日期：' + doc.updatedAt) : '';
+        dateEl.hidden = !doc.updatedAt;
+      }
+      if (contentEl) contentEl.innerHTML = renderDocBodyHtml(doc.content);
+      if (mailEl && docs.email) {
+        mailEl.href = 'mailto:' + docs.email;
+        mailEl.textContent = docs.email;
+      }
+    }
+
+    function openLegalModal(tab) {
+      activeTab = tab === 'legal' ? 'legal' : 'privacy';
+      var el = ensureModal();
+      renderLegalModalContent();
+      if (!legalModalOpen) {
+        prevFocusEl = document.activeElement;
+        prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+      }
+      legalModalOpen = true;
+      el.hidden = false;
+      var bodyEl = el.querySelector('.legal-modal__body');
+      if (bodyEl) bodyEl.scrollTop = 0;
+      requestAnimationFrame(function () {
+        el.classList.add('is-open');
+      });
+      var closeBtn = el.querySelector('.legal-modal__close');
+      if (closeBtn) closeBtn.focus({ preventScroll: true });
+    }
+
+    closeLegalModal = function () {
+      if (!modalEl || !legalModalOpen) return;
+      legalModalOpen = false;
+      modalEl.classList.remove('is-open');
+      document.body.style.overflow = prevOverflow || '';
+      if (window.location.hash === '#privacy' || window.location.hash === '#legal') {
+        try {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        } catch (_) {}
+      }
+      setTimeout(function () {
+        if (!legalModalOpen && modalEl) modalEl.hidden = true;
+      }, 220);
+      if (prevFocusEl && typeof prevFocusEl.focus === 'function') {
+        try { prevFocusEl.focus({ preventScroll: true }); } catch (_) {}
+      }
+      prevFocusEl = null;
+    };
+
+    document.addEventListener('click', function (e) {
+      var link = e.target && e.target.closest ? e.target.closest('a[href="#privacy"], a[href="#legal"]') : null;
+      if (!link) return;
+      e.preventDefault();
+      var href = link.getAttribute('href');
+      openLegalModal(href === '#legal' ? 'legal' : 'privacy');
+    });
+
+    function checkHash() {
+      if (window.location.hash === '#privacy') openLegalModal('privacy');
+      else if (window.location.hash === '#legal') openLegalModal('legal');
+    }
+    window.addEventListener('hashchange', checkHash);
+    if (window.location.hash === '#privacy' || window.location.hash === '#legal') {
+      setTimeout(checkHash, 120);
+    }
+
+    window.PlayTAFA = window.PlayTAFA || {};
+    window.PlayTAFA.openLegalModal = openLegalModal;
+    window.PlayTAFA.closeLegalModal = closeLegalModal;
+    window.PlayTAFA.refreshLegalModal = function () {
+      if (modalEl && legalModalOpen) renderLegalModalContent();
+    };
+  })();
 
   /* ---------- 对外暴露动态刷新钩子（供 site-data.js / game.js / person.js 调用） ---------- */
   window.PlayTAFA = window.PlayTAFA || {};

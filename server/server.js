@@ -197,6 +197,17 @@ function normalizeGame(input, existingId) {
       href: String(downloadIn.href || '').trim()
     };
   }
+  const downloads = Array.isArray(input.downloads)
+    ? input.downloads
+        .filter((d) => d && typeof d === 'object' && (d.href || d.file || d.label))
+        .map((d) => ({
+          label: String(d.label || '下载游戏').trim(),
+          file: String(d.file || '').trim(),
+          size: String(d.size || '').trim(),
+          version: String(d.version || '').trim(),
+          href: String(d.href || '').trim()
+        }))
+    : [];
   return {
     id,
     title,
@@ -235,6 +246,7 @@ function normalizeGame(input, existingId) {
     video: String(input.video || '').trim(),
     poster: String(input.poster || input.heroImg || '').trim(),
     download,
+    downloads,
     packageDesc: String(input.packageDesc || '').trim(),
     features: Array.isArray(input.features)
       ? input.features
