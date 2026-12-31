@@ -337,7 +337,7 @@
     }
   });
 
-  /* ---------- 移动端半屏侧边抽屉菜单 ---------- */
+  /* ---------- 移动端半屏磨砂玻璃侧边抽屉菜单 ---------- */
   var burger = document.querySelector('.burger');
   var mnav = document.getElementById('mobile-nav');
   var mnavBackdrop = null;
@@ -346,6 +346,20 @@
     mnavBackdrop.className = 'mobile-nav-backdrop';
     mnavBackdrop.setAttribute('aria-hidden', 'true');
     mnav.parentNode.insertBefore(mnavBackdrop, mnav);
+
+    // 抽屉内置右上角关闭按钮（任意滚动位置都清晰可点）
+    if (!mnav.querySelector('.mobile-nav__top')) {
+      var topRow = document.createElement('div');
+      topRow.className = 'mobile-nav__top';
+      var closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'mobile-nav__close';
+      closeBtn.setAttribute('aria-label', '关闭导航菜单');
+      closeBtn.textContent = '✕';
+      closeBtn.addEventListener('click', function () { setMenu(false); });
+      topRow.appendChild(closeBtn);
+      mnav.insertBefore(topRow, mnav.firstChild);
+    }
 
     // 自动高亮当前页面对应的导航项
     var curFile = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
@@ -359,15 +373,22 @@
       if (isCur) a.classList.add('is-active');
     });
   }
+  function syncMobileNavGlassTone() {
+    if (!mnav) return;
+    var hdr = document.querySelector('.site-header');
+    var useDarkGlass = document.body.classList.contains('theme-game-detail') ||
+      Boolean(hdr && hdr.classList.contains('is-over-hero'));
+    mnav.classList.toggle('is-dark-glass', useDarkGlass);
+  }
   function setMenu(open) {
     if (!burger || !mnav) return;
+    if (open) syncMobileNavGlassTone();
     burger.setAttribute('aria-expanded', String(open));
     burger.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
     mnav.classList.toggle('is-open', open);
     mnav.setAttribute('aria-hidden', String(!open));
     if (mnavBackdrop) mnavBackdrop.classList.toggle('is-open', open);
     document.body.classList.toggle('is-mobile-nav-open', open);
-    document.body.style.overflow = open ? 'hidden' : '';
   }
   if (burger) {
     burger.addEventListener('click', function () {
@@ -390,8 +411,11 @@
     });
   }
 
-  /* 动态同步 iOS / Android 浏览器顶栏与底栏 theme-color，消除突兀蓝条 */
+  /* 动态同步 html/body 背景色与 theme-color，彻底消除 iOS Safari 顶栏/底栏蓝色色块 */
   function syncThemeColor(hex) {
+    if (!hex) return;
+    document.documentElement.style.backgroundColor = hex;
+    document.body.style.backgroundColor = hex;
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta && meta.getAttribute('content') !== hex) {
       meta.setAttribute('content', hex);
