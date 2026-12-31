@@ -72,6 +72,10 @@
         douyinUrl: '',
         weixinUrl: '',
         legalText: '法律声明',
+        icpNumber: '津ICP备2026021512号',
+        icpUrl: 'https://beian.miit.gov.cn/',
+        psbNumber: '',
+        psbUrl: 'https://beian.mps.gov.cn/',
         privacyTitle: '隐私政策',
         privacyUpdatedAt: '2026 年 12 月',
         privacyContent: '',
@@ -1687,6 +1691,10 @@
         douyinUrl: val('ft_douyinUrl'),
         weixinUrl: val('ft_weixinUrl'),
         legalText: val('ft_legalText'),
+        icpNumber: val('ft_icpNumber'),
+        icpUrl: val('ft_icpUrl') || 'https://beian.miit.gov.cn/',
+        psbNumber: val('ft_psbNumber'),
+        psbUrl: val('ft_psbUrl') || 'https://beian.mps.gov.cn/',
         privacyTitle: val('ft_privacyTitle') || '隐私政策',
         privacyUpdatedAt: val('ft_privacyUpdatedAt'),
         privacyContent: ($('[name="ft_privacyContent"]', form)?.value ?? '').trim(),
@@ -1764,6 +1772,14 @@
             <label class="field"><span>小红书主页链接</span><input type="url" name="ft_xiaohongshuUrl" value="${esc(g.footer.xiaohongshuUrl)}" /></label>
             <label class="field"><span>抖音主页链接</span><input type="url" name="ft_douyinUrl" value="${esc(g.footer.douyinUrl)}" /></label>
             <label class="field"><span>微信视频号链接</span><input type="url" name="ft_weixinUrl" value="${esc(g.footer.weixinUrl)}" /></label>
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <label class="field"><span>ICP 备案号（显示在全站页脚）</span><input type="text" name="ft_icpNumber" value="${esc(g.footer.icpNumber || '')}" placeholder="例如：津ICP备2026021512号" /></label>
+            <label class="field"><span>ICP 备案跳转链接</span><input type="url" name="ft_icpUrl" value="${esc(g.footer.icpUrl || 'https://beian.miit.gov.cn/')}" /></label>
+          </div>
+          <div class="grid-2" style="margin-top:10px;">
+            <label class="field"><span>公安联网备案号（可选，通过后填入）</span><input type="text" name="ft_psbNumber" value="${esc(g.footer.psbNumber || '')}" placeholder="例如：津公网安备 1201XXXXXXXXXX号" /></label>
+            <label class="field"><span>公安备案查询链接</span><input type="url" name="ft_psbUrl" value="${esc(g.footer.psbUrl || 'https://beian.mps.gov.cn/')}" /></label>
           </div>
         </div>
 

@@ -178,8 +178,37 @@
         setSocial('抖音', ft.douyinUrl);
         setSocial('微信视频号', ft.weixinUrl);
 
-        var legalLink = footerEl.querySelector('.legal a');
+        var legalLink = footerEl.querySelector('.legal a[href="#legal"]');
         if (legalLink && ft.legalText) legalLink.textContent = ft.legalText;
+
+        var linksUl = footerEl.querySelector('.legal__links') || footerEl.querySelector('.legal ul');
+        if (linksUl) {
+          var syncBeianLink = function (cls, text, url) {
+            var existing = linksUl.querySelector('a.' + cls);
+            var cleanText = String(text || '').trim();
+            if (!cleanText) {
+              if (existing && existing.parentElement) existing.parentElement.remove();
+              return;
+            }
+            if (!existing) {
+              var li = document.createElement('li');
+              existing = document.createElement('a');
+              existing.className = cls;
+              existing.target = '_blank';
+              existing.rel = 'noopener noreferrer';
+              li.appendChild(existing);
+              linksUl.appendChild(li);
+            }
+            existing.textContent = cleanText;
+            existing.href = String(url || '').trim() || (cls === 'legal__icp' ? 'https://beian.miit.gov.cn/' : 'https://beian.mps.gov.cn/');
+          };
+          if (ft.icpNumber !== undefined) {
+            syncBeianLink('legal__icp', ft.icpNumber, ft.icpUrl || 'https://beian.miit.gov.cn/');
+          }
+          if (ft.psbNumber !== undefined) {
+            syncBeianLink('legal__psb', ft.psbNumber, ft.psbUrl || 'https://beian.mps.gov.cn/');
+          }
+        }
       }
 
       window.__PLAYTAFA_LEGAL_DOCS__ = {

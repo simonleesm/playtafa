@@ -614,10 +614,16 @@ a.tag:hover {
 .legal__info {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
-.legal a { color: rgba(var(--bg-rgb), .75); }
-.legal a:hover { color: var(--bg); }
+.legal__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+.legal a { color: rgba(var(--bg-rgb), .78); transition: color .18s ease; }
+.legal a:hover { color: var(--bg); text-decoration: underline; text-underline-offset: 3px; }
 .footer-logo-stamp {
   display: inline-block;
   width: 64px;

@@ -83,6 +83,10 @@ const DEFAULT_SITE_CONTENT = {
       douyinUrl: 'https://www.douyin.com/user/MS4wLjABAAAA3hbirwEM8NOYO4p87GeJYP-Pa4oSOlwrjDagZQFL-UStniYENAgaC_cTo0xQMaPS?from_tab_name=main',
       weixinUrl: 'https://weixin.qq.com/sph/ARX86YnRXr',
       legalText: '法律声明',
+      icpNumber: '津ICP备2026021512号',
+      icpUrl: 'https://beian.miit.gov.cn/',
+      psbNumber: '',
+      psbUrl: 'https://beian.mps.gov.cn/',
       privacyTitle: '隐私政策',
       privacyUpdatedAt: '2026 年 12 月',
       privacyContent: [
