@@ -161,9 +161,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   background: var(--play-accent-hi);
 }
 
-/* 手机端与全屏态：隐藏桌面顶栏，切为不占空间的悬浮胶囊 */
+/* 手机端、全屏态或从详情页弹出的沉浸全屏态：隐藏桌面顶栏，切为不占空间的悬浮胶囊 */
 .pt-play-body.is-mobile-hud .play-hud,
-.pt-play-body.is-fullscreen .play-hud {
+.pt-play-body.is-fullscreen .play-hud,
+.pt-play-body.is-embedded .play-hud {
   display: none;
 }
 
@@ -262,7 +263,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font-size: 13px;
 }
 .pt-play-body.is-mobile-hud .play-update-banner,
-.pt-play-body.is-fullscreen .play-update-banner {
+.pt-play-body.is-fullscreen .play-update-banner,
+.pt-play-body.is-embedded .play-update-banner {
   top: calc(52px + var(--safe-t));
 }
 .play-update-banner__dot {

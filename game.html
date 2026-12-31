@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://www.playtafa.com/resources/images/games/tianmei-duel/pv-cover.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="resources/brand/favicon.svg" />
-  <link rel="stylesheet" href="style.css?v=60" />
+  <link rel="stylesheet" href="style.css?v=66" />
 </head>
 <body class="theme-game-detail has-hero-banner">
   <div class="cursor" aria-hidden="true"><div class="cursor__dot"></div></div>
@@ -178,6 +178,17 @@
     </figure>
   </div>
 
+  <!-- 全屏在线试玩舞台（点击「在线试玩」直接弹出真正全屏沉浸游玩） -->
+  <div id="gd-play-stage" class="gd-play-stage" hidden role="dialog" aria-modal="true" aria-label="全屏在线试玩">
+    <iframe
+      id="gd-play-iframe"
+      class="gd-play-stage__iframe"
+      title="PlayTAFA 全屏在线试玩"
+      allow="fullscreen; autoplay; gamepad; pointer-lock; accelerometer; gyroscope; clipboard-read; clipboard-write"
+      allowfullscreen
+    ></iframe>
+  </div>
+
   <footer id="contact" class="site-footer" data-cursor="light">
     <div class="footer-grid">
       <div class="wordmark" aria-label="PlayTAFA">
@@ -237,8 +248,8 @@
     </div>
   </footer>
 
-  <script src="site-data.js?v=31"></script>
-  <script src="game.js?v=28"></script>
+  <script src="site-data.js?v=33"></script>
+  <script src="game.js?v=29"></script>
   <script src="main.js?v=34"></script>
 </body>
 </html>

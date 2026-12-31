@@ -41,7 +41,8 @@ if ($ZipPaths -and $ZipPaths.Count -gt 0) {
   $candidates = @(
     'playtafa-site-final.zip',
     'playtafa-webgames-final.zip',
-    'playtafa-packages-final.zip'
+    'playtafa-packages-final.zip',
+    'playtafa-hotfix.zip'
   )
   foreach ($name in $candidates) {
     $full = Join-Path $binDir $name

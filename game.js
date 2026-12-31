@@ -276,6 +276,82 @@
 
   var videoObserver = null;
   var dlClickHandler = null;
+  var playBtnClickHandler = null;
+  var playStageBound = false;
+
+  function requestElFullscreen(el, preferLandscape) {
+    if (!el) return;
+    var req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+    if (req) {
+      try {
+        var res = req.call(el);
+        if (res && typeof res.then === 'function') {
+          res.then(function () {
+            if (preferLandscape && screen.orientation && typeof screen.orientation.lock === 'function') {
+              screen.orientation.lock('landscape').catch(function () {});
+            }
+          }).catch(function () {});
+        }
+      } catch (_) {}
+    }
+  }
+
+  function exitDocFullscreen() {
+    var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (isFs) {
+      var exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) {
+        try { exit.call(document); } catch (_) {}
+      }
+    }
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
+  }
+
+  function openFullscreenPlayStage(playUrl, preferLandscape) {
+    var stage = document.getElementById('gd-play-stage');
+    var iframe = document.getElementById('gd-play-iframe');
+    if (!stage || !iframe) {
+      window.location.href = playUrl;
+      return;
+    }
+    stage.hidden = false;
+    document.body.classList.add('is-play-stage-open');
+    document.body.style.overflow = 'hidden';
+
+    // 必须在当前用户点击事件同步触发 requestFullscreen，浏览器才会立刻弹成真正全屏
+    requestElFullscreen(stage, preferLandscape);
+
+    var sep = playUrl.indexOf('?') === -1 ? '?' : '&';
+    iframe.src = playUrl + sep + 'embed=1';
+    try { iframe.focus(); } catch (_) {}
+  }
+
+  function closeFullscreenPlayStage() {
+    var stage = document.getElementById('gd-play-stage');
+    var iframe = document.getElementById('gd-play-iframe');
+    exitDocFullscreen();
+    if (iframe) iframe.src = 'about:blank';
+    if (stage) stage.hidden = true;
+    document.body.classList.remove('is-play-stage-open');
+    document.body.style.overflow = '';
+  }
+
+  function bindPlayStageMessagesOnce() {
+    if (playStageBound) return;
+    playStageBound = true;
+    window.addEventListener('message', function (ev) {
+      if (ev.origin !== window.location.origin) return;
+      var msg = ev.data || {};
+      if (msg.type === 'playtafa:exit-play') {
+        closeFullscreenPlayStage();
+      } else if (msg.type === 'playtafa:toggle-fullscreen') {
+        var stage = document.getElementById('gd-play-stage');
+        var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (isFs) exitDocFullscreen();
+        else requestElFullscreen(stage, Boolean(msg.preferLandscape));
+      }
+    });
+  }
 
   function setText(id, val) {
     var el = document.getElementById(id);
@@ -354,6 +430,10 @@
       dlBtn.removeEventListener('click', dlClickHandler);
       dlClickHandler = null;
     }
+    if (playBtn && playBtnClickHandler) {
+      playBtn.removeEventListener('click', playBtnClickHandler);
+      playBtnClickHandler = null;
+    }
     if (dlHint) dlHint.hidden = true;
     if (subSepStatus) subSepStatus.hidden = true;
     if (dlPopover) dlPopover.hidden = true;
@@ -430,11 +510,20 @@
       });
     }
 
-    /* 1. 主按钮：网页在线试玩（点击直接进入全屏沉浸游玩舞台 play.html） */
+    /* 1. 主按钮：网页在线试玩（点击在当前用户手势内直接弹出全屏沉浸游玩舞台） */
+    bindPlayStageMessagesOnce();
     if (playBtn) {
       playBtn.hidden = !canWebPlay;
       if (canWebPlay) {
-        playBtn.href = 'play.html?id=' + encodeURIComponent(game.id || id);
+        var playHref = 'play.html?id=' + encodeURIComponent(game.id || id);
+        playBtn.href = playHref;
+        playBtnClickHandler = function (e) {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          var preferLand = Boolean(wp && wp.orientation === 'landscape' && clientPlat.isMobile);
+          openFullscreenPlayStage(playHref, preferLand);
+        };
+        playBtn.addEventListener('click', playBtnClickHandler);
       }
       if (playLabelEl) {
         playLabelEl.textContent = clientPlat.isMobile ? '手机在线试玩' : '在线试玩';

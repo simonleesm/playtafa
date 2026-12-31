@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+		<title>天美对决 · Tianmei Duel</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+html, body {
+	width: 100%;
+	height: 100%;
+	color: white;
+	background-color: #070a14;
+	overflow: hidden;
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+	font-family: "Alibaba PuHuiTi 2.0", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash {
+	position: absolute;
+	inset: 0;
+}
+
+#status {
+	background-color: #070a14;
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-end;
+	align-items: center;
+	padding-bottom: max(28px, env(safe-area-inset-bottom, 28px));
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+	z-index: 0;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: cover;
+	opacity: 0.42;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-panel {
+	position: relative;
+	z-index: 2;
+	width: min(440px, calc(100vw - 36px));
+	padding: 16px 20px;
+	border-radius: 16px;
+	background: rgba(7, 10, 20, 0.82);
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+	text-align: center;
+}
+
+#status-title {
+	font-size: 15px;
+	font-weight: 600;
+	color: #f4f7ff;
+	margin-bottom: 10px;
+}
+
+#status-progress {
+	display: none;
+	width: 100%;
+	height: 8px;
+	appearance: none;
+	border: 0;
+	border-radius: 999px;
+	overflow: hidden;
+	background: rgba(255, 255, 255, 0.14);
+}
+#status-progress::-webkit-progress-bar {
+	background: rgba(255, 255, 255, 0.14);
+	border-radius: 999px;
+}
+#status-progress::-webkit-progress-value {
+	background: linear-gradient(90deg, #3b82f6, #60a5fa);
+	border-radius: 999px;
+}
+#status-progress::-moz-progress-bar {
+	background: linear-gradient(90deg, #3b82f6, #60a5fa);
+	border-radius: 999px;
+}
+
+#status-sub {
+	margin-top: 8px;
+	font-size: 12px;
+	color: #9fb0d4;
+}
+
+#status-notice {
+	display: none;
+	background-color: rgba(127, 29, 29, 0.88);
+	border-radius: 12px;
+	border: 1px solid rgba(248, 113, 113, 0.45);
+	color: #fee2e2;
+	font-size: 13px;
+	line-height: 1.6;
+	padding: 12px 14px;
+	text-align: center;
+	margin-top: 10px;
+}
+		</style>
+		<link rel="icon" type="image/svg+xml" href="../../../../resources/brand/favicon.svg" />
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="splash.jpg" alt="">
+			<div id="status-panel">
+				<div id="status-title">正在加载《天美对决》…</div>
+				<progress id="status-progress"></progress>
+				<div id="status-sub">首次加载资源包约 215 MB，加载完成后浏览器将自动缓存</div>
+				<div id="status-notice"></div>
+			</div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const ptParams = new URLSearchParams(window.location.search);
+const ptPlatform = (ptParams.get('pt_platform') || '').toLowerCase();
+const ptUa = navigator.userAgent || '';
+const ptIsMobile = ptPlatform === 'mobile' || (
+	ptPlatform !== 'windows' && ptPlatform !== 'desktop' && (
+		/Android|iPhone|iPad|iPod|Mobile/i.test(ptUa) ||
+		(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+		Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && Math.min(window.innerWidth, window.innerHeight) <= 900)
+	)
+);
+
+const GODOT_CONFIG = {
+	"args": ptIsMobile ? ["--", "--touch-preview"] : [],
+	"canvasResizePolicy": 2,
+	"emscriptenPoolSize": ptIsMobile ? 4 : 8,
+	"ensureCrossOriginIsolationHeaders": false,
+	"executable": "index",
+	"experimentalVK": false,
+	"fileSizes": {"index.pck": 187231976, "index.wasm": 37700666},
+	"focusCanvas": true,
+	"gdextensionLibs": [],
+	"godotPoolSize": ptIsMobile ? 2 : 4
+};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusTitle = document.getElementById('status-title');
+	const statusProgress = document.getElementById('status-progress');
+	const statusSub = document.getElementById('status-sub');
+	const statusNotice = document.getElementById('status-notice');
+
+	if (statusTitle) {
+		statusTitle.textContent = ptIsMobile
+			? '正在加载《天美对决》· 手机触控版'
+			: '正在加载《天美对决》· 桌面键鼠版';
+	}
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		let msg = err instanceof Error ? err.message : (typeof err === 'string' ? err : '游戏启动失败，请刷新重试。');
+		if (ptIsMobile && /memory|oom|webgl|context|fetch|abort/i.test(msg)) {
+			msg += '\n提示：当前手机浏览器内存或 WebGL 受限，建议更换 Chrome / Edge 浏览器，或返回游戏详情页下载 Android 客户端安装包获得最佳帧率。';
+		}
+		setStatusNotice(msg);
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		const missingMsg = '当前浏览器暂不支持运行《天美对决》网页版，缺少能力：\n' + missing.join(', ') +
+			(ptIsMobile ? '\n请使用新版 Chrome / Safari / 系统浏览器打开，或下载客户端安装包。' : '');
+		displayFailureNotice(missingMsg);
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+					const pct = Math.min(100, Math.round((current / total) * 100));
+					const curMb = (current / 1048576).toFixed(1);
+					const totMb = (total / 1048576).toFixed(1);
+					if (statusSub) {
+						statusSub.textContent = pct >= 100
+							? '资源加载完成，正在初始化游戏引擎…'
+							: ('已下载 ' + curMb + ' / ' + totMb + ' MB（' + pct + '%）· 首次加载后会自动缓存');
+					}
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>

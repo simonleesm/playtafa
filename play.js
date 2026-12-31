@@ -7,6 +7,7 @@
   var params = new URLSearchParams(window.location.search);
   var gameId = String(params.get('id') || '').trim();
   var forcedMode = String(params.get('mode') || '').trim().toLowerCase();
+  var isEmbedded = params.get('embed') === '1' && window.parent && window.parent !== window;
 
   var state = {
     game: null,
@@ -114,9 +115,10 @@
     var useMobileHud = dev.mode === 'mobile';
     document.body.classList.toggle('is-mobile-hud', useMobileHud);
     document.body.classList.toggle('is-fullscreen', isFs);
+    document.body.classList.toggle('is-embedded', isEmbedded);
 
     var floatWrap = $('play-float-wrap');
-    if (floatWrap) floatWrap.hidden = !(useMobileHud || isFs);
+    if (floatWrap) floatWrap.hidden = !(useMobileHud || isFs || isEmbedded);
 
     var platLabel = $('play-platform-label');
     if (platLabel) platLabel.textContent = dev.displayLabel;
@@ -150,6 +152,12 @@
   }
 
   function toggleFullscreen(preferLandscape) {
+    if (isEmbedded) {
+      try {
+        window.parent.postMessage({ type: 'playtafa:toggle-fullscreen', preferLandscape: Boolean(preferLandscape) }, window.location.origin);
+        return;
+      } catch (_) {}
+    }
     var root = document.documentElement;
     var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
     if (isFs) {
@@ -345,10 +353,7 @@
     syncHudForDevice();
     showToast('已切换为：' + state.device.displayLabel);
     if (state.game && state.webPlay && state.webPlay.enabled) {
-      var nextEntry = pickEntryUrl(state.webPlay, state.device);
-      if (nextEntry !== state.activeEntryUrl) {
-        launchGame(state.game, false);
-      }
+      launchGame(state.game, false);
     }
   }
 
@@ -404,6 +409,22 @@
     $('play-orient-close-btn').addEventListener('click', function () {
       state.orientDismissed = true;
       $('play-orient-tip').hidden = true;
+    });
+  }
+
+  /* 嵌入式全屏舞台中点击「返回/退出」时直接关闭父层全屏舞台 */
+  if (isEmbedded) {
+    ['play-back-btn', 'play-float-back', 'play-fallback-back'].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        try {
+          window.parent.postMessage({ type: 'playtafa:exit-play' }, window.location.origin);
+        } catch (_) {
+          window.location.href = el.href;
+        }
+      });
     });
   }
 

@@ -55,6 +55,20 @@ if ($LASTEXITCODE -ne 0) {
   exit 1
 }
 
+# 自动同步仓库内置的轻量网页游戏启动器补丁（如 mobile 触控参数修复）
+$patchRoot = Join-Path $ProjectRoot 'deploy\webgame-patches'
+if (Test-Path $patchRoot) {
+  Get-ChildItem -Path $patchRoot -Recurse -File | ForEach-Object {
+    $rel = $_.FullName.Substring($patchRoot.Length).TrimStart('\', '/')
+    $dest = Join-Path (Join-Path $ProjectRoot 'uploads\webgames') $rel
+    $destDir = Split-Path -Parent $dest
+    if (Test-Path $destDir) {
+      Copy-Item $_.FullName $dest -Force
+      Write-Host "[补丁] 已同步网页游戏启动器：$rel" -ForegroundColor Cyan
+    }
+  }
+}
+
 Write-Host '[2/3] 正在重启 PlayTAFA-Web 服务...' -ForegroundColor Yellow
 Stop-ScheduledTask -TaskName 'PlayTAFA-Web' -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 1
