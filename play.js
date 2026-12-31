@@ -531,10 +531,27 @@
         var a = document.createElement('a');
         var u = String(d.href);
         if (u.indexOf('uploads/') === 0 && u.indexOf('download=1') === -1) {
-          u += (u.indexOf('?') === -1 ? '?' : '&') + 'download=1' + (d.file ? '&name=' + encodeURIComponent(d.file) : '');
+          u += (u.indexOf('?') === -1 ? '?' : '&') + 'download=1' +
+            (manifest && manifest.id ? '&game=' + encodeURIComponent(manifest.id) : '') +
+            (d.file ? '&name=' + encodeURIComponent(d.file) : '');
         }
         a.href = u;
         a.setAttribute('download', d.file || '');
+        if (/^https?:\/\//i.test(u) && window.location.protocol !== 'file:') {
+          a.addEventListener('click', function () {
+            try {
+              var json = JSON.stringify({
+                event: 'external_download',
+                gameId: (manifest && manifest.id) || gameId || '',
+                label: d.label || d.file || '外链下载',
+                href: u
+              });
+              if (navigator.sendBeacon) {
+                navigator.sendBeacon('/api/analytics/beacon', new Blob([json], { type: 'application/json' }));
+              }
+            } catch (_) {}
+          });
+        }
         a.className = idx === 0 ? 'play-pill play-pill--primary' : 'play-pill play-pill--ghost';
         a.textContent = (idx === 0 ? '推荐下载：' : '') + (d.label || '下载客户端') + (d.size ? ' (' + d.size + ')' : '');
         actions.appendChild(a);
@@ -756,6 +773,55 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && state.activeEntryUrl) checkForHotUpdate(false);
   });
+
+  /* 轻量级游玩停留时长与在线心跳信标（无 Cookie，不重复计 PV） */
+  (function initPlayBeacon() {
+    if (window.location.protocol === 'file:' || window.__PT_BEACON_INIT__) return;
+    window.__PT_BEACON_INIT__ = 1;
+    var activeSince = document.hidden ? 0 : Date.now();
+    var pagePath = (window.location.pathname || '/play.html') + (window.location.search || '');
+
+    function send(payload) {
+      try {
+        var json = JSON.stringify(payload);
+        if (navigator.sendBeacon) {
+          var blob = new Blob([json], { type: 'application/json' });
+          if (navigator.sendBeacon('/api/analytics/beacon', blob)) return;
+        }
+        fetch('/api/analytics/beacon', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: json,
+          keepalive: true
+        }).catch(function () {});
+      } catch (_) {}
+    }
+
+    function flushDwell() {
+      if (!activeSince) return;
+      var elapsed = Date.now() - activeSince;
+      activeSince = 0;
+      if (elapsed >= 1000) {
+        send({ path: pagePath, durationMs: elapsed });
+      }
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        flushDwell();
+      } else {
+        activeSince = Date.now();
+        send({ path: pagePath, heartbeat: true });
+      }
+    });
+    window.addEventListener('pagehide', flushDwell);
+
+    setInterval(function () {
+      if (!document.hidden) {
+        send({ path: pagePath, heartbeat: true });
+      }
+    }, 90000);
+  })();
 
   /* 启动入口 */
   syncHudForDevice();

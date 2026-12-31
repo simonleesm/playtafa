@@ -94,6 +94,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $protectedPatterns = @(
   'server/config.json',
   'server/subscribers.json',
+  'server/analytics/',
   'deploy/caddy-data/',
   'deploy/caddy-config/',
   'logs/'

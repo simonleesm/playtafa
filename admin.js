@@ -131,6 +131,14 @@
     uploads: { items: [], totalFormatted: '0 B' },
     subscribers: { items: [], total: 0 },
     mailConfig: { enabled: false, host: 'smtp.qq.com', port: 465, secure: true, user: '', hasPass: false, toEmail: 'wanzhuantianmei@gmail.com' },
+    analytics: null,
+    analyticsRange: '7d',
+    analyticsChartMode: 'area',
+    analyticsGameSort: 'heat',
+    analyticsRecentFilter: 'all',
+    analyticsBrowserTab: 'browsers',
+    analyticsAutoRefresh: true,
+    analyticsTimer: null,
     editor: null, // { type: 'game'|'film'|'person', isNew: bool, originalId: string, draft: object }
     homeDraft: null,
     profileDraft: null,
@@ -504,16 +512,18 @@
   }
 
   async function refreshAllData() {
-    const [siteData, uploadsData, subsData, mailCfg] = await Promise.all([
+    const [siteData, uploadsData, subsData, mailCfg, analyticsData] = await Promise.all([
       api('/api/site-data'),
       api('/api/uploads'),
       api('/api/subscribers').catch(() => ({ items: [], total: 0 })),
-      api('/api/mail/config').catch(() => state.mailConfig)
+      api('/api/mail/config').catch(() => state.mailConfig),
+      api('/api/analytics/summary?range=' + encodeURIComponent(state.analyticsRange || '7d')).catch(() => null)
     ]);
     state.data = siteData;
     state.uploads = uploadsData;
     state.subscribers = subsData || { items: [], total: 0 };
     if (mailCfg) state.mailConfig = mailCfg;
+    if (analyticsData) state.analytics = analyticsData;
     const sc = getSiteContent();
     if (!sectionStage.home.dirty && !sectionStage.home.saved) {
       state.homeDraft = JSON.parse(JSON.stringify(sc.home));
@@ -528,12 +538,58 @@
       state.festivalsDraft = JSON.parse(JSON.stringify(sc.festivals));
     }
     syncSidebarCounts();
+    syncAnalyticsBadge();
     const countSubsEl = $('#count-subscribers');
     if (countSubsEl) countSubsEl.textContent = (state.subscribers.items || []).length;
     $('#count-uploads').textContent = uploadsData.items.length;
     $('#sync-status').textContent = `已同步 · ${new Date(siteData.updatedAt || Date.now()).toLocaleTimeString('zh-CN', { hour12: false })}`;
     syncNavPendingDots();
     renderCurrentTab();
+  }
+
+  function formatCompactCount(n) {
+    const v = Number(n) || 0;
+    if (v >= 10000) return (v / 10000).toFixed(1).replace(/\.0$/, '') + 'w';
+    if (v >= 1000) return (v / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+    return String(v);
+  }
+
+  function syncAnalyticsBadge() {
+    const el = $('#count-analytics-today');
+    if (!el) return;
+    const todayPv = state.analytics && state.analytics.meta ? state.analytics.meta.todayPv : 0;
+    el.textContent = formatCompactCount(todayPv);
+    el.title = `今日累计页面浏览量：${todayPv}`;
+  }
+
+  function stopAnalyticsTimer() {
+    if (state.analyticsTimer) {
+      clearInterval(state.analyticsTimer);
+      state.analyticsTimer = null;
+    }
+  }
+
+  function syncAnalyticsTimer() {
+    stopAnalyticsTimer();
+    if (state.tab === 'analytics' && state.analyticsAutoRefresh) {
+      state.analyticsTimer = setInterval(() => {
+        if (state.tab === 'analytics' && !document.hidden) {
+          refreshAnalytics(true);
+        }
+      }, 30000);
+    }
+  }
+
+  async function refreshAnalytics(silent) {
+    try {
+      const data = await api('/api/analytics/summary?range=' + encodeURIComponent(state.analyticsRange || '7d'));
+      state.analytics = data;
+      syncAnalyticsBadge();
+      if (state.tab === 'analytics') renderAnalyticsPanel();
+      if (!silent) toast('访问统计数据已刷新');
+    } catch (err) {
+      if (!silent) toast(err.message, 'err');
+    }
   }
 
   function syncSidebarCounts() {
@@ -726,6 +782,7 @@
     profile: { title: '工作室简介页编辑', desc: '自由增删、拖拽排序工作室简介页（profile.html）的文字段落、巨幅引语、大合照与展示视频。', btn: '' },
     global: { title: '全站导航、开场动画与页脚', desc: '统一管理品牌名、顶部菜单、开场加载动画文案、各页标题副标题、联系邮箱与社媒外链。', btn: '' },
     festivals: { title: '季节与节日彩蛋管理', desc: '按季节或节日一键开关克制的氛围动效与物理微互动（当前内置冬日初雪、新年春节双主题，预留毕业季等拓展位）。', btn: '' },
+    analytics: { title: '网站访问量监测', desc: '实时监测官网浏览量（PV）、独立访客（UV）、网页即玩与安装包下载热度、来源渠道及设备分布（无 Cookie 隐私脱敏）。', btn: '导出统计报表 (CSV)' },
     subscribers: { title: '订阅用户与邮箱提醒', desc: '查看官网页脚收集的全部订阅邮箱，支持一键复制/导出 CSV，并可配置 SMTP 实时邮件提醒到你的个人邮箱。', btn: '导出 CSV 名单' },
     uploads: { title: '上传资源库', desc: '查看已上传到 uploads/ 目录的安装包、实机视频与图片素材，支持一键复制路径与清理。', btn: '' },
     settings: { title: '系统与迁云设置', desc: '修改后台登录密码、备份数据配置，查看后续无缝迁移云端对象存储的路径。', btn: '' }
@@ -734,7 +791,7 @@
   function switchTab(tab) {
     state.tab = tab;
     $$('.nav-item').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === tab));
-    ['home', 'games', 'films', 'news', 'people', 'profile', 'global', 'festivals', 'subscribers', 'uploads', 'settings'].forEach((k) => {
+    ['home', 'games', 'films', 'news', 'people', 'profile', 'global', 'festivals', 'analytics', 'subscribers', 'uploads', 'settings'].forEach((k) => {
       const el = $('#panel-' + k);
       if (el) el.hidden = k !== tab;
     });
@@ -748,7 +805,13 @@
     } else {
       addBtn.hidden = true;
     }
-    renderCurrentTab();
+    syncAnalyticsTimer();
+    if (tab === 'analytics') {
+      renderCurrentTab();
+      refreshAnalytics(true);
+    } else {
+      renderCurrentTab();
+    }
   }
 
   function renderCurrentTab() {
@@ -760,6 +823,7 @@
     if (state.tab === 'profile') renderProfileEditor();
     if (state.tab === 'global') renderGlobalEditor();
     if (state.tab === 'festivals') renderFestivalsEditor();
+    if (state.tab === 'analytics') renderAnalyticsPanel();
     if (state.tab === 'subscribers') renderSubscribersPanel();
     if (state.tab === 'uploads') renderUploadsList();
   }
@@ -2046,8 +2110,13 @@
     }
     wrap.innerHTML = games.map((g, idx) => {
       const thumb = g.heroImg || g.poster || g.coverImg || '';
-      const hasDownload = g.download && g.download.href;
+      const hasDownload = (Array.isArray(g.downloads) && g.downloads.some((d) => d && d.href)) || Boolean(g.download && g.download.href);
+      const hasWebPlay = Boolean(g.webPlay && g.webPlay.enabled);
       const dlInfo = g.download ? `${g.download.file || '安装包'} ${g.download.size ? '(' + g.download.size + ')' : ''}` : '';
+      const gTotals = state.analytics && state.analytics.meta && state.analytics.meta.perGameTotals
+        ? state.analytics.meta.perGameTotals[g.id]
+        : null;
+      const showStatsPill = Boolean(gTotals && (hasWebPlay || hasDownload || gTotals.webplays > 0 || gTotals.downloads > 0));
       return `
         <article class="item-row">
           ${DRAG_GRIP_SVG}
@@ -2064,7 +2133,9 @@
             <div class="pill-row">
               ${g.featuredInHero ? '<span class="tag-pill tag-pill--blue">首页轮播 Banner</span>' : ''}
               ${g.featuredOnHome ? '<span class="tag-pill tag-pill--amber">首页主打新作</span>' : ''}
+              ${hasWebPlay ? `<span class="tag-pill tag-pill--green">网页即玩${g.webPlay.version ? ' · v' + esc(g.webPlay.version) : ''}</span>` : ''}
               ${hasDownload ? `<span class="tag-pill tag-pill--green">可下载 · ${esc(dlInfo)}</span>` : (g.download ? `<span class="tag-pill">待填直链 · ${esc(dlInfo)}</span>` : '')}
+              ${showStatsPill ? `<button type="button" class="tag-pill tag-pill--stats" data-jump-tab="analytics" title="点击进入「访问统计」查看详细趋势与明细">累计试玩 ${formatInt(gTotals.webplays)} · 下载 ${formatInt(gTotals.downloads)}</button>` : ''}
               <span class="tag-pill">${esc(g.year || '')}</span>
               <span class="tag-pill">${esc(g.genre || g.listMeta || '')}</span>
             </div>
@@ -2327,6 +2398,846 @@
   }
 
   /* ---------------- 3.7 订阅用户与 SMTP 邮件提醒面板 ---------------- */
+  /* ---------------- 3.68 网站访问量监测与统计看板 ---------------- */
+  function formatInt(n) {
+    return (Number(n) || 0).toLocaleString('zh-CN');
+  }
+
+  function formatDwellSec(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    if (!s) return '—';
+    if (s < 60) return `${s} 秒`;
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return rem ? `${m} 分 ${rem} 秒` : `${m} 分钟`;
+  }
+
+  function formatDeltaBadge(delta) {
+    if (delta === null || delta === undefined || Number.isNaN(Number(delta))) return '';
+    const v = Number(delta);
+    if (v > 0) return `<span class="kpi-delta kpi-delta--up" title="较上一周期环比增长">↑ +${v}%</span>`;
+    if (v < 0) return `<span class="kpi-delta kpi-delta--down" title="较上一周期环比变化">↓ ${v}%</span>`;
+    return `<span class="kpi-delta kpi-delta--flat" title="与上一周期持平">持平 0%</span>`;
+  }
+
+  function formatDeviceLabel(dev) {
+    if (dev === 'desktop') return '桌面端';
+    if (dev === 'mobile') return '手机端';
+    if (dev === 'tablet') return '平板端';
+    return dev || '其他';
+  }
+
+  function formatRelativeTs(ts) {
+    const diffSec = Math.max(0, Math.floor((Date.now() - Number(ts || 0)) / 1000));
+    if (diffSec < 15) return '刚刚';
+    if (diffSec < 60) return `${diffSec} 秒前`;
+    if (diffSec < 3600) return `${Math.floor(diffSec / 60)} 分钟前`;
+    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} 小时前`;
+    const d = new Date(ts);
+    return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function renderAnalyticsChart(container, series, mode) {
+    if (!container) return;
+    const list = Array.isArray(series) ? series : [];
+    if (!list.length) {
+      container.innerHTML = '<div class="analytics-empty-inline">暂无趋势数据</div>';
+      return;
+    }
+
+    const W = 880;
+    const H = 260;
+    const padL = 44;
+    const padR = 18;
+    const padT = 18;
+    const padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const rawMax = Math.max(
+      0,
+      ...list.map((d) => Math.max(d.pv || 0, d.uv || 0, (d.webplays || 0) + (d.downloads || 0)))
+    );
+    const niceMax = rawMax <= 4 ? 4 : Math.ceil(rawMax / 4) * 4;
+    const yTicks = [0, 0.25, 0.5, 0.75, 1].map((r) => Math.round(niceMax * r));
+
+    const n = list.length;
+    const xAt = (i) => {
+      if (n === 1) return padL + plotW / 2;
+      if (mode === 'bar') return padL + ((i + 0.5) / n) * plotW;
+      return padL + (i / (n - 1)) * plotW;
+    };
+    const yAt = (v) => padT + plotH - (Math.max(0, v) / niceMax) * plotH;
+
+    // 稀疏 X 轴刻度避免重叠
+    const maxLabels = n <= 10 ? n : 9;
+    const step = Math.max(1, Math.ceil((n - 1) / Math.max(1, maxLabels - 1)));
+    const xLabelIndices = new Set([0, n - 1]);
+    for (let i = 0; i < n; i += step) xLabelIndices.add(i);
+
+    let gridSvg = '';
+    yTicks.forEach((tv) => {
+      const y = yAt(tv);
+      gridSvg += `<line class="chart-grid-line" x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" />`;
+      gridSvg += `<text class="chart-axis-text" x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${tv}</text>`;
+    });
+
+    let xAxisSvg = '';
+    list.forEach((d, i) => {
+      if (!xLabelIndices.has(i)) return;
+      const x = xAt(i);
+      const anchor = i === 0 ? 'start' : (i === n - 1 ? 'end' : 'middle');
+      xAxisSvg += `<text class="chart-axis-text" x="${x.toFixed(1)}" y="${H - 10}" text-anchor="${anchor}">${esc(d.label)}</text>`;
+    });
+
+    let dataSvg = '';
+    if (mode === 'bar') {
+      const slotW = plotW / Math.max(1, n);
+      const barW = Math.max(3, Math.min(18, slotW * 0.34));
+      const gap = Math.max(1, Math.min(4, slotW * 0.08));
+      list.forEach((d, i) => {
+        const cx = xAt(i);
+        const pvH = (Math.max(0, d.pv || 0) / niceMax) * plotH;
+        const uvH = (Math.max(0, d.uv || 0) / niceMax) * plotH;
+        const op = d.isFuture ? '0.28' : '0.92';
+        if (pvH > 0) {
+          dataSvg += `<rect x="${(cx - barW - gap / 2).toFixed(1)}" y="${(padT + plotH - pvH).toFixed(1)}" width="${barW.toFixed(1)}" height="${pvH.toFixed(1)}" rx="3" fill="var(--accent)" opacity="${op}" />`;
+        }
+        if (uvH > 0) {
+          dataSvg += `<rect x="${(cx + gap / 2).toFixed(1)}" y="${(padT + plotH - uvH).toFixed(1)}" width="${barW.toFixed(1)}" height="${uvH.toFixed(1)}" rx="3" fill="#10b981" opacity="${op}" />`;
+        }
+      });
+    } else {
+      const pvPts = list.map((d, i) => `${xAt(i).toFixed(1)},${yAt(d.pv || 0).toFixed(1)}`);
+      const uvPts = list.map((d, i) => `${xAt(i).toFixed(1)},${yAt(d.uv || 0).toFixed(1)}`);
+      const baselineY = (padT + plotH).toFixed(1);
+      const areaD = `M ${xAt(0).toFixed(1)},${baselineY} L ${pvPts.join(' L ')} L ${xAt(n - 1).toFixed(1)},${baselineY} Z`;
+      const uvAreaD = `M ${xAt(0).toFixed(1)},${baselineY} L ${uvPts.join(' L ')} L ${xAt(n - 1).toFixed(1)},${baselineY} Z`;
+
+      dataSvg += `<path d="${areaD}" fill="url(#ptPvGrad)" />`;
+      dataSvg += `<path d="${uvAreaD}" fill="url(#ptUvGrad)" />`;
+      dataSvg += `<polyline fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" points="${pvPts.join(' ')}" />`;
+      dataSvg += `<polyline fill="none" stroke="#10b981" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="0" points="${uvPts.join(' ')}" />`;
+
+      // 数据点与互动标记（数据稀疏时显示常驻点）
+      list.forEach((d, i) => {
+        const cx = xAt(i).toFixed(1);
+        const eng = (d.webplays || 0) + (d.downloads || 0);
+        if (n <= 31 && (d.pv > 0 || n <= 10)) {
+          dataSvg += `<circle cx="${cx}" cy="${yAt(d.pv || 0).toFixed(1)}" r="3" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" />`;
+        }
+        if (eng > 0) {
+          dataSvg += `<circle cx="${cx}" cy="${yAt(eng).toFixed(1)}" r="3.4" fill="#f59e0b" stroke="var(--surface)" stroke-width="1.5" />`;
+        }
+      });
+    }
+
+    // 交互透明命中柱
+    const hitW = plotW / Math.max(1, n);
+    let hitsSvg = '';
+    list.forEach((d, i) => {
+      const cx = xAt(i);
+      const rx = mode === 'bar' ? (padL + i * hitW) : Math.max(padL, cx - hitW / 2);
+      const rw = Math.min(W - padR - rx, hitW);
+      hitsSvg += `<rect data-chart-idx="${i}" x="${rx.toFixed(1)}" y="${padT}" width="${Math.max(4, rw).toFixed(1)}" height="${plotH}" fill="transparent" style="cursor:crosshair;" />`;
+    });
+
+    container.innerHTML = `
+      <svg class="analytics-chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="网站访问量趋势图">
+        <defs>
+          <linearGradient id="ptPvGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.01" />
+          </linearGradient>
+          <linearGradient id="ptUvGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#10b981" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#10b981" stop-opacity="0.01" />
+          </linearGradient>
+        </defs>
+        ${gridSvg}
+        ${dataSvg}
+        <line class="chart-hover-line" id="pt-chart-vline" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" />
+        <circle id="pt-chart-dot-pv" cx="0" cy="0" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2.5" style="opacity:0;pointer-events:none;" />
+        <circle id="pt-chart-dot-uv" cx="0" cy="0" r="4.5" fill="#10b981" stroke="var(--surface)" stroke-width="2" style="opacity:0;pointer-events:none;" />
+        ${xAxisSvg}
+        ${hitsSvg}
+      </svg>
+      <div class="chart-tooltip" id="pt-chart-tooltip"></div>
+      ${rawMax === 0 ? '<p class="muted" style="text-align:center;margin-top:6px;">当前周期尚无访问趋势记录，打开前台官网任意页面即可实时采集并显示。</p>' : ''}`;
+
+    const tooltip = $('#pt-chart-tooltip', container);
+    const vline = $('#pt-chart-vline', container);
+    const dotPv = $('#pt-chart-dot-pv', container);
+    const dotUv = $('#pt-chart-dot-uv', container);
+
+    function showTip(idx) {
+      const d = list[idx];
+      if (!d || !tooltip) return;
+      const cx = xAt(idx);
+      const pvY = yAt(d.pv || 0);
+      const uvY = yAt(d.uv || 0);
+      if (vline) {
+        vline.setAttribute('x1', cx.toFixed(1));
+        vline.setAttribute('x2', cx.toFixed(1));
+        vline.style.opacity = '1';
+      }
+      if (dotPv) {
+        dotPv.setAttribute('cx', cx.toFixed(1));
+        dotPv.setAttribute('cy', pvY.toFixed(1));
+        dotPv.style.opacity = '1';
+      }
+      if (dotUv) {
+        dotUv.setAttribute('cx', cx.toFixed(1));
+        dotUv.setAttribute('cy', uvY.toFixed(1));
+        dotUv.style.opacity = '1';
+      }
+      tooltip.innerHTML = `
+        <div class="chart-tooltip__time">${esc(d.key)}${d.isFuture ? '（未到时段）' : ''}</div>
+        <div class="chart-tooltip__row"><span>页面浏览 (PV)</span><strong>${formatInt(d.pv)}</strong></div>
+        <div class="chart-tooltip__row"><span>独立访客 (UV)</span><strong>${formatInt(d.uv)}</strong></div>
+        <div class="chart-tooltip__row"><span>网页即玩启动</span><strong>${formatInt(d.webplays)}</strong></div>
+        <div class="chart-tooltip__row"><span>安装包下载</span><strong>${formatInt(d.downloads)}</strong></div>`;
+      const pctX = cx / W;
+      const wrapW = container.clientWidth || 700;
+      const pxX = pctX * wrapW;
+      const leftPx = pctX > 0.62 ? Math.max(8, pxX - 196) : Math.min(wrapW - 196, pxX + 16);
+      tooltip.style.left = `${Math.round(leftPx)}px`;
+      tooltip.classList.add('is-visible');
+    }
+
+    function hideTip() {
+      if (vline) vline.style.opacity = '0';
+      if (dotPv) dotPv.style.opacity = '0';
+      if (dotUv) dotUv.style.opacity = '0';
+      if (tooltip) tooltip.classList.remove('is-visible');
+    }
+
+    $$('[data-chart-idx]', container).forEach((rect) => {
+      rect.addEventListener('mouseenter', () => showTip(Number(rect.dataset.chartIdx)));
+      rect.addEventListener('click', () => showTip(Number(rect.dataset.chartIdx)));
+    });
+    container.addEventListener('mouseleave', hideTip);
+  }
+
+  function renderRankBars(items, barClass, emptyText) {
+    if (!items || !items.length) {
+      return `<div class="analytics-empty-inline">${esc(emptyText || '暂无数据')}</div>`;
+    }
+    const maxCount = Math.max(1, ...items.map((x) => x.count || 0));
+    return `
+      <div class="rank-list">
+        ${items.map((item) => {
+          const widthPct = Math.max(2, Math.round(((item.count || 0) / maxCount) * 100));
+          return `
+            <div class="rank-item">
+              <div class="rank-item__top">
+                <span class="rank-item__name" title="${esc(item.name)}">${esc(item.name)}</span>
+                <span class="rank-item__val"><strong>${formatInt(item.count)}</strong> · ${item.pct}%</span>
+              </div>
+              <div class="rank-bar-track">
+                <div class="rank-bar-fill ${barClass || ''}" style="width:${widthPct}%"></div>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>`;
+  }
+
+  function renderAnalyticsPanel() {
+    const panel = $('#panel-analytics');
+    if (!panel) return;
+    const data = state.analytics;
+    if (!data) {
+      panel.innerHTML = '<div class="empty-state">正在加载网站访问量数据...</div>';
+      return;
+    }
+
+    const k = data.kpis || {};
+    const rt = data.realtime || { count: 0, desktop: 0, mobile: 0, activePages: [] };
+    const meta = data.meta || {};
+    const deltas = k.deltas || {};
+    const range = data.range || state.analyticsRange || '7d';
+
+    const rawGames = Array.isArray(data.gameEngagement) ? data.gameEngagement.slice() : [];
+    const gameSort = state.analyticsGameSort || 'heat';
+    const sortedGames = rawGames
+      .filter((g) => gameSort !== 'playable' || g.hasWebPlay || g.hasDownloads || g.webplays > 0 || g.downloads > 0)
+      .sort((a, b) => {
+        if (gameSort === 'play') return (b.webplays - a.webplays) || (b.allTimeWebplays - a.allTimeWebplays);
+        if (gameSort === 'download') return (b.downloads - a.downloads) || (b.allTimeDownloads - a.allTimeDownloads);
+        return (b.webplays * 4 + b.downloads * 4 + b.detailViews + b.allTimeWebplays * 0.2 + b.allTimeDownloads * 0.2)
+          - (a.webplays * 4 + a.downloads * 4 + a.detailViews + a.allTimeWebplays * 0.2 + a.allTimeDownloads * 0.2);
+      });
+    const maxGamePlays = Math.max(1, ...sortedGames.map((g) => g.webplays || 0));
+    const maxGameDownloads = Math.max(1, ...sortedGames.map((g) => g.downloads || 0));
+    const activeGameDownloadCount = rawGames.filter((g) => g.downloads > 0).length;
+    const formatPlatformBadge = (plat) => {
+      if (plat === 'windows') return 'Windows';
+      if (plat === 'android') return 'Android';
+      if (plat === 'mac') return 'macOS';
+      return '安装包';
+    };
+
+    const RANGES = [
+      { key: 'today', label: '今日' },
+      { key: 'yesterday', label: '昨日' },
+      { key: '7d', label: '近 7 天' },
+      { key: '30d', label: '近 30 天' },
+      { key: '90d', label: '近 90 天' },
+      { key: 'all', label: '全部' }
+    ];
+
+    const devMap = {};
+    (data.devices || []).forEach((d) => { devMap[d.name] = d; });
+    const devDesktop = devMap.desktop || { count: 0, pct: 0 };
+    const devMobile = devMap.mobile || { count: 0, pct: 0 };
+    const devTablet = devMap.tablet || { count: 0, pct: 0 };
+    const hasDevices = (devDesktop.count + devMobile.count + devTablet.count) > 0;
+
+    const allRecent = Array.isArray(data.recent) ? data.recent : [];
+    const filteredRecent = state.analyticsRecentFilter === 'all'
+      ? allRecent
+      : allRecent.filter((ev) => ev.type === state.analyticsRecentFilter);
+
+    const caddy = data.caddyLogs || { available: false, files: 0, sizeFormatted: '0 B' };
+    const excludeAdmin = Boolean(data.settings && data.settings.excludeAdmin);
+
+    panel.innerHTML = `
+      <div class="analytics-stack">
+        <!-- 顶部筛选与实时控制栏 -->
+        <div class="analytics-toolbar">
+          <div class="segmented" id="analytics-range-bar" role="tablist" aria-label="统计周期">
+            ${RANGES.map((r) => `<button type="button" data-analytics-range="${r.key}" class="${range === r.key ? 'is-active' : ''}">${r.label}</button>`).join('')}
+          </div>
+          <div class="analytics-toolbar__right">
+            <button type="button" id="btn-analytics-autorefresh" class="btn btn--ghost btn--sm">
+              ${state.analyticsAutoRefresh ? '自动刷新：开 (30s)' : '自动刷新：关'}
+            </button>
+            <button type="button" id="btn-analytics-refresh" class="btn btn--secondary btn--sm">刷新数据 ↻</button>
+          </div>
+        </div>
+
+        <!-- 实时在线与健康状态条 -->
+        <div class="analytics-live-bar">
+          <div class="analytics-live-main">
+            <span class="live-pulse-badge">
+              <span class="live-pulse-dot" aria-hidden="true"></span>
+              <span>实时在线 ${formatInt(rt.count)} 人</span>
+            </span>
+            <div class="analytics-live-pages">
+              ${rt.count > 0
+                ? `<span class="muted">桌面 ${rt.desktop} · 移动 ${rt.mobile}</span>` +
+                  rt.activePages.map((ap) => `<span class="tag-pill tag-pill--blue">${esc(ap.title)} · ${ap.count}</span>`).join('')
+                : '<span class="muted">近 5 分钟暂无活跃访客（打开前台官网页面后会实时亮起）</span>'}
+            </div>
+          </div>
+          <div class="analytics-live-meta">
+            <span>今日累计 <strong>${formatInt(meta.todayPv)}</strong> PV / <strong>${formatInt(meta.todayUv)}</strong> UV</span>
+            <span>周期拦截爬虫 <strong>${formatInt(k.botTotal)}</strong> 次</span>
+            <span>数据占用 <strong>${esc(meta.storageFormatted || '0 B')}</strong></span>
+          </div>
+        </div>
+
+        <!-- 5 张核心 KPI 卡片 -->
+        <div class="analytics-kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-card__head">
+              <span class="kpi-card__label">页面浏览量 (PV)</span>
+              ${formatDeltaBadge(deltas.pv)}
+            </div>
+            <div class="kpi-card__value">${formatInt(k.pv)}</div>
+            <div class="kpi-card__sub">人均 <strong>${k.pvPerUv || 0}</strong> 页 · 会话 <strong>${formatInt(k.sessions)}</strong> 次</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-card__head">
+              <span class="kpi-card__label">独立访客 (UV)</span>
+              ${formatDeltaBadge(deltas.uv)}
+            </div>
+            <div class="kpi-card__value">${formatInt(k.uv)}</div>
+            <div class="kpi-card__sub">新访客 <strong>${formatInt(k.newUv)}</strong> · 回访 <strong>${formatInt(k.returningUv)}</strong></div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-card__head">
+              <span class="kpi-card__label">游戏总试玩量</span>
+              ${formatDeltaBadge(deltas.webplays)}
+            </div>
+            <div class="kpi-card__value" style="color:var(--ok);">${formatInt(k.webplays)}</div>
+            <div class="kpi-card__sub">桌面 <strong>${formatInt((k.webplayByDevice && k.webplayByDevice.desktop) || 0)}</strong> · 手机 <strong>${formatInt((k.webplayByDevice && k.webplayByDevice.mobile) || 0)}</strong> · 累计 <strong>${formatInt(meta.allTimeWebplays)}</strong></div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-card__head">
+              <span class="kpi-card__label">安装包总下载量</span>
+              ${formatDeltaBadge(deltas.downloads)}
+            </div>
+            <div class="kpi-card__value" style="color:var(--accent);">${formatInt(k.downloads)}</div>
+            <div class="kpi-card__sub">${activeGameDownloadCount > 0 ? `涉及 <strong>${activeGameDownloadCount}</strong> 款游戏` : '周期暂无下载'} · 累计 <strong>${formatInt(meta.allTimeDownloads)}</strong></div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-card__head">
+              <span class="kpi-card__label">平均停留与跳出率</span>
+            </div>
+            <div class="kpi-card__value">${formatDwellSec(k.avgDwellSec)}</div>
+            <div class="kpi-card__sub">跳出率 <strong>${k.bounceRate || 0}%</strong> · 累计 <strong>${formatInt(meta.allTimePv)}</strong> PV</div>
+          </div>
+        </div>
+
+        <!-- 访问趋势交互图表 -->
+        <div class="analytics-card">
+          <div class="analytics-card__head">
+            <h3 class="analytics-card__title">
+              <span>访问量趋势</span>
+              <span class="analytics-card__sub">${esc(data.dateSpan ? `${data.dateSpan.start}${data.dateSpan.start === data.dateSpan.end ? '' : ' 至 ' + data.dateSpan.end}` : '')} · ${data.granularity === 'hour' ? '按小时分布' : '按天分布'}</span>
+            </h3>
+            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+              <div class="chart-legend">
+                <span class="chart-legend__item"><span class="chart-legend__dot chart-legend__dot--pv"></span>PV 浏览量</span>
+                <span class="chart-legend__item"><span class="chart-legend__dot chart-legend__dot--uv"></span>UV 独立访客</span>
+                <span class="chart-legend__item"><span class="chart-legend__dot chart-legend__dot--eng"></span>试玩 / 下载</span>
+              </div>
+              <div class="analytics-mini-tabs" id="analytics-chart-mode">
+                <button type="button" data-chart-mode="area" class="${state.analyticsChartMode === 'area' ? 'is-active' : ''}">面积折线</button>
+                <button type="button" data-chart-mode="bar" class="${state.analyticsChartMode === 'bar' ? 'is-active' : ''}">柱状对比</button>
+              </div>
+            </div>
+          </div>
+          <div id="analytics-trend-chart" class="analytics-chart-wrap"></div>
+        </div>
+
+        <!-- 专项板块：每款游戏的试玩量与下载量 -->
+        <div class="analytics-card">
+          <div class="analytics-card__head">
+            <h3 class="analytics-card__title">
+              <span>每款游戏试玩量与下载量</span>
+              <span class="analytics-card__sub">共 ${rawGames.length} 款作品 · 历史累计试玩 ${formatInt(meta.allTimeWebplays)} 次 / 下载 ${formatInt(meta.allTimeDownloads)} 次</span>
+            </h3>
+            <div class="analytics-mini-tabs" id="analytics-game-sort">
+              <button type="button" data-game-sort="heat" class="${gameSort === 'heat' ? 'is-active' : ''}">综合热度</button>
+              <button type="button" data-game-sort="play" class="${gameSort === 'play' ? 'is-active' : ''}">按试玩量</button>
+              <button type="button" data-game-sort="download" class="${gameSort === 'download' ? 'is-active' : ''}">按下载量</button>
+              <button type="button" data-game-sort="playable" class="${gameSort === 'playable' ? 'is-active' : ''}">仅可试玩/下载</button>
+            </div>
+          </div>
+          ${sortedGames.length ? `
+            <div class="uploads-table-wrap">
+              <table class="analytics-compact-table">
+                <thead>
+                  <tr>
+                    <th>游戏作品</th>
+                    <th>网页试玩量（周期 / 累计）</th>
+                    <th>安装包下载量（周期 / 累计）</th>
+                    <th class="num">详情浏览与转化</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${sortedGames.map((g) => {
+                    const playPct = g.webplays > 0 ? Math.max(4, Math.round((g.webplays / maxGamePlays) * 100)) : 0;
+                    const dlPct = g.downloads > 0 ? Math.max(4, Math.round((g.downloads / maxGameDownloads) * 100)) : 0;
+                    const plat = g.downloadsByPlatform || {};
+                    const platChips = [];
+                    if (plat.windows > 0) platChips.push(`<span class="plat-mini-chip">Windows ${formatInt(plat.windows)}</span>`);
+                    if (plat.android > 0) platChips.push(`<span class="plat-mini-chip">Android ${formatInt(plat.android)}</span>`);
+                    if (plat.mac > 0) platChips.push(`<span class="plat-mini-chip">macOS ${formatInt(plat.mac)}</span>`);
+                    if (plat.other > 0) platChips.push(`<span class="plat-mini-chip">其他 ${formatInt(plat.other)}</span>`);
+                    return `
+                      <tr>
+                        <td>
+                          <div class="game-stat-cell">
+                            ${g.coverImg
+                              ? `<img class="game-stat-thumb" src="${esc(g.coverImg)}" alt="${esc(g.title)}" />`
+                              : '<div class="game-stat-thumb game-stat-thumb--empty">游戏</div>'}
+                            <div style="min-width:0;">
+                              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <a href="game.html?id=${encodeURIComponent(g.id)}" target="_blank" rel="noopener" style="font-weight:700;color:var(--text);">${esc(g.title)}</a>
+                                ${g.en ? `<span class="muted" style="font-size:11.5px;">${esc(g.en)}</span>` : ''}
+                              </div>
+                              <div class="game-stat-plat-row" style="margin-top:4px;">
+                                ${g.hasWebPlay ? `<span class="tag-pill tag-pill--green" style="font-size:11px;padding:1px 7px;">网页即玩${g.webPlayVersion ? ' v' + esc(g.webPlayVersion) : ''}</span>` : ''}
+                                ${g.hasDownloads ? `<span class="tag-pill tag-pill--blue" style="font-size:11px;padding:1px 7px;">安装包 ×${g.configuredPackages || 1}</span>` : ''}
+                                ${(!g.hasWebPlay && !g.hasDownloads) ? '<span class="tag-pill" style="font-size:11px;padding:1px 7px;">仅展示作品</span>' : ''}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div class="game-stat-metric">
+                            <div class="game-stat-metric__top">
+                              <span class="game-stat-metric__num game-stat-metric__num--play">${formatInt(g.webplays)} 次</span>
+                              <span class="game-stat-metric__meta">独立 ${formatInt(g.webplayUv)} 人</span>
+                            </div>
+                            <div class="rank-bar-track" style="height:6px;">
+                              <div class="rank-bar-fill rank-bar-fill--green" style="width:${playPct}%;min-width:${g.webplays > 0 ? '4px' : '0'};"></div>
+                            </div>
+                            <div class="game-stat-metric__meta">
+                              ${g.webplays > 0
+                                ? `桌面 ${formatInt(g.webplayDesktop)} · 手机 ${formatInt(g.webplayMobile)}${g.avgPlayDwellSec ? ` · 均玩 ${formatDwellSec(g.avgPlayDwellSec)}` : ''}`
+                                : (g.hasWebPlay ? '本周期暂无试玩' : '未配置网页版')}
+                              · 累计 <strong>${formatInt(g.allTimeWebplays)}</strong>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <div class="game-stat-metric">
+                            <div class="game-stat-metric__top">
+                              <span class="game-stat-metric__num game-stat-metric__num--dl">${formatInt(g.downloads)} 次</span>
+                              <span class="game-stat-metric__meta">独立 ${formatInt(g.downloadUv)} 人</span>
+                            </div>
+                            <div class="rank-bar-track" style="height:6px;">
+                              <div class="rank-bar-fill" style="width:${dlPct}%;min-width:${g.downloads > 0 ? '4px' : '0'};"></div>
+                            </div>
+                            <div class="game-stat-plat-row">
+                              ${platChips.length ? platChips.join('') : `<span class="game-stat-metric__meta">${g.hasDownloads ? '本周期暂无下载' : '未上传安装包'}</span>`}
+                              <span class="game-stat-metric__meta" style="margin-left:auto;">累计 <strong>${formatInt(g.allTimeDownloads)}</strong></span>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="num" style="white-space:nowrap;">
+                          <div><strong>${formatInt(g.detailViews)}</strong> <span class="muted">PV / ${formatInt(g.detailUv)} UV</span></div>
+                          <div class="game-stat-metric__meta">
+                            试玩转化 ${g.playRatePct || 0}% · 下载转化 ${g.downloadRatePct || 0}%
+                          </div>
+                          <div class="game-stat-metric__meta">历史浏览 ${formatInt(g.allTimeDetailViews)}</div>
+                        </td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : '<div class="analytics-empty-inline">暂无符合条件的游戏作品数据</div>'}
+        </div>
+
+        <!-- 热门页面排行 + 安装包文件下载明细 -->
+        <div class="analytics-split-2">
+          <div class="analytics-card">
+            <div class="analytics-card__head">
+              <h3 class="analytics-card__title">
+                <span>热门页面排行</span>
+                <span class="analytics-card__sub">Top ${(data.topPages || []).length}</span>
+              </h3>
+            </div>
+            ${(data.topPages && data.topPages.length) ? `
+              <div style="overflow-x:auto;">
+                <table class="analytics-compact-table">
+                  <thead>
+                    <tr>
+                      <th>页面</th>
+                      <th class="num">PV</th>
+                      <th class="num">UV</th>
+                      <th class="num">占比</th>
+                      <th class="num">平均停留</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${data.topPages.map((p) => `
+                      <tr>
+                        <td>
+                          <div style="display:flex;flex-direction:column;gap:4px;min-width:160px;">
+                            <div style="display:flex;align-items:center;gap:6px;">
+                              <a href="${esc(p.path.replace(/^\/+/, ''))}" target="_blank" rel="noopener" style="font-weight:600;color:var(--text);">${esc(p.title)}</a>
+                            </div>
+                            <div class="rank-bar-track" style="height:5px;">
+                              <div class="rank-bar-fill" style="width:${Math.max(3, Math.round(p.pct))}%"></div>
+                            </div>
+                            <span class="muted" style="font-size:11.5px;font-family:ui-monospace,monospace;">${esc(p.path)}</span>
+                          </div>
+                        </td>
+                        <td class="num"><strong>${formatInt(p.pv)}</strong></td>
+                        <td class="num">${formatInt(p.uv)}</td>
+                        <td class="num">${p.pct}%</td>
+                        <td class="num muted">${formatDwellSec(p.avgDwellSec)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : '<div class="analytics-empty-inline">该周期内暂无页面访问记录</div>'}
+          </div>
+
+          <div class="analytics-card">
+            <div class="analytics-card__head">
+              <h3 class="analytics-card__title">
+                <span>安装包文件下载明细</span>
+                <span class="analytics-card__sub">按文件 / 平台细分</span>
+              </h3>
+            </div>
+            ${(data.downloadFiles && data.downloadFiles.length) ? `
+              <div style="overflow-x:auto;">
+                <table class="analytics-compact-table">
+                  <thead>
+                    <tr>
+                      <th>所属游戏 / 安装包文件</th>
+                      <th>平台</th>
+                      <th class="num">下载次数</th>
+                      <th class="num">独立人数</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${data.downloadFiles.map((f) => `
+                      <tr>
+                        <td>
+                          <div style="font-weight:600;color:var(--text);">${esc(f.gameTitle)}</div>
+                          <div class="muted" style="font-size:11.5px;font-family:ui-monospace,monospace;word-break:break-all;">${esc(f.name)}</div>
+                        </td>
+                        <td style="white-space:nowrap;"><span class="plat-mini-chip">${esc(formatPlatformBadge(f.platform))}</span></td>
+                        <td class="num"><strong style="color:var(--accent);">${formatInt(f.count)}</strong></td>
+                        <td class="num muted">${formatInt(f.uv)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            ` : '<div class="analytics-empty-inline">当前统计周期内暂无安装包下载记录（访客在游戏详情页点击下载 .exe / .apk 后会自动统计到这里）</div>'}
+          </div>
+        </div>
+
+        <!-- 三栏分析：流量来源 / 设备与系统 / 浏览器与爬虫 -->
+        <div class="analytics-split-3">
+          <div class="analytics-card">
+            <div class="analytics-card__head">
+              <h3 class="analytics-card__title"><span>流量来源渠道</span></h3>
+            </div>
+            ${renderRankBars(data.referrers, '', '暂无来源渠道数据')}
+          </div>
+
+          <div class="analytics-card">
+            <div class="analytics-card__head">
+              <h3 class="analytics-card__title"><span>设备与操作系统</span></h3>
+            </div>
+            ${hasDevices ? `
+              <div class="device-stacked-bar" aria-label="设备占比">
+                <div class="device-stacked-seg device-stacked-seg--desktop" style="width:${devDesktop.pct}%" title="桌面端 ${devDesktop.pct}%"></div>
+                <div class="device-stacked-seg device-stacked-seg--mobile" style="width:${devMobile.pct}%" title="手机端 ${devMobile.pct}%"></div>
+                <div class="device-stacked-seg device-stacked-seg--tablet" style="width:${devTablet.pct}%" title="平板端 ${devTablet.pct}%"></div>
+              </div>
+              <div class="device-pills-row">
+                <div class="device-stat-chip">
+                  <span class="device-stat-chip__lbl"><span class="chart-legend__dot chart-legend__dot--pv"></span>桌面端</span>
+                  <span class="device-stat-chip__num">${devDesktop.pct}% <span class="muted" style="font-weight:400;">(${formatInt(devDesktop.count)})</span></span>
+                </div>
+                <div class="device-stat-chip">
+                  <span class="device-stat-chip__lbl"><span class="chart-legend__dot chart-legend__dot--uv"></span>手机端</span>
+                  <span class="device-stat-chip__num">${devMobile.pct}% <span class="muted" style="font-weight:400;">(${formatInt(devMobile.count)})</span></span>
+                </div>
+                <div class="device-stat-chip">
+                  <span class="device-stat-chip__lbl"><span class="chart-legend__dot chart-legend__dot--eng"></span>平板</span>
+                  <span class="device-stat-chip__num">${devTablet.pct}% <span class="muted" style="font-weight:400;">(${formatInt(devTablet.count)})</span></span>
+                </div>
+              </div>
+            ` : ''}
+            ${renderRankBars(data.os, 'rank-bar-fill--green', '暂无操作系统数据')}
+          </div>
+
+          <div class="analytics-card">
+            <div class="analytics-card__head">
+              <h3 class="analytics-card__title">
+                <span>${state.analyticsBrowserTab === 'bots' ? '搜索引擎爬虫' : '浏览器 / 客户端'}</span>
+              </h3>
+              <div class="analytics-mini-tabs" id="analytics-browser-tab">
+                <button type="button" data-browser-tab="browsers" class="${state.analyticsBrowserTab === 'browsers' ? 'is-active' : ''}">浏览器</button>
+                <button type="button" data-browser-tab="bots" class="${state.analyticsBrowserTab === 'bots' ? 'is-active' : ''}">爬虫 (${formatInt(k.botTotal)})</button>
+              </div>
+            </div>
+            ${state.analyticsBrowserTab === 'bots'
+              ? renderRankBars(data.bots, 'rank-bar-fill--amber', '该周期未检测到搜索引擎或脚本爬虫')
+              : renderRankBars(data.browsers, 'rank-bar-fill--violet', '暂无浏览器数据')}
+          </div>
+        </div>
+
+        <!-- 实时访问日志流 -->
+        <div class="analytics-card">
+          <div class="analytics-card__head">
+            <h3 class="analytics-card__title">
+              <span>最近访问明细</span>
+              <span class="analytics-card__sub">最近 ${filteredRecent.length} 条记录</span>
+            </h3>
+            <div class="analytics-mini-tabs" id="analytics-recent-filter">
+              <button type="button" data-recent-filter="all" class="${state.analyticsRecentFilter === 'all' ? 'is-active' : ''}">全部</button>
+              <button type="button" data-recent-filter="pageview" class="${state.analyticsRecentFilter === 'pageview' ? 'is-active' : ''}">页面浏览</button>
+              <button type="button" data-recent-filter="webplay" class="${state.analyticsRecentFilter === 'webplay' ? 'is-active' : ''}">网页即玩</button>
+              <button type="button" data-recent-filter="download" class="${state.analyticsRecentFilter === 'download' ? 'is-active' : ''}">安装包下载</button>
+            </div>
+          </div>
+          ${filteredRecent.length ? `
+            <div class="uploads-table-wrap">
+              <table class="analytics-compact-table">
+                <thead>
+                  <tr>
+                    <th>时间</th>
+                    <th>行为</th>
+                    <th>访问页面 / 资源</th>
+                    <th>来源</th>
+                    <th>设备与客户端</th>
+                    <th class="num">停留</th>
+                    <th>匿名访客</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filteredRecent.slice(0, 50).map((ev) => {
+                    const typeBadge = ev.type === 'webplay'
+                      ? '<span class="tag-pill tag-pill--green">网页即玩</span>'
+                      : (ev.type === 'download'
+                        ? '<span class="tag-pill tag-pill--amber">下载安装包</span>'
+                        : '<span class="tag-pill tag-pill--blue">页面浏览</span>');
+                    return `
+                      <tr>
+                        <td style="white-space:nowrap;" title="${esc(ev.timeLabel)}">
+                          <div>${esc(formatRelativeTs(ev.ts))}</div>
+                          <div class="muted" style="font-size:11px;">${esc((ev.timeLabel || '').slice(5, 19))}</div>
+                        </td>
+                        <td style="white-space:nowrap;">${typeBadge}</td>
+                        <td>
+                          <div style="font-weight:600;color:var(--text);">${esc(ev.title)}</div>
+                          <div class="muted" style="font-size:11.5px;font-family:ui-monospace,monospace;">${esc(ev.path)}</div>
+                        </td>
+                        <td style="white-space:nowrap;">${esc(ev.referrer || '直接访问')}</td>
+                        <td style="white-space:nowrap;">
+                          <span>${esc(formatDeviceLabel(ev.device))}</span>
+                          <span class="muted"> · ${esc(ev.os)} · ${esc(ev.browser)}</span>
+                        </td>
+                        <td class="num muted" style="white-space:nowrap;">${ev.dwellSec ? formatDwellSec(ev.dwellSec) : '—'}</td>
+                        <td style="white-space:nowrap;">
+                          <code>#${esc(ev.visitorShort)}</code>
+                          ${ev.isNew ? '<span class="tag-pill tag-pill--green" style="margin-left:4px;font-size:11px;padding:1px 6px;">新</span>' : ''}
+                          <div class="muted" style="font-size:11px;">${esc(ev.ipMask || '')}</div>
+                        </td>
+                      </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : '<div class="analytics-empty-inline">暂无符合条件的访问记录</div>'}
+        </div>
+
+        <!-- 采集配置、Caddy 历史回溯与数据管理 -->
+        <div class="analytics-card">
+          <div class="analytics-card__head">
+            <h3 class="analytics-card__title"><span>采集规则与数据管理</span></h3>
+            <span class="tag-pill tag-pill--green">无 Cookie · 隐私脱敏 · 零外部依赖</span>
+          </div>
+          <div class="analytics-tools-row">
+            <label class="toggle-row" style="margin-bottom:0;flex:1;min-width:260px;">
+              <input type="checkbox" id="chk-analytics-exclude-admin" ${excludeAdmin ? 'checked' : ''} />
+              <span><strong>排除已登录管理员的访问</strong>（开启后，你本人在当前浏览器查看官网前台不会计入 PV / UV）</span>
+            </label>
+            <div class="analytics-tools-actions">
+              <button type="button" id="btn-analytics-import-caddy" class="btn btn--secondary btn--sm" title="扫描服务器 logs/caddy-access*.log 自动去重回溯历史访客">
+                ${caddy.available ? `回溯导入 Caddy 日志 (${caddy.files} 个 · ${esc(caddy.sizeFormatted)})` : '导入 Caddy 历史日志'}
+              </button>
+              <a class="btn btn--secondary btn--sm" href="/api/analytics/export.csv?range=${encodeURIComponent(range)}">导出当前 CSV</a>
+              <button type="button" id="btn-analytics-reset" class="btn btn--danger btn--sm">清空统计数据</button>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:12px;">
+            统计方式：由后端自动采集所有公开页面浏览、网页即玩启动与安装包下载（自动过滤 <code>/admin</code>、<code>/api</code>、静态资源与常见搜索引擎爬虫），并通过轻量级无 Cookie 信标补充页面停留时长与在线心跳；访客 IP 经服务端随机盐不可逆哈希后去重，硬盘永不保存原始 IP，数据按北京时间（UTC+8）落盘至 <code>server/analytics/traffic.json</code>（已加入 <code>.gitignore</code> 并在离线更新时自动受保护）。
+          </p>
+        </div>
+      </div>`;
+
+    // 绘制交互式趋势图表
+    renderAnalyticsChart($('#analytics-trend-chart', panel), data.series || [], state.analyticsChartMode);
+
+    // 绑定事件
+    $$('[data-analytics-range]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.analyticsRange = btn.dataset.analyticsRange;
+        refreshAnalytics(true);
+      });
+    });
+
+    $$('[data-chart-mode]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.analyticsChartMode = btn.dataset.chartMode;
+        $$('[data-chart-mode]', panel).forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderAnalyticsChart($('#analytics-trend-chart', panel), data.series || [], state.analyticsChartMode);
+      });
+    });
+
+    $$('[data-game-sort]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.analyticsGameSort = btn.dataset.gameSort;
+        renderAnalyticsPanel();
+      });
+    });
+
+    $$('[data-browser-tab]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.analyticsBrowserTab = btn.dataset.browserTab;
+        renderAnalyticsPanel();
+      });
+    });
+
+    $$('[data-recent-filter]', panel).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.analyticsRecentFilter = btn.dataset.recentFilter;
+        renderAnalyticsPanel();
+      });
+    });
+
+    const refreshBtn = $('#btn-analytics-refresh', panel);
+    if (refreshBtn) refreshBtn.addEventListener('click', () => refreshAnalytics(false));
+
+    const autoBtn = $('#btn-analytics-autorefresh', panel);
+    if (autoBtn) {
+      autoBtn.addEventListener('click', () => {
+        state.analyticsAutoRefresh = !state.analyticsAutoRefresh;
+        syncAnalyticsTimer();
+        renderAnalyticsPanel();
+        toast(state.analyticsAutoRefresh ? '已开启 30 秒自动刷新' : '已暂停自动刷新');
+      });
+    }
+
+    const exAdminChk = $('#chk-analytics-exclude-admin', panel);
+    if (exAdminChk) {
+      exAdminChk.addEventListener('change', async () => {
+        try {
+          const res = await api('/api/analytics/settings', {
+            method: 'PUT',
+            body: { excludeAdmin: exAdminChk.checked }
+          });
+          if (state.analytics && res.settings) state.analytics.settings = res.settings;
+          toast(exAdminChk.checked ? '已开启：管理员自身访问将不再计入统计' : '已关闭：当前浏览器的前台访问也会计入统计');
+        } catch (err) {
+          exAdminChk.checked = !exAdminChk.checked;
+          toast(err.message, 'err');
+        }
+      });
+    }
+
+    const caddyBtn = $('#btn-analytics-import-caddy', panel);
+    if (caddyBtn) {
+      caddyBtn.addEventListener('click', async () => {
+        caddyBtn.disabled = true;
+        const oldTxt = caddyBtn.textContent;
+        caddyBtn.textContent = '正在扫描导入...';
+        try {
+          const res = await api('/api/analytics/import-caddy', { method: 'POST', body: {} });
+          toast(res.message || `已导入 ${res.imported || 0} 条记录`);
+          await refreshAnalytics(true);
+        } catch (err) {
+          toast(err.message, 'err');
+          caddyBtn.disabled = false;
+          caddyBtn.textContent = oldTxt;
+        }
+      });
+    }
+
+    const resetBtn = $('#btn-analytics-reset', panel);
+    if (resetBtn) {
+      resetBtn.addEventListener('click', async () => {
+        if (!window.confirm('确定清空全部历史网站访问量数据吗？此操作不可撤销（建议先点击「导出当前 CSV」备份）。')) return;
+        try {
+          await api('/api/analytics/reset', { method: 'POST', body: { confirm: 'RESET' } });
+          toast('访问量统计数据已清空归零');
+          await refreshAnalytics(true);
+        } catch (err) {
+          toast(err.message, 'err');
+        }
+      });
+    }
+  }
+
   function renderSubscribersPanel() {
     const panel = $('#panel-subscribers');
     if (!panel) return;
@@ -3918,6 +4829,7 @@
   }
 
   $('#btn-logout').addEventListener('click', async () => {
+    stopAnalyticsTimer();
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
     $('#app-view').hidden = true;
     $('#login-view').hidden = false;
@@ -3931,6 +4843,7 @@
     if (state.tab === 'home') saveHomeContent();
     if (state.tab === 'profile') saveProfileContent();
     if (state.tab === 'global') saveGlobalContent();
+    if (state.tab === 'analytics') { window.location.href = '/api/analytics/export.csv?range=' + encodeURIComponent(state.analyticsRange || '7d'); }
     if (state.tab === 'subscribers') { window.location.href = '/api/subscribers/export.csv'; }
     if (state.tab === 'games') openDrawer('game', null);
     if (state.tab === 'films') openDrawer('film', null);

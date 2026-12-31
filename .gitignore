@@ -1,6 +1,7 @@
-# 后端密码、会话密钥、SMTP 授权码与访客订阅邮箱（不要提交到公开仓库）
+# 后端密码、会话密钥、SMTP 授权码、访客订阅邮箱与访问量统计数据（不要提交到公开仓库）
 server/config.json
 server/subscribers.json
+server/analytics/
 
 # 大体积游戏安装包、解压后的网页游戏包与临时分片
 uploads/packages/

@@ -14,7 +14,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="admin.css?v=17" />
+  <link rel="stylesheet" href="admin.css?v=18" />
 </head>
 <body>
   <!-- 离线提示（当直接双击 admin.html 打开、未启动本地服务时显示） -->
@@ -102,6 +102,11 @@
         </button>
 
         <div class="nav-group-label">数据与系统</div>
+        <button type="button" class="nav-item" data-tab="analytics">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg>
+          <span class="nav-item__label">访问统计</span>
+          <span id="count-analytics-today" class="nav-badge">0</span>
+        </button>
         <button type="button" class="nav-item" data-tab="subscribers">
           <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
           <span class="nav-item__label">订阅用户</span>
@@ -187,6 +192,9 @@
 
       <!-- 3.65 节日氛围与彩蛋管理面板 -->
       <section id="panel-festivals" class="panel" hidden></section>
+
+      <!-- 3.68 网站访问量检测与分析面板 -->
+      <section id="panel-analytics" class="panel" hidden></section>
 
       <!-- 3.7 订阅用户与邮箱提醒配置面板 -->
       <section id="panel-subscribers" class="panel" hidden></section>
@@ -275,6 +283,6 @@
   <!-- Toast 通知容器 -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="admin.js?v=28"></script>
+  <script src="admin.js?v=29"></script>
 </body>
 </html>

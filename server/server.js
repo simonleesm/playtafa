@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { URL } = require('url');
 const storage = require('./storage');
 const mailer = require('./mailer');
+const analytics = require('./analytics');
 
 const HOST = process.env.HOST || '127.0.0.1';
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -549,6 +550,9 @@ function serveStatic(req, res, parsedUrl) {
       headers['Content-Disposition'] = `attachment; filename*=UTF-8''${encodeURIComponent(dlName)}`;
     }
 
+    const isTrackedPage = req.method === 'GET' && analytics.TRACKED_HTML_PAGES.has(relLower);
+    const isDownloadReq = req.method === 'GET' && (relLower.startsWith('uploads/packages/') || parsedUrl.searchParams.get('download') === '1');
+
     const range = req.headers.range;
     if (range) {
       const match = /^bytes=(\d*)-(\d*)$/.exec(range);
@@ -559,6 +563,9 @@ function serveStatic(req, res, parsedUrl) {
           res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
           res.end();
           return;
+        }
+        if (isDownloadReq && start === 0) {
+          try { analytics.recordDownload(req, parsedUrl, rel, { isAdmin: isAuthenticated(req) }); } catch (_) {}
         }
         headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
         headers['Content-Length'] = end - start + 1;
@@ -575,6 +582,9 @@ function serveStatic(req, res, parsedUrl) {
           res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
           res.end('Read Error');
           return;
+        }
+        if (isTrackedPage) {
+          try { analytics.recordPageVisit(req, parsedUrl, relLower, { isAdmin: isAuthenticated(req) }); } catch (_) {}
         }
         const bootstrapTag = getBootstrapScriptTag();
         let body = html;
@@ -632,6 +642,12 @@ function serveStatic(req, res, parsedUrl) {
         res.end(buf);
       });
       return;
+    }
+
+    if (isTrackedPage) {
+      try { analytics.recordPageVisit(req, parsedUrl, relLower, { isAdmin: isAuthenticated(req) }); } catch (_) {}
+    } else if (isDownloadReq) {
+      try { analytics.recordDownload(req, parsedUrl, rel, { isAdmin: isAuthenticated(req) }); } catch (_) {}
     }
 
     headers['Content-Length'] = stat.size;
@@ -742,6 +758,17 @@ async function handleApi(req, res, parsedUrl) {
         ? '这个邮箱已经订阅过啦，无需重复提交！'
         : '感谢订阅！我们已记录你的邮箱，最新动态发布时会第一时间通知你。'
     });
+  }
+
+  // 1.6 轻量级前台停留时长与在线心跳信标（无 Cookie，不重复计 PV）
+  if (method === 'POST' && pathname === '/api/analytics/beacon') {
+    try {
+      const body = await readJsonBody(req, 8 * 1024);
+      analytics.recordBeacon(req, body, { isAdmin: isAuthenticated(req) });
+    } catch (_) {}
+    res.writeHead(204, { 'Cache-Control': 'no-store' });
+    res.end();
+    return;
   }
 
   // 2. 认证接口
@@ -964,6 +991,45 @@ async function handleApi(req, res, parsedUrl) {
     data.siteContent = storage.normalizeSiteContent(merged);
     const saved = storage.saveStudioData(data);
     return sendJson(res, 200, { ok: true, siteContent: saved.siteContent });
+  }
+
+  // 3.68 网站访问量监测与统计分析接口（需管理员登录）
+  if (method === 'GET' && pathname === '/api/analytics/summary') {
+    const range = parsedUrl.searchParams.get('range') || '7d';
+    const summary = analytics.getSummary(range, storage.loadStudioData());
+    return sendJson(res, 200, summary);
+  }
+
+  if (method === 'GET' && pathname === '/api/analytics/export.csv') {
+    const range = parsedUrl.searchParams.get('range') || '7d';
+    const csv = analytics.exportCsv(range, storage.loadStudioData());
+    res.writeHead(200, {
+      'Content-Type': 'text/csv; charset=utf-8',
+      'Content-Disposition': `attachment; filename="playtafa-traffic-${range}-${new Date().toISOString().slice(0, 10)}.csv"`,
+      'Content-Length': Buffer.byteLength(csv)
+    });
+    res.end(csv);
+    return;
+  }
+
+  if (method === 'PUT' && pathname === '/api/analytics/settings') {
+    const body = await readJsonBody(req);
+    const settings = analytics.updateSettings(body);
+    return sendJson(res, 200, { ok: true, settings });
+  }
+
+  if (method === 'POST' && pathname === '/api/analytics/import-caddy') {
+    const result = analytics.importCaddyLogs();
+    return sendJson(res, 200, Object.assign({ ok: true }, result));
+  }
+
+  if (method === 'POST' && pathname === '/api/analytics/reset') {
+    const body = await readJsonBody(req);
+    if (!body || body.confirm !== 'RESET') {
+      return sendJson(res, 400, { error: '请确认清空操作' });
+    }
+    analytics.resetAnalytics();
+    return sendJson(res, 200, { ok: true });
   }
 
   // 3.7 订阅用户名单管理 & SMTP 邮件提醒配置（需管理员登录）
