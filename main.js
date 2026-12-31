@@ -253,20 +253,55 @@
     if (!e.target.closest('.studio')) setStudio(false);
   });
 
-  /* ---------- 页脚高度（滚动揭示） + 防止隐藏的蓝色页脚被 iOS Safari 采样染色底栏 ---------- */
+  /* ---------- 页脚高度（桌面端滚动揭示；移动端走常规文档流并防 iOS Safari 底栏残蓝） ---------- */
+  var footerInViewport = false;
+  var lastDesiredTheme = '';
+  function nudgeSafariBottomBar(hex) {
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta || !hex) return;
+    // iOS 18/26 Safari 滑离蓝色页脚后底栏可能粘滞上一次采样色，微调一次 theme-color 强制其立即刷新回页面底色
+    var tmp = hex.toLowerCase() === '#ffffff' ? '#fefeff' : '#05071b';
+    meta.setAttribute('content', tmp);
+    requestAnimationFrame(function () {
+      meta.setAttribute('content', hex);
+    });
+  }
+  function getCurrentPageThemeColor() {
+    if (lastDesiredTheme) return lastDesiredTheme;
+    if (document.body.classList.contains('theme-game-detail')) return '#000000';
+    var hdr = document.querySelector('.site-header');
+    if (hdr && hdr.classList.contains('is-over-hero')) {
+      return document.body.classList.contains('theme-games') ? '#050814' : '#04061a';
+    }
+    return '#ffffff';
+  }
   function syncFooterRevealVisibility() {
     if (!footer) return;
+    var isDesktop = window.innerWidth >= 1024;
+    if (!isDesktop) {
+      document.body.classList.remove('is-footer-hidden');
+      if (!footerOpen) {
+        var rect = footer.getBoundingClientRect();
+        var nowInView = rect.top < (window.innerHeight - 8);
+        if (footerInViewport && !nowInView) {
+          nudgeSafariBottomBar(getCurrentPageThemeColor());
+        }
+        footerInViewport = nowInView;
+      }
+      return;
+    }
     if (footerOpen) {
       document.body.classList.remove('is-footer-hidden');
       return;
     }
     var fh = footer.offsetHeight || 360;
     var distToBottom = document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
-    var isNearBottom = distToBottom <= (fh + 120);
+    var isNearBottom = distToBottom <= (fh + 40);
     document.body.classList.toggle('is-footer-hidden', !isNearBottom);
   }
   function measure() {
-    document.documentElement.style.setProperty('--footer-height', footer.offsetHeight + 'px');
+    var h = window.innerWidth >= 1024 ? footer.offsetHeight : 0;
+    document.documentElement.style.setProperty('--footer-height', h + 'px');
     syncFooterRevealVisibility();
   }
   measure();
@@ -292,11 +327,16 @@
       footer.classList.add('is-raised', 'is-opening');
     } else {
       footer.classList.add('is-closing');
+      if (burger && !mnav.classList.contains('is-open')) {
+        burger.setAttribute('aria-expanded', 'false');
+        burger.setAttribute('aria-label', '打开导航菜单');
+      }
       footer.addEventListener('animationend', function done() {
         footer.removeEventListener('animationend', done);
         if (!footerOpen) {
           footer.classList.remove('is-raised', 'is-closing');
           syncFooterRevealVisibility();
+          nudgeSafariBottomBar(getCurrentPageThemeColor());
         }
       });
     }
@@ -414,6 +454,7 @@
   /* 动态同步 html/body 背景色与 theme-color，彻底消除 iOS Safari 顶栏/底栏蓝色色块 */
   function syncThemeColor(hex) {
     if (!hex) return;
+    lastDesiredTheme = hex;
     document.documentElement.style.backgroundColor = hex;
     document.body.style.backgroundColor = hex;
     var meta = document.querySelector('meta[name="theme-color"]');

@@ -710,6 +710,33 @@ body.is-footer-hidden .site-footer:not(.is-raised) {
   visibility: hidden;
   pointer-events: none;
 }
+/* 移动端/平板端改为常规文档流页脚（避免 position:fixed;bottom:0 的蓝色页脚导致 iOS Safari 底部栏一直黏住蓝色色块） */
+@media (max-width: 1023px) {
+  .main {
+    margin-bottom: 0 !important;
+  }
+  .site-footer:not(.is-raised) {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    z-index: 2;
+    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+  .site-footer.is-raised {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    max-height: 88vh;
+    max-height: 88dvh;
+    overflow-y: auto;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+}
 .site-footer.is-opening { animation: footerIn .26s cubic-bezier(.3,.7,.2,1) both; }
 .site-footer.is-closing { animation: footerOut .26s cubic-bezier(.5,0,.7,.4) both; }
 @keyframes footerIn  { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
