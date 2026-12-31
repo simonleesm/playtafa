@@ -56,24 +56,54 @@
   }
   initTeletype();
 
-  /* ---------- 视频：懒加载 + 进入视口播放 ---------- */
+  /* ---------- 视频：懒加载 + 进入视口播放（杜绝 preload="none" 与 load/play 竞态） ---------- */
+  function markVideoLoaded(v) {
+    if (v && !v.classList.contains('is-loaded')) v.classList.add('is-loaded');
+  }
+  function ensureVideoLoaded(v) {
+    if (!v) return;
+    if (v.readyState >= 2) markVideoLoaded(v);
+    if (!v._loadEvtBound) {
+      v._loadEvtBound = true;
+      var onReady = function () {
+        markVideoLoaded(v);
+        if (v._wantPlay && v.paused) {
+          var rp = v.play();
+          if (rp && rp.catch) rp.catch(function () {});
+        }
+      };
+      v.addEventListener('loadeddata', onReady);
+      v.addEventListener('canplay', onReady);
+      v.addEventListener('playing', function () { markVideoLoaded(v); });
+    }
+    var ds = v.getAttribute('data-src');
+    if (!v.getAttribute('src') && ds) {
+      v.preload = 'auto';
+      v.muted = true;
+      v.playsInline = true;
+      v.setAttribute('src', ds);
+      v.load();
+    }
+  }
   var loadIO = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       if (!e.isIntersecting) return;
-      var v = e.target;
-      if (!v.src && v.getAttribute('data-src')) {
-        v.addEventListener('loadeddata', function () { v.classList.add('is-loaded'); }, { once: true });
-        v.src = v.getAttribute('data-src');
-        v.load();
-      }
-      loadIO.unobserve(v);
+      ensureVideoLoaded(e.target);
+      loadIO.unobserve(e.target);
     });
-  }, { rootMargin: '400px 0px' });
+  }, { rootMargin: '600px 0px' });
   var playIO = new IntersectionObserver(function (entries) {
     entries.forEach(function (e) {
       var v = e.target;
-      if (e.isIntersecting) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-      else v.pause();
+      if (e.isIntersecting) {
+        v._wantPlay = true;
+        ensureVideoLoaded(v);
+        var p = v.play();
+        if (p && p.catch) p.catch(function () {});
+      } else {
+        v._wantPlay = false;
+        v.pause();
+      }
     });
   }, { threshold: 0.05 });
 
@@ -83,6 +113,7 @@
       if (v._videoBound) return;
       v._videoBound = true;
       v.muted = true;
+      v.playsInline = true;
       loadIO.observe(v);
       playIO.observe(v);
     });

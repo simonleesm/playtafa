@@ -496,7 +496,8 @@
           var linked = resolveCardSource(it);
           var title = it.title || (linked ? linked.title : '');
           var video = it.video || (linked ? linked.video : '');
-          var posterAttr = (linked && linked.poster) ? ' poster="' + esc(linked.poster) + '"' : '';
+          var poster = it.poster || (linked ? linked.poster : '');
+          var posterAttr = poster ? ' poster="' + esc(poster) + '"' : '';
           var mediaHtml = video
             ? '<video data-src="' + esc(video) + '"' + posterAttr + ' playsinline muted loop preload="none"></video><div class="card__scrim"></div>'
             : ((linked && linked.poster) ? '<img class="fade-img" src="' + esc(linked.poster) + '" alt="' + esc(title) + '" style="width:100%;height:100%;object-fit:cover;" /><div class="card__scrim"></div>' : '');

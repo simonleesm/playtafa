@@ -450,8 +450,9 @@ body.theme-news {
 .card video, .media video {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover;
-  opacity: 0; transition: opacity 1s ease-out;
+  opacity: 0; transition: opacity .65s ease-out;
 }
+.card video[poster], .media video[poster] { opacity: 1; }
 .media--contain video { object-fit: contain; }
 .card video.is-loaded, .media video.is-loaded { opacity: 1; }
 .card__scrim {

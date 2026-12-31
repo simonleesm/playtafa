@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T03:35:48.852Z",
+  "updatedAt": "2026-12-31T03:39:56.086Z",
   "taxonomies": {
     "gameThemes": [
       {
@@ -142,7 +142,7 @@
           "title": "进入玩转天美的世界",
           "desc": "进入崭新的元宇宙",
           "video": "resources/videos/studio/cloud-arch-star-trail-1080p.mp4",
-          "poster": ""
+          "poster": "resources/images/studio/cloud-arch-star-trail-poster.jpg"
         },
         {
           "sourceType": "film",
@@ -189,7 +189,8 @@
             "sourceType": "",
             "sourceId": "",
             "title": "玩转天美早期大厅 · 瓜瓜炼艺",
-            "video": "resources/videos/games/guagua-lianyi.mp4"
+            "video": "resources/videos/games/guagua-lianyi.mp4",
+            "poster": "resources/images/games/guagua-lianyi/shot-1.jpg"
           }
         ]
       },
