@@ -1453,12 +1453,10 @@ body.theme-games .page-title-block {
   gap: 14px;
   padding: 16px 36px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .58);
-  background: rgba(8, 12, 26, .42);
+  border: 1.5px solid rgba(255, 255, 255, .92);
+  background: transparent;
   color: #fff;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .14);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .68);
   transition:
     background-color .28s cubic-bezier(.22, 1, .36, 1),
     color .28s cubic-bezier(.22, 1, .36, 1),
@@ -1475,7 +1473,7 @@ body.theme-games .page-title-block {
 }
 .game-band__arrow {
   flex: 0 0 auto;
-  opacity: .84;
+  opacity: .9;
   transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .28s ease;
 }
 .game-band__cta:hover .game-band__pill,
@@ -1483,8 +1481,9 @@ body.theme-games .page-title-block {
   background: #fff;
   border-color: #fff;
   color: #0b0d14;
+  text-shadow: none;
   transform: translateY(-2px);
-  box-shadow: 0 20px 52px rgba(0, 0, 0, .54);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, .42);
 }
 .game-band__cta:hover .game-band__arrow,
 .game-band__cta:focus-visible .game-band__arrow {
