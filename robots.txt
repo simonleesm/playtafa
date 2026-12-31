@@ -4,5 +4,6 @@ Disallow: /admin
 Disallow: /admin.html
 Disallow: /api/
 Disallow: /uploads/packages/
+Disallow: /uploads/webgames/
 
 Sitemap: https://www.playtafa.com/sitemap.xml

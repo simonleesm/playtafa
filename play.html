@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a14" />
+  <title>在线游玩 · PlayTAFA · 玩转天美</title>
+  <meta name="description" content="PlayTAFA（玩转天美）网页即玩游戏大厅：免下载在线开玩，智能识别 Windows 桌面端与手机触控端，支持热更新实时同步。" />
+  <link rel="icon" type="image/svg+xml" href="resources/brand/favicon.svg" />
+  <link rel="stylesheet" href="play.css?v=1" />
+</head>
+<body class="pt-play-body">
+  <!-- 顶部控制栏（Windows 桌面端展示精简顶栏；手机端自动折叠为右上角浮动胶囊） -->
+  <header id="play-hud" class="play-hud" aria-label="游戏控制栏">
+    <div class="play-hud__left">
+      <a id="play-back-btn" class="play-pill play-pill--ghost" href="games.html" title="返回游戏详情">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>返回</span>
+      </a>
+      <a class="play-brand" href="index.html" aria-label="PlayTAFA 首页">
+        <span class="play-brand__mark" aria-hidden="true"></span>
+      </a>
+      <div class="play-meta">
+        <h1 id="play-title" class="play-title">加载游戏中…</h1>
+        <span id="play-version" class="play-ver" hidden>v1.0.0</span>
+      </div>
+    </div>
+
+    <div class="play-hud__right">
+      <button id="play-platform-btn" type="button" class="play-pill play-pill--badge" title="点击可手动切换 Windows 桌面 / 手机触控适配模式">
+        <span class="play-dot" aria-hidden="true"></span>
+        <span id="play-platform-label">识别设备中…</span>
+      </button>
+      <button id="play-controls-btn" type="button" class="play-pill play-pill--ghost" title="查看操作说明">操作说明</button>
+      <button id="play-check-update-btn" type="button" class="play-pill play-pill--ghost" title="检查并拉取最新热更新版本">检查热更</button>
+      <button id="play-reload-btn" type="button" class="play-pill play-pill--ghost" title="重新加载当前游戏">重载</button>
+      <button id="play-fullscreen-btn" type="button" class="play-pill play-pill--primary" title="全屏沉浸游玩">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="play-fullscreen-label">全屏</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 手机端 / 全屏时的极简悬浮胶囊入口（不遮挡游戏画面） -->
+  <div id="play-float-wrap" class="play-float-wrap" hidden>
+    <button id="play-float-toggle" type="button" class="play-float-btn" aria-expanded="false" aria-controls="play-float-menu">
+      <span class="play-brand__mark play-brand__mark--sm" aria-hidden="true"></span>
+      <span id="play-float-ver">菜单</span>
+    </button>
+    <div id="play-float-menu" class="play-float-menu" hidden>
+      <div class="play-float-head">
+        <strong id="play-float-title">PlayTAFA</strong>
+        <span id="play-float-device" class="play-float-sub"></span>
+      </div>
+      <button type="button" class="play-float-item" data-float-action="fullscreen">全屏 / 横屏游玩</button>
+      <button type="button" class="play-float-item" data-float-action="controls">查看操作说明</button>
+      <button type="button" class="play-float-item" data-float-action="update">检查热更新</button>
+      <button type="button" class="play-float-item" data-float-action="reload">重新加载游戏</button>
+      <button type="button" class="play-float-item" data-float-action="toggle-mode">切换桌面 / 手机模式</button>
+      <a id="play-float-back" class="play-float-item play-float-item--danger" href="games.html">退出并返回详情</a>
+    </div>
+  </div>
+
+  <!-- 检测到后台热更新时的悬浮通知条 -->
+  <div id="play-update-banner" class="play-update-banner" role="status" aria-live="polite" hidden>
+    <span class="play-update-banner__dot" aria-hidden="true"></span>
+    <span id="play-update-text" class="play-update-banner__text">发现新版本热更新</span>
+    <button id="play-apply-update-btn" type="button" class="play-update-banner__btn">立即热更新</button>
+    <button id="play-dismiss-update-btn" type="button" class="play-update-banner__close" aria-label="稍后提醒">✕</button>
+  </div>
+
+  <!-- 手机竖屏游玩横屏游戏时的轻量非阻塞提示 -->
+  <div id="play-orient-tip" class="play-orient-tip" hidden>
+    <span>本游戏推荐横屏游玩，可旋转手机或点击「全屏横屏」</span>
+    <button id="play-orient-lock-btn" type="button" class="play-orient-tip__btn">全屏横屏</button>
+    <button id="play-orient-close-btn" type="button" class="play-orient-tip__close" aria-label="关闭提示">✕</button>
+  </div>
+
+  <!-- 游戏运行主舞台 -->
+  <main class="play-stage-wrap">
+    <!-- 启动加载遮罩 -->
+    <div id="play-loading" class="play-overlay">
+      <div class="play-loader-card">
+        <div class="play-spinner" aria-hidden="true"></div>
+        <h2 id="play-loading-title">正在启动网页游戏…</h2>
+        <p id="play-loading-sub" class="play-loading-sub">正在检测设备并加载最新热更新版本</p>
+      </div>
+    </div>
+
+    <!-- 游戏尚未上线网页版时的智能下载引导态（按 Windows / 手机自动高亮对应包） -->
+    <div id="play-fallback" class="play-overlay" hidden>
+      <div class="play-fallback-card">
+        <span class="play-fallback-badge" id="play-fallback-device">设备识别</span>
+        <h2 id="play-fallback-title">该作品暂未发布网页即玩版</h2>
+        <p id="play-fallback-desc" class="play-fallback-desc"></p>
+        <div id="play-fallback-actions" class="play-fallback-actions"></div>
+        <div class="play-fallback-foot">
+          <a id="play-fallback-back" class="play-pill play-pill--ghost" href="games.html">← 返回作品详情</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- 隔离游戏舞台 iframe -->
+    <iframe
+      id="play-frame"
+      class="play-frame"
+      title="PlayTAFA 在线游戏舞台"
+      allow="fullscreen; autoplay; gamepad; pointer-lock; accelerometer; gyroscope; clipboard-read; clipboard-write"
+      allowfullscreen
+      hidden
+    ></iframe>
+  </main>
+
+  <!-- 操作说明与版本信息弹窗 -->
+  <div id="play-controls-modal" class="play-modal" hidden role="dialog" aria-modal="true" aria-labelledby="play-modal-title">
+    <div class="play-modal__backdrop" data-modal-close></div>
+    <div class="play-modal__dialog">
+      <div class="play-modal__head">
+        <div>
+          <h2 id="play-modal-title">操作说明与版本信息</h2>
+          <p id="play-modal-sub" class="play-modal__sub"></p>
+        </div>
+        <button type="button" class="play-modal__close" data-modal-close aria-label="关闭">✕</button>
+      </div>
+      <div class="play-modal__body">
+        <div class="play-info-grid">
+          <div class="play-info-box" id="play-box-desktop">
+            <h3>Windows / 桌面端键鼠操作</h3>
+            <p id="play-ctrl-desktop">鼠标点击与键盘操作</p>
+          </div>
+          <div class="play-info-box" id="play-box-mobile">
+            <h3>手机 / 平板触控操作</h3>
+            <p id="play-ctrl-mobile">直接触屏点击或拖动摇杆操作</p>
+          </div>
+        </div>
+        <div class="play-ver-card">
+          <div class="play-ver-card__row">
+            <span>当前在线版本</span>
+            <strong id="play-modal-version">v1.0.0</strong>
+          </div>
+          <div class="play-ver-card__row">
+            <span>当前识别端别</span>
+            <strong id="play-modal-device">-</strong>
+          </div>
+          <div class="play-ver-card__row">
+            <span>最近热更新时间</span>
+            <strong id="play-modal-updated">-</strong>
+          </div>
+          <div class="play-ver-card__row play-ver-card__row--col">
+            <span>本次更新说明</span>
+            <p id="play-modal-changelog">网页即玩版本</p>
+          </div>
+        </div>
+      </div>
+      <div class="play-modal__foot">
+        <button type="button" class="play-pill play-pill--primary" data-modal-close>继续游玩</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="play-toast" class="play-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="play.js?v=1"></script>
+</body>
+</html>

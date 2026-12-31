@@ -1,0 +1,474 @@
+/* =========================================================
+   PlayTAFA 网页即玩运行时容器（Windows / 手机端识别 + 实时热更新）
+   ========================================================= */
+(function () {
+  'use strict';
+
+  var params = new URLSearchParams(window.location.search);
+  var gameId = String(params.get('id') || '').trim();
+  var forcedMode = String(params.get('mode') || '').trim().toLowerCase();
+
+  var state = {
+    game: null,
+    webPlay: null,
+    activeVersion: '',
+    activeEntryUrl: '',
+    pendingUpdate: null,
+    device: null,
+    modeOverride: (forcedMode === 'desktop' || forcedMode === 'mobile') ? forcedMode : '',
+    toastTimer: null,
+    orientDismissed: false
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function detectDevice() {
+    var ua = navigator.userAgent || '';
+    var uad = navigator.userAgentData || null;
+    var isAndroid = /Android/i.test(ua);
+    var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isWindows = /Windows/i.test(ua) || (uad && /Windows/i.test(uad.platform || ''));
+    var isMac = !isIOS && /Macintosh|Mac OS X/i.test(ua);
+    var coarse = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    var narrow = Math.min(window.innerWidth, window.innerHeight) <= 820;
+    var isTouchMobile = Boolean(isAndroid || isIOS || (uad && uad.mobile) || (coarse && narrow));
+
+    var mode = state.modeOverride || (isTouchMobile ? 'mobile' : 'desktop');
+    var osLabel = isWindows ? 'Windows' : (isAndroid ? 'Android' : (isIOS ? 'iOS' : (isMac ? 'macOS' : 'Web')));
+    var displayLabel = mode === 'mobile'
+      ? ('手机触控端' + (isAndroid ? ' · Android' : (isIOS ? ' · iOS' : '')))
+      : ((isWindows ? 'Windows 桌面端' : (isMac ? 'macOS 桌面端' : '桌面端')) + ' · 键鼠模式');
+
+    return {
+      mode: mode,
+      os: isWindows ? 'windows' : (isAndroid ? 'android' : (isIOS ? 'ios' : (isMac ? 'mac' : 'other'))),
+      osLabel: osLabel,
+      isWindows: isWindows,
+      isAndroid: isAndroid,
+      isIOS: isIOS,
+      isTouch: isTouchMobile,
+      displayLabel: displayLabel
+    };
+  }
+
+  function showToast(msg) {
+    var el = $('play-toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function () {
+      el.hidden = true;
+    }, 2800);
+  }
+
+  function fetchManifest() {
+    if (!gameId) return Promise.reject(new Error('缺少游戏参数 ?id=...'));
+    return fetch('/api/webgames/' + encodeURIComponent(gameId) + '/manifest?_t=' + Date.now(), { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .catch(function () {
+        return fetch('data/studio.json?_t=' + Date.now(), { cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('无法读取作品清单');
+            return res.json();
+          })
+          .then(function (data) {
+            var g = (data.games || []).find(function (x) { return x && x.id === gameId; });
+            if (!g) throw new Error('未找到对应的游戏作品');
+            return {
+              ok: true,
+              id: g.id,
+              title: g.title,
+              en: g.en || '',
+              displayTitle: g.displayTitle || g.title,
+              poster: g.poster || g.heroImg || '',
+              heroImg: g.heroImg || g.poster || '',
+              webPlay: g.webPlay || null,
+              downloads: Array.isArray(g.downloads) ? g.downloads : (g.download ? [g.download] : [])
+            };
+          });
+      });
+  }
+
+  function pickEntryUrl(wp, dev) {
+    if (!wp) return '';
+    if (dev.mode === 'mobile' && wp.mobileEntryUrl) return wp.mobileEntryUrl;
+    return wp.entryUrl || wp.mobileEntryUrl || '';
+  }
+
+  function buildFrameUrl(entryUrl, wp, dev) {
+    if (!entryUrl) return '';
+    var sep = entryUrl.indexOf('?') === -1 ? '?' : '&';
+    var plat = dev.mode === 'mobile' ? 'mobile' : (dev.isWindows ? 'windows' : 'desktop');
+    return entryUrl + sep + 'pt_platform=' + encodeURIComponent(plat) + '&pt_v=' + encodeURIComponent((wp && wp.version) || '1.0.0');
+  }
+
+  function syncHudForDevice() {
+    var dev = detectDevice();
+    state.device = dev;
+
+    var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    var useMobileHud = dev.mode === 'mobile';
+    document.body.classList.toggle('is-mobile-hud', useMobileHud);
+    document.body.classList.toggle('is-fullscreen', isFs);
+
+    var floatWrap = $('play-float-wrap');
+    if (floatWrap) floatWrap.hidden = !(useMobileHud || isFs);
+
+    var platLabel = $('play-platform-label');
+    if (platLabel) platLabel.textContent = dev.displayLabel;
+    var floatDev = $('play-float-device');
+    if (floatDev) floatDev.textContent = dev.displayLabel;
+
+    var modalDev = $('play-modal-device');
+    if (modalDev) modalDev.textContent = dev.displayLabel;
+    var boxDesk = $('play-box-desktop');
+    var boxMob = $('play-box-mobile');
+    if (boxDesk) boxDesk.classList.toggle('is-active', dev.mode !== 'mobile');
+    if (boxMob) boxMob.classList.toggle('is-active', dev.mode === 'mobile');
+
+    var fsLabel = $('play-fullscreen-label');
+    if (fsLabel) fsLabel.textContent = isFs ? '退出全屏' : '全屏';
+
+    syncOrientationHint();
+  }
+
+  function syncOrientationHint() {
+    var tip = $('play-orient-tip');
+    if (!tip) return;
+    var wp = state.webPlay;
+    var dev = state.device;
+    var isPortrait = window.innerHeight > window.innerWidth;
+    var shouldShow = Boolean(
+      wp && wp.enabled && wp.orientation === 'landscape' &&
+      dev && dev.mode === 'mobile' && isPortrait && !state.orientDismissed
+    );
+    tip.hidden = !shouldShow;
+  }
+
+  function toggleFullscreen(preferLandscape) {
+    var root = document.documentElement;
+    var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (isFs) {
+      var exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) exit.call(document);
+      try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
+      return;
+    }
+    var req = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (req) {
+      Promise.resolve(req.call(root)).then(function () {
+        if (preferLandscape && screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('landscape').catch(function () {});
+        }
+      }).catch(function () {
+        showToast('当前浏览器不支持自动全屏，可手动横屏游玩');
+      });
+    } else {
+      showToast('请旋转手机至横屏以获得更大视野');
+    }
+  }
+
+  function focusGameFrame() {
+    var frame = $('play-frame');
+    if (!frame || frame.hidden) return;
+    try {
+      frame.focus();
+      if (frame.contentWindow) frame.contentWindow.focus();
+    } catch (_) {}
+  }
+
+  function formatTime(iso) {
+    if (!iso) return '刚刚';
+    try {
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleString('zh-CN', { hour12: false });
+    } catch (_) {
+      return iso;
+    }
+  }
+
+  function updateMetadataUI(manifest) {
+    var title = manifest.displayTitle || manifest.title || 'PlayTAFA 游戏';
+    var wp = manifest.webPlay;
+    document.title = title + ' · 在线游玩 · PlayTAFA';
+
+    var backHref = 'game.html?id=' + encodeURIComponent(manifest.id || gameId);
+    if ($('play-back-btn')) $('play-back-btn').href = backHref;
+    if ($('play-float-back')) $('play-float-back').href = backHref;
+    if ($('play-fallback-back')) $('play-fallback-back').href = backHref;
+
+    if ($('play-title')) $('play-title').textContent = title;
+    if ($('play-float-title')) $('play-float-title').textContent = title;
+    if ($('play-loading-title')) $('play-loading-title').textContent = '正在启动《' + (manifest.title || title) + '》…';
+
+    var verText = wp && wp.version ? (wp.version.charAt(0) === 'v' ? wp.version : 'v' + wp.version) : '';
+    if ($('play-version')) {
+      $('play-version').textContent = verText;
+      $('play-version').hidden = !verText;
+    }
+    if ($('play-float-ver')) {
+      $('play-float-ver').textContent = verText || '菜单';
+    }
+    if ($('play-modal-sub')) $('play-modal-sub').textContent = title;
+    if ($('play-modal-version')) $('play-modal-version').textContent = verText || '未发布';
+    if ($('play-modal-updated')) $('play-modal-updated').textContent = formatTime(wp && wp.updatedAt);
+    if ($('play-modal-changelog')) $('play-modal-changelog').textContent = (wp && wp.changelog) || '网页即玩在线版本';
+    if ($('play-ctrl-desktop')) {
+      $('play-ctrl-desktop').textContent = (wp && wp.controlsDesktop) || '使用键盘与鼠标操作（点击画面自动获得焦点，可按右上角「全屏」进入沉浸模式）';
+    }
+    if ($('play-ctrl-mobile')) {
+      $('play-ctrl-mobile').textContent = (wp && wp.controlsMobile) || '使用屏幕触控点击或虚拟摇杆操作，点击右上角悬浮胶囊可切全屏横屏';
+    }
+  }
+
+  function renderFallback(manifest) {
+    var loading = $('play-loading');
+    var frame = $('play-frame');
+    var fb = $('play-fallback');
+    if (loading) loading.hidden = true;
+    if (frame) frame.hidden = true;
+    if (!fb) return;
+
+    var dev = state.device || detectDevice();
+    $('play-fallback-device').textContent = '已自动识别：' + dev.displayLabel;
+    $('play-fallback-title').textContent = '《' + (manifest.title || '该作品') + '》暂未发布网页即玩版';
+    $('play-fallback-desc').textContent =
+      '管理员在后台上传该作品的 Web 网页包（HTML5 / Godot Web / Unity WebGL 的 .zip 或 .html）后即可在此直接免下载开玩。当前已为你匹配适合本设备的安装包：';
+
+    var actions = $('play-fallback-actions');
+    actions.innerHTML = '';
+    var dls = Array.isArray(manifest.downloads) ? manifest.downloads.filter(function (d) { return d && d.href; }) : [];
+    if (dls.length) {
+      // 按当前设备（Windows / Android）把匹配的安装包排到第一位高亮
+      var ranked = dls.slice().sort(function (a, b) {
+        var score = function (d) {
+          var txt = ((d.label || '') + ' ' + (d.file || '')).toLowerCase();
+          if (dev.isWindows && (/win|\.exe|\.msi/.test(txt))) return 2;
+          if (dev.isAndroid && (/android|安卓|\.apk/.test(txt))) return 2;
+          return 0;
+        };
+        return score(b) - score(a);
+      });
+      ranked.forEach(function (d, idx) {
+        var a = document.createElement('a');
+        var u = String(d.href);
+        if (u.indexOf('uploads/') === 0 && u.indexOf('download=1') === -1) {
+          u += (u.indexOf('?') === -1 ? '?' : '&') + 'download=1' + (d.file ? '&name=' + encodeURIComponent(d.file) : '');
+        }
+        a.href = u;
+        a.setAttribute('download', d.file || '');
+        a.className = idx === 0 ? 'play-pill play-pill--primary' : 'play-pill play-pill--ghost';
+        a.textContent = (idx === 0 ? '推荐下载：' : '') + (d.label || '下载客户端') + (d.size ? ' (' + d.size + ')' : '');
+        actions.appendChild(a);
+      });
+    } else {
+      var p = document.createElement('p');
+      p.className = 'play-fallback-desc';
+      p.textContent = '该作品目前处于展示阶段，敬请期待后续网页即玩版上线。';
+      actions.appendChild(p);
+    }
+    fb.hidden = false;
+  }
+
+  function launchGame(manifest, isHotUpdate) {
+    state.game = manifest;
+    state.webPlay = manifest.webPlay;
+    updateMetadataUI(manifest);
+    syncHudForDevice();
+
+    var wp = manifest.webPlay;
+    var dev = state.device || detectDevice();
+    var rawEntry = pickEntryUrl(wp, dev);
+    if (!wp || !wp.enabled || !rawEntry) {
+      renderFallback(manifest);
+      return;
+    }
+
+    state.activeVersion = wp.version || '1.0.0';
+    state.activeEntryUrl = rawEntry;
+    state.pendingUpdate = null;
+    if ($('play-update-banner')) $('play-update-banner').hidden = true;
+    if ($('play-fallback')) $('play-fallback').hidden = true;
+
+    var loading = $('play-loading');
+    var frame = $('play-frame');
+    if (loading) {
+      $('play-loading-sub').textContent = (isHotUpdate ? '正在应用热更新 ' : '已识别 ') + dev.displayLabel + ' · 版本 ' + state.activeVersion;
+      loading.hidden = false;
+    }
+
+    var finalUrl = buildFrameUrl(rawEntry, wp, dev);
+    frame.hidden = false;
+    frame.onload = function () {
+      if (loading) loading.hidden = true;
+      focusGameFrame();
+      if (isHotUpdate) {
+        showToast('已完成热更新：' + state.activeVersion);
+      }
+    };
+    frame.src = finalUrl;
+  }
+
+  function checkForHotUpdate(manual) {
+    if (!gameId) return;
+    fetchManifest().then(function (manifest) {
+      var wp = manifest.webPlay;
+      if (!wp || !wp.enabled) {
+        if (manual) showToast('当前未发布新的网页版本');
+        return;
+      }
+      var dev = state.device || detectDevice();
+      var nextEntry = pickEntryUrl(wp, dev);
+      var changed = (wp.version && wp.version !== state.activeVersion) || (nextEntry && nextEntry !== state.activeEntryUrl);
+      if (changed && state.activeEntryUrl) {
+        state.pendingUpdate = manifest;
+        var verTxt = wp.version && wp.version.charAt(0) === 'v' ? wp.version : ('v' + (wp.version || '新版本'));
+        $('play-update-text').textContent = '发现热更新 ' + verTxt + (wp.changelog ? ' · ' + wp.changelog : '');
+        $('play-update-banner').hidden = false;
+        if (manual) showToast('检测到新版本 ' + verTxt + '，点击上方按钮立即热更');
+      } else if (manual) {
+        showToast('当前已是最新版本（' + (state.activeVersion || 'latest') + '）');
+      }
+    }).catch(function () {
+      if (manual) showToast('检查更新失败，请稍后重试');
+    });
+  }
+
+  function toggleModeOverride() {
+    var cur = (state.device && state.device.mode) || 'desktop';
+    state.modeOverride = cur === 'mobile' ? 'desktop' : 'mobile';
+    syncHudForDevice();
+    showToast('已切换为：' + state.device.displayLabel);
+    if (state.game && state.webPlay && state.webPlay.enabled) {
+      var nextEntry = pickEntryUrl(state.webPlay, state.device);
+      if (nextEntry !== state.activeEntryUrl) {
+        launchGame(state.game, false);
+      }
+    }
+  }
+
+  function openControlsModal() {
+    var m = $('play-controls-modal');
+    if (m) m.hidden = false;
+  }
+  function closeControlsModal() {
+    var m = $('play-controls-modal');
+    if (m) m.hidden = true;
+    focusGameFrame();
+  }
+
+  /* 绑定全部交互事件 */
+  if ($('play-platform-btn')) {
+    $('play-platform-btn').addEventListener('click', toggleModeOverride);
+  }
+  if ($('play-controls-btn')) {
+    $('play-controls-btn').addEventListener('click', openControlsModal);
+  }
+  if ($('play-check-update-btn')) {
+    $('play-check-update-btn').addEventListener('click', function () { checkForHotUpdate(true); });
+  }
+  if ($('play-reload-btn')) {
+    $('play-reload-btn').addEventListener('click', function () {
+      if (state.game) launchGame(state.game, false);
+    });
+  }
+  if ($('play-fullscreen-btn')) {
+    $('play-fullscreen-btn').addEventListener('click', function () {
+      var preferLand = Boolean(state.webPlay && state.webPlay.orientation === 'landscape' && state.device && state.device.mode === 'mobile');
+      toggleFullscreen(preferLand);
+    });
+  }
+  if ($('play-apply-update-btn')) {
+    $('play-apply-update-btn').addEventListener('click', function () {
+      if (state.pendingUpdate) launchGame(state.pendingUpdate, true);
+    });
+  }
+  if ($('play-dismiss-update-btn')) {
+    $('play-dismiss-update-btn').addEventListener('click', function () {
+      $('play-update-banner').hidden = true;
+    });
+  }
+  if ($('play-orient-lock-btn')) {
+    $('play-orient-lock-btn').addEventListener('click', function () {
+      state.orientDismissed = true;
+      $('play-orient-tip').hidden = true;
+      toggleFullscreen(true);
+    });
+  }
+  if ($('play-orient-close-btn')) {
+    $('play-orient-close-btn').addEventListener('click', function () {
+      state.orientDismissed = true;
+      $('play-orient-tip').hidden = true;
+    });
+  }
+
+  /* 手机端/全屏悬浮胶囊菜单 */
+  var floatToggle = $('play-float-toggle');
+  var floatMenu = $('play-float-menu');
+  if (floatToggle && floatMenu) {
+    floatToggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = floatMenu.hidden;
+      floatMenu.hidden = !open;
+      floatToggle.setAttribute('aria-expanded', String(open));
+    });
+    floatMenu.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-float-action]');
+      if (!btn) return;
+      floatMenu.hidden = true;
+      floatToggle.setAttribute('aria-expanded', 'false');
+      var act = btn.getAttribute('data-float-action');
+      if (act === 'fullscreen') toggleFullscreen(Boolean(state.webPlay && state.webPlay.orientation === 'landscape'));
+      else if (act === 'controls') openControlsModal();
+      else if (act === 'update') checkForHotUpdate(true);
+      else if (act === 'reload' && state.game) launchGame(state.game, false);
+      else if (act === 'toggle-mode') toggleModeOverride();
+    });
+    document.addEventListener('click', function () {
+      if (!floatMenu.hidden) {
+        floatMenu.hidden = true;
+        floatToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  Array.prototype.slice.call(document.querySelectorAll('[data-modal-close]')).forEach(function (el) {
+    el.addEventListener('click', closeControlsModal);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('play-controls-modal') && !$('play-controls-modal').hidden) {
+      closeControlsModal();
+    }
+  });
+  document.addEventListener('fullscreenchange', syncHudForDevice);
+  document.addEventListener('webkitfullscreenchange', syncHudForDevice);
+  window.addEventListener('resize', syncHudForDevice);
+  window.addEventListener('orientationchange', syncHudForDevice);
+
+  /* 每 45 秒 & 切回标签页时自动静默检查后台热更新 */
+  setInterval(function () {
+    if (!document.hidden && state.activeEntryUrl) checkForHotUpdate(false);
+  }, 45000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && state.activeEntryUrl) checkForHotUpdate(false);
+  });
+
+  /* 启动入口 */
+  syncHudForDevice();
+  fetchManifest()
+    .then(function (manifest) {
+      launchGame(manifest, false);
+    })
+    .catch(function (err) {
+      if ($('play-loading')) $('play-loading').hidden = true;
+      $('play-fallback-device').textContent = '加载失败';
+      $('play-fallback-title').textContent = '无法启动游戏';
+      $('play-fallback-desc').textContent = (err && err.message) || '请返回游戏列表重新选择作品。';
+      $('play-fallback').hidden = false;
+    });
+})();

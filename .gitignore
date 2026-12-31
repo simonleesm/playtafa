@@ -2,8 +2,9 @@
 server/config.json
 server/subscribers.json
 
-# 大体积游戏安装包与临时分片（建议上线后放 Cloudflare R2 / 阿里云 OSS / GitHub Releases）
+# 大体积游戏安装包、解压后的网页游戏包与临时分片
 uploads/packages/
+uploads/webgames/
 uploads/**/*.part
 
 # 系统临时文件与线上运行日志 / Caddy 程序及证书状态

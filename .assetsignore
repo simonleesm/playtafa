@@ -20,8 +20,9 @@ package-lock.json
 README.md
 start-studio.bat
 
-# 大体积本地游戏安装包与未被使用的旧版超大视频
+# 大体积本地游戏安装包、解压后的网页游戏包与未被使用的旧版超大视频
 uploads/packages
+uploads/webgames
 resources/videos/games/hand-it-over.mp4
 
 # 根目录临时测试图

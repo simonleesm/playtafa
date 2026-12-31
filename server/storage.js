@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { execFileSync } = require('child_process');
 
 /**
  * PlayTAFA 本地存储适配器（Storage Adapter）
@@ -16,6 +17,7 @@ const DATA_DIR = path.join(ROOT_DIR, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'studio.json');
 const SUBSCRIBERS_FILE = path.join(__dirname, 'subscribers.json');
 const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
+const WEBGAMES_DIR = path.join(UPLOADS_DIR, 'webgames');
 
 const ALLOWED_CATEGORIES = new Set(['images', 'videos', 'packages']);
 
@@ -282,7 +284,8 @@ function normalizeSiteContent(raw) {
             sourceType: srcType,
             sourceId: srcType ? String((it && it.sourceId) || '').trim() : '',
             title: String((it && it.title) || '').trim(),
-            video: String((it && it.video) || '').trim()
+            video: String((it && it.video) || '').trim(),
+            poster: String((it && it.poster) || '').trim()
           };
         });
       }
@@ -385,6 +388,7 @@ function ensureDirs() {
   for (const cat of ALLOWED_CATEGORIES) {
     fs.mkdirSync(path.join(UPLOADS_DIR, cat), { recursive: true });
   }
+  fs.mkdirSync(WEBGAMES_DIR, { recursive: true });
 }
 
 function formatBytes(bytes) {
@@ -718,11 +722,191 @@ function deleteSubscriber(id) {
   return true;
 }
 
+function calcDirStats(dir) {
+  let bytes = 0;
+  let files = 0;
+  const stack = [dir];
+  while (stack.length) {
+    const cur = stack.pop();
+    const entries = fs.readdirSync(cur, { withFileTypes: true });
+    for (const ent of entries) {
+      const full = path.join(cur, ent.name);
+      const lst = fs.lstatSync(full);
+      if (lst.isSymbolicLink()) {
+        throw new Error('安全校验失败：压缩包内禁止包含符号链接');
+      }
+      if (lst.isDirectory()) {
+        stack.push(full);
+      } else if (lst.isFile()) {
+        files += 1;
+        bytes += lst.size;
+      }
+    }
+  }
+  return { bytes, files };
+}
+
+function findEntryHtml(stageDir) {
+  if (fs.existsSync(path.join(stageDir, 'index.html'))) {
+    return { sourceDir: stageDir, entryRel: 'index.html' };
+  }
+  if (fs.existsSync(path.join(stageDir, 'assets', 'index.html'))) {
+    return { sourceDir: path.join(stageDir, 'assets'), entryRel: 'index.html' };
+  }
+  const top = fs.readdirSync(stageDir, { withFileTypes: true }).filter((e) => e.name !== '__MACOSX');
+  if (top.length === 1 && top[0].isDirectory()) {
+    const inner = path.join(stageDir, top[0].name);
+    if (fs.existsSync(path.join(inner, 'index.html'))) {
+      return { sourceDir: inner, entryRel: 'index.html' };
+    }
+    if (fs.existsSync(path.join(inner, 'assets', 'index.html'))) {
+      return { sourceDir: path.join(inner, 'assets'), entryRel: 'index.html' };
+    }
+  }
+  // 广度优先查找最浅层 index.html 或 *.html
+  const queue = [{ dir: stageDir, rel: '' }];
+  let fallbackHtml = null;
+  while (queue.length) {
+    const node = queue.shift();
+    const entries = fs.readdirSync(node.dir, { withFileTypes: true });
+    for (const ent of entries) {
+      if (ent.name === '__MACOSX') continue;
+      const relPath = node.rel ? `${node.rel}/${ent.name}` : ent.name;
+      if (ent.isFile()) {
+        const lower = ent.name.toLowerCase();
+        if (lower === 'index.html') {
+          return { sourceDir: node.dir, entryRel: ent.name };
+        }
+        if (!fallbackHtml && (lower.endsWith('.html') || lower.endsWith('.htm'))) {
+          fallbackHtml = { sourceDir: stageDir, entryRel: relPath };
+        }
+      } else if (ent.isDirectory()) {
+        queue.push({ dir: path.join(node.dir, ent.name), rel: relPath });
+      }
+    }
+  }
+  if (fallbackHtml) return fallbackHtml;
+  return null;
+}
+
+function extractArchiveToDir(archivePath, stageDir) {
+  fs.mkdirSync(stageDir, { recursive: true });
+  try {
+    execFileSync('tar', ['-xf', archivePath, '-C', stageDir], { stdio: 'pipe', timeout: 180000 });
+    return;
+  } catch (_) {}
+  if (process.platform === 'win32') {
+    const psScript = `Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory($args[0], $args[1])`;
+    execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psScript, archivePath, stageDir], {
+      stdio: 'pipe',
+      timeout: 180000
+    });
+    return;
+  }
+  execFileSync('unzip', ['-o', '-q', archivePath, '-d', stageDir], { stdio: 'pipe', timeout: 180000 });
+}
+
+/**
+ * 流式上传并热更新网页游戏版本包（支持 .zip / 单文件 .html / 含 assets/index.html 的 HTML5 .apk）
+ * 采用版本号隔离目录 uploads/webgames/<gameId>/<releaseFolder>/，实现零缓存污染与秒级回滚。
+ */
+function saveWebGameRelease(req, gameId, options) {
+  ensureDirs();
+  const opts = options || {};
+  const safeGameId = String(gameId || 'game').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-|-$/g, '') || 'game';
+  const originalName = String(opts.originalName || 'webgame.zip');
+  const ext = path.extname(originalName).toLowerCase();
+  if (!['.zip', '.html', '.htm', '.apk'].includes(ext)) {
+    return Promise.reject(new Error('仅支持上传 .zip 压缩包、单文件 .html，或内含 HTML5 的 .apk 安装包'));
+  }
+
+  const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
+  const rand = crypto.randomBytes(2).toString('hex');
+  const rawVer = String(opts.version || '').trim() || ('v' + stamp.slice(0, 8) + '-' + stamp.slice(8, 12));
+  const safeVerSlug = rawVer.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || ('v' + stamp);
+  const releaseFolder = `${safeVerSlug}-${stamp.slice(8)}-${rand}`;
+
+  const tmpRoot = path.join(WEBGAMES_DIR, '_tmp');
+  fs.mkdirSync(tmpRoot, { recursive: true });
+  const tmpFile = path.join(tmpRoot, `${safeGameId}-${stamp}-${rand}${ext}.part`);
+  const stageDir = path.join(tmpRoot, `stage-${safeGameId}-${stamp}-${rand}`);
+  const gameRoot = path.join(WEBGAMES_DIR, safeGameId);
+  const releaseDir = path.join(gameRoot, releaseFolder);
+
+  return new Promise((resolve, reject) => {
+    const ws = fs.createWriteStream(tmpFile);
+    let uploadedBytes = 0;
+    let settled = false;
+
+    function cleanupTmp() {
+      try { fs.rmSync(tmpFile, { force: true }); } catch (_) {}
+      try { fs.rmSync(stageDir, { recursive: true, force: true }); } catch (_) {}
+    }
+
+    function fail(err) {
+      if (settled) return;
+      settled = true;
+      ws.destroy();
+      cleanupTmp();
+      reject(err);
+    }
+
+    req.on('data', (chunk) => { uploadedBytes += chunk.length; });
+    req.on('aborted', () => fail(new Error('热更新包上传被中断')));
+    req.on('error', fail);
+    ws.on('error', fail);
+
+    ws.on('finish', () => {
+      if (settled) return;
+      try {
+        if (uploadedBytes <= 0) {
+          throw new Error('上传文件为空');
+        }
+        fs.mkdirSync(gameRoot, { recursive: true });
+        let entryRel = 'index.html';
+
+        if (ext === '.html' || ext === '.htm') {
+          fs.mkdirSync(releaseDir, { recursive: true });
+          fs.renameSync(tmpFile, path.join(releaseDir, 'index.html'));
+        } else {
+          extractArchiveToDir(tmpFile, stageDir);
+          const found = findEntryHtml(stageDir);
+          if (!found) {
+            throw new Error('未在压缩包内找到 index.html。若为 Godot / Unity 游戏，请先在引擎中导出 Web (HTML5) .zip 包后再上传。');
+          }
+          entryRel = found.entryRel;
+          fs.renameSync(found.sourceDir, releaseDir);
+        }
+
+        const stats = calcDirStats(releaseDir);
+        cleanupTmp();
+        const entryUrl = `uploads/webgames/${safeGameId}/${releaseFolder}/${entryRel.replace(/\\/g, '/')}`;
+        settled = true;
+        resolve({
+          version: rawVer,
+          releaseFolder,
+          entryUrl,
+          fileCount: stats.files,
+          sizeBytes: stats.bytes,
+          sizeFormatted: formatBytes(stats.bytes),
+          releasedAt: new Date().toISOString()
+        });
+      } catch (err) {
+        try { fs.rmSync(releaseDir, { recursive: true, force: true }); } catch (_) {}
+        fail(err);
+      }
+    });
+
+    req.pipe(ws);
+  });
+}
+
 module.exports = {
   ROOT_DIR,
   DATA_FILE,
   SUBSCRIBERS_FILE,
   UPLOADS_DIR,
+  WEBGAMES_DIR,
   DEFAULT_TAXONOMIES,
   DEFAULT_SITE_CONTENT,
   normalizeTaxonomies,
@@ -735,6 +919,7 @@ module.exports = {
   addSubscriber,
   deleteSubscriber,
   saveStreamUpload,
+  saveWebGameRelease,
   listUploads,
   deleteUpload
 };

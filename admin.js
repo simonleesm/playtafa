@@ -2598,6 +2598,7 @@
         poster: '',
         download: { label: '下载游戏 · Windows', file: '', size: '', version: 'v1.0', href: '' },
         downloads: [],
+        webPlay: null,
         packageDesc: '',
         features: [
           { heading: '', body: '' },
@@ -2793,6 +2794,89 @@
         </div>
 
         <div class="form-section">
+          <h3 class="form-section__title">
+            <span>3.5 网页即玩与热更新（免下载 · 自动识别 Windows 与手机端）</span>
+            ${!state.editor.isNew ? `<a class="btn btn--secondary btn--sm" href="play.html?id=${encodeURIComponent(g.id)}" target="_blank" rel="noopener">打开试玩页 ↗</a>` : ''}
+          </h3>
+          ${(() => {
+            const wp = (g.webPlay && typeof g.webPlay === 'object') ? g.webPlay : {};
+            const suggestNextVer = (v) => {
+              const s = String(v || '').trim().replace(/^v/i, '');
+              const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(s);
+              if (m) return `${m[1]}.${m[2]}.${Number(m[3]) + 1}`;
+              return s ? `${s}.1` : '1.0.0';
+            };
+            const nextVer = suggestNextVer(wp.version);
+            return `
+              <label class="toggle-row">
+                <input type="checkbox" name="wp_enabled" ${wp.enabled ? 'checked' : ''} />
+                <span><strong>启用「网页直接开玩（免下载）」</strong>（开启后在游戏列表与详情页首屏自动展示「在线直接开玩」按钮）</span>
+              </label>
+
+              <div id="webplay-dropzone" class="upload-dropzone" style="margin-top:10px;">
+                <p style="margin:0 0 8px;"><strong>一键发布网页版热更新：</strong>拖入或选择 <code>.zip</code>（HTML5 / Godot Web / Unity WebGL）、单文件 <code>.html</code>，或含 HTML5 的 <code>.apk</code></p>
+                <div class="grid-3" style="margin:10px 0;">
+                  <label class="field"><span>本次发布版本号</span><input type="text" id="wp-rel-version" value="${esc(nextVer)}" placeholder="1.0.1" /></label>
+                  <label class="field"><span>目标适配端</span>
+                    <select id="wp-rel-target">
+                      <option value="all">通用响应式（Windows + 手机端）</option>
+                      <option value="desktop">仅更新 Windows / 桌面端入口</option>
+                      <option value="mobile">仅更新手机触控端专用入口</option>
+                    </select>
+                  </label>
+                  <label class="field"><span>本次热更新说明</span><input type="text" id="wp-rel-changelog" value="" placeholder="例如：优化手机触控与关卡数值" /></label>
+                </div>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <label class="btn btn--primary btn--sm">
+                    <span>上传并立即热更新上线</span>
+                    <input id="webplay-file-input" type="file" accept=".zip,.html,.htm,.apk" hidden />
+                  </label>
+                  <span id="wp-live-badge" class="muted">${wp.entryUrl ? `当前线上版本：${esc(wp.version || '1.0.0')}（${esc(wp.entryUrl)}）` : '尚未上传网页版游戏包'}</span>
+                </div>
+                <p class="muted" style="margin-top:8px;">服务端会自动按版本号隔离解压并原子切换指针，彻底无浏览器缓存残留；在线玩家无需重新下载安装包，1 秒即可热更新到最新版。</p>
+                <div id="webplay-progress" class="progress-box" hidden></div>
+              </div>
+
+              <div class="grid-2" style="margin-top:12px;">
+                <label class="field"><span>当前线上版本号</span><input type="text" name="wp_version" value="${esc(wp.version || '1.0.0')}" placeholder="1.0.0" /></label>
+                <label class="field"><span>最近更新说明</span><input type="text" name="wp_changelog" value="${esc(wp.changelog || '')}" placeholder="网页即玩版本" /></label>
+              </div>
+              <div class="grid-2" style="margin-top:10px;">
+                <label class="field"><span>桌面/通用网页入口路径</span><input type="text" name="wp_entryUrl" value="${esc(wp.entryUrl || '')}" placeholder="uploads/webgames/xxx/v1.0.0/index.html" /></label>
+                <label class="field"><span>手机端专用入口路径（可选，留空自动共用通用版）</span><input type="text" name="wp_mobileEntryUrl" value="${esc(wp.mobileEntryUrl || '')}" placeholder="留空表示桌面与手机共用同一响应版" /></label>
+              </div>
+              <div class="grid-2" style="margin-top:10px;">
+                <label class="field"><span>推荐屏幕方向</span>
+                  <select name="wp_orientation">
+                    <option value="auto" ${(wp.orientation || 'auto') === 'auto' ? 'selected' : ''}>自动适配（横竖屏皆可）</option>
+                    <option value="landscape" ${wp.orientation === 'landscape' ? 'selected' : ''}>推荐横屏（手机端自动提示全屏横屏）</option>
+                    <option value="portrait" ${wp.orientation === 'portrait' ? 'selected' : ''}>推荐竖屏</option>
+                  </select>
+                </label>
+                <label class="field"><span>游戏引擎类型</span>
+                  <select name="wp_engine">
+                    <option value="html5" ${(wp.engine || 'html5') === 'html5' ? 'selected' : ''}>HTML5 / Canvas / WebView</option>
+                    <option value="godot" ${wp.engine === 'godot' ? 'selected' : ''}>Godot 4 Web (WebAssembly)</option>
+                    <option value="unity" ${wp.engine === 'unity' ? 'selected' : ''}>Unity WebGL</option>
+                    <option value="cocos" ${wp.engine === 'cocos' ? 'selected' : ''}>Cocos Creator Web</option>
+                  </select>
+                </label>
+              </div>
+              <div class="grid-2" style="margin-top:10px;">
+                <label class="field"><span>Windows / 桌面端键鼠操作提示</span><input type="text" name="wp_controlsDesktop" value="${esc(wp.controlsDesktop || '')}" placeholder="例如：WASD 移动 · 鼠标瞄准 · 1-4 技能 · F 闪现" /></label>
+                <label class="field"><span>手机端触控操作提示</span><input type="text" name="wp_controlsMobile" value="${esc(wp.controlsMobile || '')}" placeholder="例如：左下虚拟摇杆 · 右侧技能键 · 支持全屏横屏" /></label>
+              </div>
+              <div style="margin-top:12px;">
+                <div class="form-section__title" style="margin-bottom:6px;">
+                  <span>热更新历史版本（支持一键秒级回滚）</span>
+                </div>
+                <div id="webplay-history" class="repeater-list"></div>
+              </div>
+            `;
+          })()}
+        </div>
+
+        <div class="form-section">
           <h3 class="form-section__title">4. 视觉主图与实机视频</h3>
           <div class="grid-2">
             ${mediaFieldHtml({ name: 'heroImg', label: '宣传主视觉（列表页 & 详情页首屏）', value: g.heroImg, category: 'images' })}
@@ -2833,7 +2917,9 @@
     mountEditableTaxonomy($('#tax-game-formats', body), 'gameFormats', 'formats', g.formats);
     bindMediaUploadInputs(body);
     bindPackageUpload(body);
+    bindWebPlayHotUpdate(body);
     renderDownloadsRepeater(g.downloads || []);
+    renderWebPlayHistory((g.webPlay && g.webPlay.history) || []);
     renderFeaturesRepeater(g.features);
     renderShotsRepeater(g.screenshots);
     renderHomeStillsRepeater(g.homeStills || []);
@@ -3394,6 +3480,179 @@
     });
   }
 
+  function uploadWebGameReleaseStream(gameId, file, meta, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const startTime = Date.now();
+      xhr.open('POST', `/api/webgames/${encodeURIComponent(gameId)}/release`);
+      xhr.withCredentials = true;
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.setRequestHeader('X-Filename', encodeURIComponent(file.name));
+      if (meta.version) xhr.setRequestHeader('X-Version', encodeURIComponent(meta.version));
+      if (meta.target) xhr.setRequestHeader('X-Target', meta.target);
+      if (meta.changelog) xhr.setRequestHeader('X-Changelog', encodeURIComponent(meta.changelog));
+      if (meta.orientation) xhr.setRequestHeader('X-Orientation', meta.orientation);
+      if (meta.engine) xhr.setRequestHeader('X-Engine', meta.engine);
+
+      xhr.upload.onprogress = (ev) => {
+        if (!ev.lengthComputable || !onProgress) return;
+        const elapsed = Math.max(0.1, (Date.now() - startTime) / 1000);
+        const speed = ev.loaded / elapsed;
+        onProgress({
+          loaded: ev.loaded,
+          total: ev.total,
+          pct: Math.min(100, Math.round((ev.loaded / ev.total) * 100)),
+          speed
+        });
+      };
+      xhr.onerror = () => reject(new Error('网络错误：热更新包上传中断'));
+      xhr.onload = () => {
+        let parsed = {};
+        try { parsed = JSON.parse(xhr.responseText || '{}'); } catch (_) {}
+        if (xhr.status >= 200 && xhr.status < 300 && parsed.ok) {
+          resolve(parsed);
+        } else {
+          reject(new Error(parsed.error || `热更新发布失败 (HTTP ${xhr.status})`));
+        }
+      };
+      xhr.send(file);
+    });
+  }
+
+  function renderWebPlayHistory(history) {
+    const wrap = $('#webplay-history');
+    if (!wrap) return;
+    const list = Array.isArray(history) ? history : [];
+    const curUrl = ($('#entity-form [name="wp_entryUrl"]')?.value || '').trim();
+    if (!list.length) {
+      wrap.innerHTML = '<p class="muted">暂无热更新发布记录。上传 .zip / .html 后将自动记录版本并支持一键回滚。</p>';
+      return;
+    }
+    wrap.innerHTML = list.map((h, idx) => {
+      const isActive = curUrl && h.entryUrl === curUrl;
+      const targetTxt = h.target === 'mobile' ? '手机端' : (h.target === 'desktop' ? 'Windows/桌面端' : '双端通用');
+      const timeTxt = h.releasedAt ? new Date(h.releasedAt).toLocaleString('zh-CN', { hour12: false }) : '';
+      return `
+        <div class="repeater-item" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div style="min-width:0;flex:1;">
+            <div>
+              <strong>${esc(h.version || 'v1.0.0')}</strong>
+              ${isActive ? '<span class="nav-badge" style="margin-left:6px;background:rgba(16,185,129,.22);color:#6ee7b7;">当前线上</span>' : ''}
+              <span class="muted" style="margin-left:8px;">${esc(targetTxt)}${h.sizeFormatted ? ` · ${esc(h.sizeFormatted)}` : ''}${h.fileCount ? ` · ${h.fileCount} 个文件` : ''}</span>
+            </div>
+            <div class="muted" style="font-size:12px;margin-top:3px;">${esc(h.changelog || '网页即玩版本')}${timeTxt ? ` · ${esc(timeTxt)}` : ''}</div>
+          </div>
+          ${!isActive ? `<button type="button" class="btn btn--secondary btn--sm" data-wp-rollback="${idx}">回滚到此版本</button>` : ''}
+        </div>`;
+    }).join('');
+
+    $$('[data-wp-rollback]', wrap).forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const i = Number(btn.dataset.wpRollback);
+        const target = list[i];
+        if (!target || !state.editor) return;
+        const gameId = state.editor.originalId || ($('#entity-form [name="id"]')?.value || '').trim();
+        if (!gameId || state.editor.isNew) {
+          toast('请先保存新建的游戏后再执行回滚', 'err');
+          return;
+        }
+        try {
+          const res = await api(`/api/webgames/${encodeURIComponent(gameId)}/rollback`, {
+            method: 'POST',
+            body: JSON.stringify({ version: target.version, entryUrl: target.entryUrl })
+          });
+          applyWebPlayToForm(res.webPlay);
+          await refreshStudioDataSilently();
+          toast(`已瞬间回滚至 ${target.version}，线上玩家立即生效`);
+        } catch (err) {
+          toast(err.message, 'err');
+        }
+      });
+    });
+  }
+
+  function applyWebPlayToForm(wp) {
+    const form = $('#entity-form');
+    if (!form || !wp) return;
+    if (state.editor && state.editor.draft) state.editor.draft.webPlay = wp;
+    const setV = (n, v) => { const el = $(`[name="${n}"]`, form); if (el) el.value = v || ''; };
+    const chk = $('[name="wp_enabled"]', form);
+    if (chk) chk.checked = Boolean(wp.enabled);
+    setV('wp_version', wp.version || '1.0.0');
+    setV('wp_changelog', wp.changelog || '');
+    setV('wp_entryUrl', wp.entryUrl || '');
+    setV('wp_mobileEntryUrl', wp.mobileEntryUrl || '');
+    setV('wp_orientation', wp.orientation || 'auto');
+    setV('wp_engine', wp.engine || 'html5');
+    const badge = $('#wp-live-badge', form);
+    if (badge) badge.textContent = `当前线上版本：${wp.version || '1.0.0'}（${wp.entryUrl || ''}）`;
+    const nextInput = $('#wp-rel-version', form);
+    if (nextInput && wp.version) {
+      const m = /^v?(\d+)\.(\d+)\.(\d+)$/i.exec(String(wp.version).trim());
+      if (m) nextInput.value = `${m[1]}.${m[2]}.${Number(m[3]) + 1}`;
+    }
+    renderWebPlayHistory(wp.history || []);
+  }
+
+  async function refreshStudioDataSilently() {
+    try {
+      const latest = await api('/api/studio');
+      if (latest && Array.isArray(latest.games)) {
+        state.data = latest;
+        renderGamesList();
+      }
+    } catch (_) {}
+  }
+
+  function bindWebPlayHotUpdate(root) {
+    const dropzone = $('#webplay-dropzone', root);
+    const input = $('#webplay-file-input', root);
+    const prog = $('#webplay-progress', root);
+    if (!dropzone || !input) return;
+
+    async function handleWebFile(file) {
+      if (!file || !state.editor) return;
+      if (state.editor.isNew) {
+        toast('请先点击右下角「确认写入列表」保存新游戏后，再上传热更新网页包', 'err');
+        return;
+      }
+      const gameId = state.editor.originalId || ($('#entity-form [name="id"]')?.value || '').trim();
+      const form = $('#entity-form');
+      const meta = {
+        version: ($('#wp-rel-version', root)?.value || '').trim(),
+        target: ($('#wp-rel-target', root)?.value || 'all').trim(),
+        changelog: ($('#wp-rel-changelog', root)?.value || '').trim(),
+        orientation: ($('[name="wp_orientation"]', form)?.value || 'auto').trim(),
+        engine: ($('[name="wp_engine"]', form)?.value || 'html5').trim()
+      };
+      try {
+        const res = await uploadWebGameReleaseStream(gameId, file, meta, (info) => renderProgress(prog, info, `热更新上传解压中：${file.name}`));
+        applyWebPlayToForm(res.webPlay);
+        if ($('#wp-rel-changelog', root)) $('#wp-rel-changelog', root).value = '';
+        await refreshStudioDataSilently();
+        toast(`热更新 ${res.release.version} 已上线（${res.release.fileCount} 个文件，${res.release.sizeFormatted}）`);
+      } catch (err) {
+        toast(err.message, 'err');
+      } finally {
+        prog.hidden = true;
+      }
+    }
+
+    input.addEventListener('change', () => {
+      if (input.files && input.files[0]) handleWebFile(input.files[0]);
+      input.value = '';
+    });
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('is-drag'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-drag'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('is-drag');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleWebFile(e.dataTransfer.files[0]);
+      }
+    });
+  }
+
   /* ---------------- 保存抽屉表单 ---------------- */
   async function saveDrawer() {
     if (!state.editor) return;
@@ -3447,6 +3706,27 @@
           packageDesc: getVal('packageDesc'),
           download: cleanDownloads[0] ? Object.assign({}, cleanDownloads[0]) : null,
           downloads: cleanDownloads,
+          webPlay: (() => {
+            const entryUrl = getVal('wp_entryUrl');
+            const mobileEntryUrl = getVal('wp_mobileEntryUrl');
+            const prevWp = (draft.webPlay && typeof draft.webPlay === 'object') ? draft.webPlay : {};
+            const history = Array.isArray(prevWp.history) ? prevWp.history : [];
+            const enabled = Boolean($('[name="wp_enabled"]', form)?.checked) && Boolean(entryUrl || mobileEntryUrl);
+            if (!enabled && !entryUrl && !mobileEntryUrl && !history.length) return null;
+            return {
+              enabled,
+              version: getVal('wp_version') || prevWp.version || '1.0.0',
+              entryUrl,
+              mobileEntryUrl,
+              orientation: getVal('wp_orientation') || 'auto',
+              engine: getVal('wp_engine') || 'html5',
+              controlsDesktop: getVal('wp_controlsDesktop'),
+              controlsMobile: getVal('wp_controlsMobile'),
+              changelog: getVal('wp_changelog'),
+              updatedAt: prevWp.updatedAt || new Date().toISOString(),
+              history
+            };
+          })(),
           features: draft.features.filter((f) => f.heading || f.body),
           screenshots: draft.screenshots.filter((s) => s.src)
         });

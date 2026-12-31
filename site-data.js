@@ -606,6 +606,7 @@
       var formats = (g.formats || []).join(',');
       var imgSrc = g.heroImg || g.coverImg || g.poster || '';
       var displayTitle = g.en ? (g.title + ' · ' + g.en) : (g.displayTitle || g.title);
+      var hasWebPlay = Boolean(g.webPlay && g.webPlay.enabled && (g.webPlay.entryUrl || g.webPlay.mobileEntryUrl));
       return (
         '<article id="' + esc(g.id) + '" class="game-band" data-tile data-theme="' + esc(themes) + '" data-format="' + esc(formats) + '" data-cursor="light">' +
           '<div class="game-band__media" aria-hidden="true">' +
@@ -616,6 +617,12 @@
             '<a class="game-band__cta" href="game.html?id=' + encodeURIComponent(g.id) + '">' +
               '<span class="game-band__title">' + esc(displayTitle) + '</span>' +
             '</a>' +
+            (hasWebPlay
+              ? '<a class="game-band__web-badge" href="play.html?id=' + encodeURIComponent(g.id) + '">' +
+                  '<svg width="13" height="13" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M5 3.6l9.8 5.4L5 14.4V3.6z" fill="currentColor"/></svg>' +
+                  '<span>网页即玩 · 免下载</span>' +
+                '</a>'
+              : '') +
             '<div class="game-band__meta">' +
               '<span>' + esc(g.listMeta || g.genre || '') + '</span>' +
               '<span class="game-band__year">' + esc(g.year || '') + '</span>' +

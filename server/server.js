@@ -18,7 +18,14 @@ const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.pck': 'application/octet-stream',
+  '.data': 'application/octet-stream',
+  '.unityweb': 'application/octet-stream',
+  '.br': 'application/octet-stream',
+  '.gz': 'application/gzip',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -183,6 +190,43 @@ function slugifyId(input, fallbackPrefix) {
   return (fallbackPrefix || 'item') + '-' + Date.now().toString(36);
 }
 
+function normalizeWebPlay(input) {
+  if (!input || typeof input !== 'object') return null;
+  const entryUrl = String(input.entryUrl || '').trim();
+  const mobileEntryUrl = String(input.mobileEntryUrl || '').trim();
+  const history = Array.isArray(input.history)
+    ? input.history
+        .filter((h) => h && typeof h === 'object' && (h.entryUrl || h.mobileEntryUrl))
+        .slice(0, 12)
+        .map((h) => ({
+          version: String(h.version || '1.0.0').trim(),
+          target: ['all', 'desktop', 'mobile'].includes(h.target) ? h.target : 'all',
+          entryUrl: String(h.entryUrl || '').trim(),
+          mobileEntryUrl: String(h.mobileEntryUrl || '').trim(),
+          changelog: String(h.changelog || '').trim(),
+          fileCount: Number.isFinite(Number(h.fileCount)) ? Number(h.fileCount) : 0,
+          sizeBytes: Number.isFinite(Number(h.sizeBytes)) ? Number(h.sizeBytes) : 0,
+          sizeFormatted: String(h.sizeFormatted || '').trim(),
+          releasedAt: String(h.releasedAt || '').trim()
+        }))
+    : [];
+  const enabled = Boolean(input.enabled) && Boolean(entryUrl || mobileEntryUrl);
+  if (!enabled && !entryUrl && !mobileEntryUrl && !history.length) return null;
+  return {
+    enabled,
+    version: String(input.version || '1.0.0').trim(),
+    entryUrl,
+    mobileEntryUrl,
+    orientation: ['auto', 'landscape', 'portrait'].includes(input.orientation) ? input.orientation : 'auto',
+    engine: ['html5', 'godot', 'unity', 'cocos'].includes(input.engine) ? input.engine : 'html5',
+    controlsDesktop: String(input.controlsDesktop || '').trim(),
+    controlsMobile: String(input.controlsMobile || '').trim(),
+    changelog: String(input.changelog || '').trim(),
+    updatedAt: String(input.updatedAt || '').trim(),
+    history
+  };
+}
+
 function normalizeGame(input, existingId) {
   const id = slugifyId(existingId || input.id || input.en || input.title, 'game');
   const title = String(input.title || '').trim() || '未命名游戏';
@@ -249,6 +293,7 @@ function normalizeGame(input, existingId) {
     poster: String(input.poster || input.heroImg || '').trim(),
     download,
     downloads,
+    webPlay: normalizeWebPlay(input.webPlay),
     packageDesc: String(input.packageDesc || '').trim(),
     features: Array.isArray(input.features)
       ? input.features
@@ -436,8 +481,22 @@ function serveStatic(req, res, parsedUrl) {
       'Last-Modified': stat.mtime.toUTCString()
     };
 
+    const isWebGameAsset = relLower.startsWith('uploads/webgames/');
+    const isPlayPage = relLower === 'play.html';
+    if (isPlayPage || isWebGameAsset) {
+      // 启用跨源隔离，确保 Godot 4 WebAssembly / Unity WebGL 多线程与 SharedArrayBuffer 正常运行
+      headers['Cross-Origin-Opener-Policy'] = 'same-origin';
+      headers['Cross-Origin-Embedder-Policy'] = 'credentialless';
+      if (isWebGameAsset) {
+        headers['Cross-Origin-Resource-Policy'] = 'same-origin';
+      }
+    }
+
     if (ext === '.json' || ext === '.html') {
       headers['Cache-Control'] = 'no-cache';
+    } else if (isWebGameAsset) {
+      // 版本号隔离目录内的静态资源永久强缓存，热更新时自动切换到新版本目录彻底无缓存残留
+      headers['Cache-Control'] = 'public, max-age=31536000, immutable';
     } else if (rel.startsWith('resources/') || rel.startsWith('assets/') || rel.startsWith('uploads/')) {
       headers['Cache-Control'] = 'public, max-age=3600';
     }
@@ -511,6 +570,26 @@ async function handleApi(req, res, parsedUrl) {
   }
   if (method === 'GET' && pathname === '/api/people') {
     return sendJson(res, 200, { items: storage.loadStudioData().people });
+  }
+
+  // 1.4 网页即玩版本清单接口（热更新核心：no-store，前端每次打开或轮询均拿到最新线上版本指针）
+  const webManifestMatch = /^\/api\/webgames\/([^/]+)\/manifest$/.exec(pathname);
+  if (method === 'GET' && webManifestMatch) {
+    const gameId = decodeURIComponent(webManifestMatch[1]);
+    const data = storage.loadStudioData();
+    const game = (data.games || []).find((g) => g && g.id === gameId);
+    if (!game) return sendJson(res, 404, { error: '未找到该游戏作品' });
+    return sendJson(res, 200, {
+      ok: true,
+      id: game.id,
+      title: game.title,
+      en: game.en || '',
+      displayTitle: game.displayTitle || game.title,
+      poster: game.poster || game.heroImg || '',
+      heroImg: game.heroImg || game.poster || '',
+      webPlay: game.webPlay || null,
+      downloads: Array.isArray(game.downloads) ? game.downloads : (game.download ? [game.download] : [])
+    }, { 'Cache-Control': 'no-store, no-cache, must-revalidate' });
   }
 
   // 1.5 公开订阅通讯提交接口（访客填写邮箱 -> 私有落盘 + 可选触发 SMTP 邮件通知）
@@ -639,6 +718,90 @@ async function handleApi(req, res, parsedUrl) {
     const body = await readJsonBody(req);
     const removed = storage.deleteUpload(body.url);
     return sendJson(res, 200, { ok: true, removed });
+  }
+
+  // 3.4 网页游戏一键热更新发布与版本回滚（流式上传 .zip / .html / HTML5 .apk -> 原子切换版本指针）
+  const webReleaseMatch = /^\/api\/webgames\/([^/]+)\/release$/.exec(pathname);
+  if (method === 'POST' && webReleaseMatch) {
+    const gameId = decodeURIComponent(webReleaseMatch[1]);
+    const data = storage.loadStudioData();
+    const idx = (data.games || []).findIndex((g) => g && g.id === gameId);
+    if (idx === -1) return sendJson(res, 404, { error: `未找到游戏 "${gameId}"` });
+
+    const originalName = decodeURIComponent(req.headers['x-filename'] || parsedUrl.searchParams.get('filename') || 'webgame.zip');
+    const version = decodeURIComponent(req.headers['x-version'] || parsedUrl.searchParams.get('version') || '');
+    const targetRaw = String(req.headers['x-target'] || parsedUrl.searchParams.get('target') || 'all').trim().toLowerCase();
+    const target = ['all', 'desktop', 'mobile'].includes(targetRaw) ? targetRaw : 'all';
+    const changelog = decodeURIComponent(req.headers['x-changelog'] || parsedUrl.searchParams.get('changelog') || '');
+    const orientationRaw = String(req.headers['x-orientation'] || parsedUrl.searchParams.get('orientation') || '').trim().toLowerCase();
+    const engineRaw = String(req.headers['x-engine'] || parsedUrl.searchParams.get('engine') || '').trim().toLowerCase();
+
+    const release = await storage.saveWebGameRelease(req, gameId, { originalName, version, target, changelog });
+    const game = data.games[idx];
+    const prev = (game.webPlay && typeof game.webPlay === 'object') ? game.webPlay : {};
+    const nextEntryUrl = target === 'mobile' ? (prev.entryUrl || release.entryUrl) : release.entryUrl;
+    const nextMobileUrl = target === 'mobile'
+      ? release.entryUrl
+      : (target === 'all' ? '' : (prev.mobileEntryUrl || ''));
+
+    const histEntry = {
+      version: release.version,
+      target,
+      entryUrl: nextEntryUrl,
+      mobileEntryUrl: nextMobileUrl,
+      changelog: changelog || '网页版热更新发布',
+      fileCount: release.fileCount,
+      sizeBytes: release.sizeBytes,
+      sizeFormatted: release.sizeFormatted,
+      releasedAt: release.releasedAt
+    };
+    const prevHist = Array.isArray(prev.history) ? prev.history : [];
+    const nextHist = [histEntry].concat(prevHist.filter((h) => h && h.entryUrl !== histEntry.entryUrl)).slice(0, 10);
+
+    game.webPlay = normalizeWebPlay({
+      enabled: true,
+      version: release.version,
+      entryUrl: nextEntryUrl,
+      mobileEntryUrl: nextMobileUrl,
+      orientation: ['auto', 'landscape', 'portrait'].includes(orientationRaw) ? orientationRaw : (prev.orientation || 'auto'),
+      engine: ['html5', 'godot', 'unity', 'cocos'].includes(engineRaw) ? engineRaw : (prev.engine || 'html5'),
+      controlsDesktop: prev.controlsDesktop || '',
+      controlsMobile: prev.controlsMobile || '',
+      changelog: histEntry.changelog,
+      updatedAt: release.releasedAt,
+      history: nextHist
+    });
+    const saved = storage.saveStudioData(data);
+    return sendJson(res, 201, { ok: true, release, webPlay: game.webPlay, game: saved.games[idx] });
+  }
+
+  const webRollbackMatch = /^\/api\/webgames\/([^/]+)\/rollback$/.exec(pathname);
+  if (method === 'POST' && webRollbackMatch) {
+    const gameId = decodeURIComponent(webRollbackMatch[1]);
+    const body = await readJsonBody(req);
+    const targetVersion = String(body.version || '').trim();
+    const targetEntryUrl = String(body.entryUrl || '').trim();
+    const data = storage.loadStudioData();
+    const idx = (data.games || []).findIndex((g) => g && g.id === gameId);
+    if (idx === -1) return sendJson(res, 404, { error: `未找到游戏 "${gameId}"` });
+    const game = data.games[idx];
+    const wp = game.webPlay;
+    if (!wp || !Array.isArray(wp.history) || !wp.history.length) {
+      return sendJson(res, 400, { error: '该游戏暂无可回滚的历史版本' });
+    }
+    const found = wp.history.find((h) => (targetEntryUrl && h.entryUrl === targetEntryUrl) || (targetVersion && h.version === targetVersion));
+    if (!found) return sendJson(res, 404, { error: '未找到指定历史版本' });
+
+    game.webPlay = normalizeWebPlay(Object.assign({}, wp, {
+      enabled: true,
+      version: found.version,
+      entryUrl: found.entryUrl,
+      mobileEntryUrl: found.mobileEntryUrl || '',
+      changelog: `已回滚至 ${found.version}` + (found.changelog ? `（${found.changelog}）` : ''),
+      updatedAt: new Date().toISOString()
+    }));
+    const saved = storage.saveStudioData(data);
+    return sendJson(res, 200, { ok: true, webPlay: game.webPlay, game: saved.games[idx] });
   }
 
   if (method === 'GET' && pathname === '/api/export') {
@@ -923,6 +1086,7 @@ function serveRobotsTxt(req, res) {
     'Disallow: /admin.html',
     'Disallow: /api/',
     'Disallow: /uploads/packages/',
+    'Disallow: /uploads/webgames/',
     '',
     `Sitemap: ${origin}/sitemap.xml`,
     ''

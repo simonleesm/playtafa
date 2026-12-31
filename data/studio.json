@@ -569,6 +569,31 @@
           "href": "uploads/packages/hand-it-over-android.apk"
         }
       ],
+      "webPlay": {
+        "enabled": true,
+        "version": "0.4.0",
+        "entryUrl": "uploads/webgames/hand-it-over/v0.4.0/index.html",
+        "mobileEntryUrl": "",
+        "orientation": "landscape",
+        "engine": "html5",
+        "controlsDesktop": "WASD 移动 · 鼠标指向瞄准 · 数字键 1–4 释放技能 · F 闪现 · ESC 返回",
+        "controlsMobile": "左下虚拟摇杆控制移动 · 右侧按钮触控放技能与闪现 · 推荐横屏全屏游玩",
+        "changelog": "首发网页即玩版上线（Windows 键鼠 + 手机触控自适应）",
+        "updatedAt": "2026-12-31T06:42:00.000Z",
+        "history": [
+          {
+            "version": "0.4.0",
+            "target": "all",
+            "entryUrl": "uploads/webgames/hand-it-over/v0.4.0/index.html",
+            "mobileEntryUrl": "",
+            "changelog": "首发网页即玩版上线（Windows 键鼠 + 手机触控自适应）",
+            "fileCount": 176,
+            "sizeBytes": 198622204,
+            "sizeFormatted": "189.4 MB",
+            "releasedAt": "2026-12-31T06:42:00.000Z"
+          }
+        ]
+      },
       "packageDesc": "收录《拿来吧你》完整实机对战录屏、10人匹配界面、等级体量膨胀演示及四大技能实战截图。",
       "features": [
         {
@@ -675,6 +700,31 @@
           "href": "uploads/packages/match-day-android-1.0.0.apk"
         }
       ],
+      "webPlay": {
+        "enabled": true,
+        "version": "1.0.0",
+        "entryUrl": "uploads/webgames/match-day/v1.0.0/index.html",
+        "mobileEntryUrl": "",
+        "orientation": "auto",
+        "engine": "html5",
+        "controlsDesktop": "鼠标点击操作赛程抉择与绿茵场实时指令 · 支持全屏游玩",
+        "controlsMobile": "触屏点击与滑控操作 · 自动适配竖屏、横屏与折叠屏",
+        "changelog": "首发网页即玩版上线（免下载即点即玩）",
+        "updatedAt": "2026-12-31T06:42:00.000Z",
+        "history": [
+          {
+            "version": "1.0.0",
+            "target": "all",
+            "entryUrl": "uploads/webgames/match-day/v1.0.0/index.html",
+            "mobileEntryUrl": "",
+            "changelog": "首发网页即玩版上线（免下载即点即玩）",
+            "fileCount": 1,
+            "sizeBytes": 8628355,
+            "sizeFormatted": "8.2 MB",
+            "releasedAt": "2026-12-31T06:42:00.000Z"
+          }
+        ]
+      },
       "packageDesc": "提供《比赛日 · Match Day》v1.0.0 Windows x64 安装程序（8.6 MB）与 Android APK 安装包（6.2 MB）双平台下载，并收录完整 1080p 宣传片、20 层肉鸽路线图、球探试训档案及像素实机比赛截图。",
       "features": [
         {

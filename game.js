@@ -350,9 +350,40 @@
     if (dlHint) dlHint.hidden = true;
     var actionsWrap = dlBtn ? dlBtn.parentNode : null;
     if (actionsWrap) {
-      Array.prototype.slice.call(actionsWrap.querySelectorAll('.gd-btn--download-extra')).forEach(function (el) {
+      Array.prototype.slice.call(actionsWrap.querySelectorAll('.gd-btn--download-extra, .gd-btn--play')).forEach(function (el) {
         el.remove();
       });
+    }
+
+    function detectClientPlatform() {
+      var ua = navigator.userAgent || '';
+      var isAndroid = /Android/i.test(ua);
+      var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      var isWindows = /Windows/i.test(ua);
+      var coarse = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      var narrow = Math.min(window.innerWidth, window.innerHeight) <= 820;
+      var isMobile = Boolean(isAndroid || isIOS || (coarse && narrow));
+      return { isMobile: isMobile, isWindows: isWindows, isAndroid: isAndroid, isIOS: isIOS };
+    }
+
+    var clientPlat = detectClientPlatform();
+    var wp = game.webPlay && typeof game.webPlay === 'object' ? game.webPlay : null;
+    var canWebPlay = Boolean(wp && wp.enabled && (wp.entryUrl || wp.mobileEntryUrl));
+
+    if (canWebPlay && actionsWrap && dlBtn) {
+      var playA = document.createElement('a');
+      playA.className = 'gd-btn gd-btn--play';
+      playA.href = 'play.html?id=' + encodeURIComponent(game.id || id);
+      var playLabel = clientPlat.isMobile
+        ? '手机直接开玩（免下载）'
+        : (clientPlat.isWindows ? '网页直接开玩（Windows 免下载）' : '网页直接开玩（免下载）');
+      playA.innerHTML =
+        '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">' +
+          '<path d="M5 3.6l9.8 5.4L5 14.4V3.6z" fill="currentColor"/>' +
+        '</svg>' +
+        '<span></span>';
+      playA.querySelector('span').textContent = playLabel;
+      actionsWrap.insertBefore(playA, dlBtn);
     }
 
     function buildDownloadUrl(dl) {
@@ -368,10 +399,24 @@
       ? game.downloads.filter(function (d) { return d && (d.href || d.file); })
       : ((game.download && (game.download.href || game.download.file)) ? [game.download] : []);
 
+    // 按当前设备（Windows / Android）智能把匹配的安装包排到前面
+    if (dlList.length > 1) {
+      dlList = dlList.slice().sort(function (a, b) {
+        var score = function (d) {
+          var txt = ((d.label || '') + ' ' + (d.file || '')).toLowerCase();
+          if (clientPlat.isWindows && /win|\.exe|\.msi/.test(txt)) return 2;
+          if (clientPlat.isAndroid && /android|安卓|\.apk/.test(txt)) return 2;
+          return 0;
+        };
+        return score(b) - score(a);
+      });
+    }
+
     if (dlBtn && dlList.length) {
       var primaryDl = dlList[0];
       if (dlLabel) dlLabel.textContent = primaryDl.label || '下载游戏';
       dlBtn.hidden = false;
+      dlBtn.classList.toggle('gd-btn--download-secondary', canWebPlay);
       if (watchBtn) {
         watchBtn.classList.remove('gd-btn--solid');
         watchBtn.classList.add('gd-btn--outline');
@@ -398,7 +443,7 @@
         var extraDl = dlList[di];
         if (!extraDl || !extraDl.href || !actionsWrap) continue;
         var a = document.createElement('a');
-        a.className = 'gd-btn gd-btn--download gd-btn--download-extra';
+        a.className = 'gd-btn gd-btn--download gd-btn--download-extra' + (canWebPlay ? ' gd-btn--download-secondary' : '');
         a.href = buildDownloadUrl(extraDl);
         a.setAttribute('download', extraDl.file || '');
         a.innerHTML =
@@ -411,10 +456,15 @@
       }
 
       if (dlHint) {
-        var hintParts = dlList
+        var hintParts = [];
+        if (canWebPlay) {
+          var vStr = wp.version ? (wp.version.charAt(0) === 'v' ? wp.version : 'v' + wp.version) : 'v1.0';
+          hintParts.push('网页即玩 ' + vStr + ' · 自动适配 Windows 与手机端 · 支持热更新');
+        }
+        dlList
           .filter(function (d) { return d.href && (d.file || d.version || d.size); })
-          .map(function (d) {
-            return [d.file, d.version, d.size].filter(Boolean).join(' · ');
+          .forEach(function (d) {
+            hintParts.push([d.file, d.version, d.size].filter(Boolean).join(' · '));
           });
         if (hintParts.length) {
           dlHint.textContent = hintParts.join('  /  ');
@@ -424,8 +474,13 @@
     } else {
       if (dlBtn) dlBtn.hidden = true;
       if (watchBtn) {
-        watchBtn.classList.remove('gd-btn--outline');
-        watchBtn.classList.add('gd-btn--solid');
+        watchBtn.classList.toggle('gd-btn--outline', canWebPlay);
+        watchBtn.classList.toggle('gd-btn--solid', !canWebPlay);
+      }
+      if (canWebPlay && dlHint) {
+        var verOnly = wp.version ? (wp.version.charAt(0) === 'v' ? wp.version : 'v' + wp.version) : 'v1.0';
+        dlHint.textContent = '网页即玩 ' + verOnly + ' · 免下载即点即玩 · 自动识别 Windows 与手机端';
+        dlHint.hidden = false;
       }
     }
 
