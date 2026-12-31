@@ -425,7 +425,45 @@ function normalizeNews(input, existingId) {
   };
 }
 
-/* ---------------- 静态文件服务（含 Range 流式支持） ---------------- */
+/* ---------------- 静态文件服务（含 Range 流式支持 + 首帧直出最新数据防闪烁） ---------------- */
+const PUBLIC_HYDRATED_HTML = new Set([
+  'index.html',
+  'games.html',
+  'game.html',
+  'films.html',
+  'news.html',
+  'article.html',
+  'people.html',
+  'person.html',
+  'profile.html'
+]);
+
+let cachedBootstrapTag = { sig: '', html: '' };
+function getBootstrapScriptTag() {
+  try {
+    let sig = 'default';
+    if (fs.existsSync(storage.DATA_FILE)) {
+      const st = fs.statSync(storage.DATA_FILE);
+      sig = `${st.mtimeMs}:${st.size}`;
+    }
+    if (cachedBootstrapTag.sig === sig && cachedBootstrapTag.html) {
+      return cachedBootstrapTag.html;
+    }
+    const data = storage.loadStudioData();
+    const safeJson = JSON.stringify(data)
+      .replace(/</g, '\\u003c')
+      .replace(/>/g, '\\u003e')
+      .replace(/&/g, '\\u0026')
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
+    const html = `<script>document.documentElement.classList.add('pt-hydrating');window.__PLAYTAFA_BOOTSTRAP_DATA__=${safeJson};</script>`;
+    cachedBootstrapTag = { sig, html };
+    return html;
+  } catch (_) {
+    return '';
+  }
+}
+
 function serveStatic(req, res, parsedUrl) {
   let reqPath;
   try {
@@ -493,7 +531,11 @@ function serveStatic(req, res, parsedUrl) {
       }
     }
 
-    if (ext === '.json' || ext === '.html') {
+    const isPublicHydratedHtml = PUBLIC_HYDRATED_HTML.has(relLower);
+    if (isPublicHydratedHtml) {
+      // 公开页面内联注入实时 studio.json，必须禁缓存防止 CDN 或浏览器缓存旧内容
+      headers['Cache-Control'] = 'no-store, no-cache, must-revalidate';
+    } else if (ext === '.json' || ext === '.html') {
       headers['Cache-Control'] = 'no-cache';
     } else if (isWebGameAsset) {
       // 版本号隔离目录内的静态资源永久强缓存，热更新时自动切换到新版本目录彻底无缓存残留
@@ -525,6 +567,31 @@ function serveStatic(req, res, parsedUrl) {
         fs.createReadStream(absPath, { start, end }).pipe(res);
         return;
       }
+    }
+
+    if (isPublicHydratedHtml && !range && stat.size < 2 * 1024 * 1024) {
+      fs.readFile(absPath, 'utf8', (readErr, html) => {
+        if (readErr) {
+          res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('Read Error');
+          return;
+        }
+        const bootstrapTag = getBootstrapScriptTag();
+        let body = html;
+        if (bootstrapTag) {
+          if (/<head[^>]*>/i.test(body)) {
+            body = body.replace(/<head[^>]*>/i, (m) => m + '\n  ' + bootstrapTag);
+          } else {
+            body = bootstrapTag + body;
+          }
+        }
+        const buf = Buffer.from(body, 'utf8');
+        headers['Content-Length'] = buf.length;
+        res.writeHead(200, headers);
+        if (req.method === 'HEAD') return res.end();
+        res.end(buf);
+      });
+      return;
     }
 
     if (isWebGameAsset && ext === '.html' && !range && stat.size < 20 * 1024 * 1024) {

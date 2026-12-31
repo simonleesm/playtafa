@@ -18,7 +18,10 @@
     device: null,
     modeOverride: (forcedMode === 'desktop' || forcedMode === 'mobile') ? forcedMode : '',
     toastTimer: null,
-    orientDismissed: false
+    orientDismissed: false,
+    cssLandscape: false,
+    nativeOrientLocked: false,
+    rotateFallbackTimer: null
   };
 
   function $(id) { return document.getElementById(id); }
@@ -125,9 +128,184 @@
     return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
   }
 
+  function notifyFrameResize() {
+    var frame = $('play-frame');
+    if (!frame || frame.hidden) return;
+    var fire = function () {
+      try {
+        if (frame.contentWindow) {
+          frame.contentWindow.dispatchEvent(new Event('resize'));
+        }
+      } catch (_) {}
+    };
+    requestAnimationFrame(fire);
+    setTimeout(fire, 140);
+  }
+
+  function applyCssLandscape(enable) {
+    var next = Boolean(enable);
+    state.cssLandscape = next;
+    document.body.classList.toggle('is-css-landscape', next);
+    if (next) {
+      state.orientDismissed = true;
+      var tip = $('play-orient-tip');
+      if (tip) tip.hidden = true;
+    }
+    notifyFrameResize();
+    syncRotateButtonUI();
+    syncOrientationHint();
+    focusGameFrame();
+  }
+
+  function syncRotateButtonUI() {
+    var btn = $('play-rotate-btn');
+    var lbl = $('play-rotate-label');
+    var menuItem = $('play-float-rotate-item');
+    var dev = state.device || detectDevice();
+    var isMobile = dev.mode === 'mobile' || dev.isTouch;
+    var isPortrait = window.innerHeight >= window.innerWidth;
+    var isActive = Boolean(state.cssLandscape || state.nativeOrientLocked);
+
+    if (btn) {
+      // 手机竖屏或已手动进入横屏态时展示一键按钮；物理自动横屏时自动隐藏避免遮挡画面
+      btn.hidden = !isMobile || (!isPortrait && !isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+      btn.title = isActive ? '退出横屏，恢复竖屏' : '一键切换横屏游玩';
+    }
+    if (lbl) {
+      lbl.textContent = isActive ? '竖屏' : '横屏';
+    }
+    if (menuItem) {
+      menuItem.hidden = !isMobile;
+      menuItem.textContent = isActive ? '退出横屏（恢复竖屏）' : '一键强制横屏';
+    }
+  }
+
+  function enterLandscapeMode() {
+    var dev = state.device || detectDevice();
+    state.orientDismissed = true;
+    if ($('play-orient-tip')) $('play-orient-tip').hidden = true;
+    if (state.rotateFallbackTimer) {
+      clearTimeout(state.rotateFallbackTimer);
+      state.rotateFallbackTimer = null;
+    }
+
+    // 已经处于物理横屏，直接确认
+    if (window.innerWidth > window.innerHeight) {
+      applyCssLandscape(false);
+      showToast('当前已是横屏模式');
+      return;
+    }
+
+    // iOS Safari 与微信内置浏览器不支持 screen.orientation.lock，直接秒切 90° 强制横屏
+    var canTryNativeLock = !dev.isIOS && !dev.isWeChat;
+    if (!canTryNativeLock) {
+      applyCssLandscape(true);
+      showToast('已切换横屏模式（点击右上角「竖屏」可还原）');
+      return;
+    }
+
+    var fallbackTriggered = false;
+    function fallbackToCssLandscape() {
+      if (fallbackTriggered) return;
+      fallbackTriggered = true;
+      if (state.rotateFallbackTimer) {
+        clearTimeout(state.rotateFallbackTimer);
+        state.rotateFallbackTimer = null;
+      }
+      if (window.innerWidth > window.innerHeight) {
+        state.nativeOrientLocked = true;
+        applyCssLandscape(false);
+        showToast('已切换原生全屏横屏');
+      } else {
+        state.nativeOrientLocked = false;
+        applyCssLandscape(true);
+        showToast('已开启强制横屏（点击右上角「竖屏」可还原）');
+      }
+    }
+
+    // 第一阶段：优先尝试原生全屏 + screen.orientation.lock('landscape')（安卓/鸿蒙支持时体验最佳）
+    if (isEmbedded) {
+      try {
+        window.parent.postMessage({ type: 'playtafa:request-landscape' }, window.location.origin);
+      } catch (_) {}
+    } else {
+      var root = document.documentElement;
+      var reqFs = !getFullscreenEl() && (root.requestFullscreen || root.webkitRequestFullscreen || root.mozRequestFullScreen || root.msRequestFullscreen);
+      var lockNative = function () {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('landscape').then(function () {
+            state.nativeOrientLocked = true;
+            setTimeout(fallbackToCssLandscape, 160);
+          }).catch(function () {
+            screen.orientation.lock('landscape-primary').then(function () {
+              state.nativeOrientLocked = true;
+              setTimeout(fallbackToCssLandscape, 160);
+            }).catch(fallbackToCssLandscape);
+          });
+        } else {
+          fallbackToCssLandscape();
+        }
+      };
+      if (reqFs) {
+        try {
+          Promise.resolve(reqFs.call(root)).then(lockNative).catch(lockNative);
+        } catch (_) {
+          lockNative();
+        }
+      } else {
+        lockNative();
+      }
+    }
+
+    // 第二阶段：380ms 后若仍为竖屏（锁屏方向锁定 / 鸿蒙或安卓浏览器拒绝 lock），自动切换 90° 虚拟横屏兜底
+    state.rotateFallbackTimer = setTimeout(fallbackToCssLandscape, 380);
+  }
+
+  function exitLandscapeMode() {
+    if (state.rotateFallbackTimer) {
+      clearTimeout(state.rotateFallbackTimer);
+      state.rotateFallbackTimer = null;
+    }
+    var wasCss = state.cssLandscape;
+    state.nativeOrientLocked = false;
+    applyCssLandscape(false);
+    if (isEmbedded) {
+      try {
+        window.parent.postMessage({ type: 'playtafa:unlock-orientation' }, window.location.origin);
+      } catch (_) {}
+    }
+    try {
+      if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+        screen.orientation.unlock();
+      }
+    } catch (_) {}
+    if (wasCss || window.innerWidth > window.innerHeight) {
+      showToast('已退出强制横屏');
+    }
+  }
+
+  function toggleLandscapeMode() {
+    if (state.cssLandscape || state.nativeOrientLocked) {
+      exitLandscapeMode();
+    } else {
+      enterLandscapeMode();
+    }
+  }
+
   function syncHudForDevice() {
     var dev = detectDevice();
     state.device = dev;
+
+    // 若用户物理旋转手机变成了真正的原生横屏，自动关闭虚拟 CSS 旋转，防止二次旋转
+    if (state.cssLandscape && window.innerWidth > window.innerHeight) {
+      state.cssLandscape = false;
+      document.body.classList.remove('is-css-landscape');
+      notifyFrameResize();
+    }
+    if (state.nativeOrientLocked && window.innerHeight > window.innerWidth && !getFullscreenEl()) {
+      state.nativeOrientLocked = false;
+    }
 
     var isFs = Boolean(getFullscreenEl());
     var useMobileHud = dev.mode === 'mobile';
@@ -153,6 +331,7 @@
     var fsLabel = $('play-fullscreen-label');
     if (fsLabel) fsLabel.textContent = isFs ? '退出全屏' : '全屏';
 
+    syncRotateButtonUI();
     syncOrientationHint();
   }
 
@@ -164,7 +343,7 @@
     var isPortrait = window.innerHeight > window.innerWidth;
     var shouldShow = Boolean(
       wp && wp.enabled && wp.orientation === 'landscape' &&
-      dev && dev.mode === 'mobile' && isPortrait && !state.orientDismissed
+      dev && dev.mode === 'mobile' && isPortrait && !state.cssLandscape && !state.orientDismissed
     );
     tip.hidden = !shouldShow;
   }
@@ -484,11 +663,15 @@
       $('play-update-banner').hidden = true;
     });
   }
+  if ($('play-rotate-btn')) {
+    $('play-rotate-btn').addEventListener('click', function (e) {
+      e.stopPropagation();
+      toggleLandscapeMode();
+    });
+  }
   if ($('play-orient-lock-btn')) {
     $('play-orient-lock-btn').addEventListener('click', function () {
-      state.orientDismissed = true;
-      $('play-orient-tip').hidden = true;
-      toggleFullscreen(true);
+      enterLandscapeMode();
     });
   }
   if ($('play-orient-close-btn')) {
@@ -530,7 +713,8 @@
       floatMenu.hidden = true;
       floatToggle.setAttribute('aria-expanded', 'false');
       var act = btn.getAttribute('data-float-action');
-      if (act === 'fullscreen') toggleFullscreen(Boolean(state.webPlay && state.webPlay.orientation === 'landscape'));
+      if (act === 'rotate') toggleLandscapeMode();
+      else if (act === 'fullscreen') toggleFullscreen(Boolean(state.webPlay && state.webPlay.orientation === 'landscape'));
       else if (act === 'controls') openControlsModal();
       else if (act === 'update') checkForHotUpdate(true);
       else if (act === 'reload' && state.game) launchGame(state.game, false);

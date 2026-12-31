@@ -45,7 +45,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PlayTAFA" />
-  <link rel="stylesheet" href="style.css?v=73" />
+  <link rel="stylesheet" href="style.css?v=74" />
   <link rel="stylesheet" href="loader.css?v=11" />
 </head>
 <body class="has-hero-banner is-preloading">
@@ -144,104 +144,15 @@
 
     <!-- ================= 主体 ================= -->
     <main id="top" class="main">
-      <!-- 首屏游戏主打轮播 Banner（参考拳头游戏官网全宽沉浸结构） -->
+      <!-- 首屏游戏主打轮播 Banner（由实时数据首帧同步渲染，杜绝旧占位内容闪现） -->
       <section class="hero-banner" aria-label="主打游戏轮播" data-cursor="light" data-home-block="hero">
-        <div class="hero-slides">
-          <article class="hero-slide is-active" data-index="0">
-            <img class="hero-poster" src="resources/images/games/tianmei-duel/tianmei-duel-poster.jpg" alt="" aria-hidden="true" />
-            <canvas class="hero-canvas" aria-hidden="true"></canvas>
-            <video class="hero-video-src" src="resources/videos/games/tianmei-duel-v2.mp4" muted loop playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" preload="auto" aria-hidden="true" tabindex="-1"></video>
-            <div class="hero-scrim"></div>
-            <div class="hero-inner">
-              <span class="hero-tag">主打新作 · 2D 像素格斗</span>
-              <h1 class="hero-title">天美对决<span class="hero-sub-en">Tianmei Duel</span></h1>
-              <p class="hero-desc">以天纬路 A 楼夜景与东方墨韵为舞台的像素风 2D 校园格斗，在连段、招架与替身博弈中释放满屏剑气与绝技。</p>
-              <div class="hero-actions">
-                <a class="hero-cta" href="game.html?id=tianmei-duel">
-                  <span class="hero-cta__icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  </span>
-                  <span>进入游戏详情</span>
-                </a>
-                <a class="hero-ghost" href="games.html">全部游戏</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="hero-slide" data-index="1">
-            <img class="hero-poster" src="resources/images/games/showcase/banner-forma-fluida.jpg" alt="" aria-hidden="true" />
-            <canvas class="hero-canvas" aria-hidden="true"></canvas>
-            <video class="hero-video-src" data-src="resources/videos/demos/1196388970.mp4" muted loop playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" preload="none" aria-hidden="true" tabindex="-1"></video>
-            <div class="hero-scrim"></div>
-            <div class="hero-inner">
-              <span class="hero-tag">主打游戏 · 实时物理模拟</span>
-              <h2 class="hero-title">流形演化<span class="hero-sub-en">Forma Fluida</span></h2>
-              <p class="hero-desc">由实时物理模拟驱动的巨型数字生命游行，对玩家的每一次节奏与触控产生群集回应。</p>
-              <div class="hero-actions">
-                <a class="hero-cta" href="game.html?id=forma-fluida">
-                  <span class="hero-cta__icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  </span>
-                  <span>立即体验</span>
-                </a>
-                <a class="hero-ghost" href="films.html">观看预告片</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="hero-slide" data-index="2">
-            <img class="hero-poster" src="resources/images/games/showcase/banner-playground.jpg" alt="" aria-hidden="true" />
-            <canvas class="hero-canvas" aria-hidden="true"></canvas>
-            <video class="hero-video-src" data-src="resources/videos/demos/1196388870.mp4" muted loop playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" preload="none" aria-hidden="true" tabindex="-1"></video>
-            <div class="hero-scrim"></div>
-            <div class="hero-inner">
-              <span class="hero-tag">AR 互动游戏 · 实验新作</span>
-              <h2 class="hero-title">超自然游乐场<span class="hero-sub-en">Supernatural Playground</span></h2>
-              <p class="hero-desc">在日常空间中唤醒会呼吸、可追逐的弹性生物，把真实世界变成开放式互动游乐场。</p>
-              <div class="hero-actions">
-                <a class="hero-cta" href="game.html?id=playground">
-                  <span class="hero-cta__icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  </span>
-                  <span>探索游戏</span>
-                </a>
-                <a class="hero-ghost" href="profile.html">了解工作室</a>
-              </div>
-            </div>
-          </article>
-
-          <article class="hero-slide" data-index="3">
-            <img class="hero-poster" src="resources/images/games/showcase/banner-polyfauna.jpg" alt="" aria-hidden="true" />
-            <canvas class="hero-canvas" aria-hidden="true"></canvas>
-            <video class="hero-video-src" data-src="resources/videos/demos/1196389088.mp4" muted loop playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" preload="none" aria-hidden="true" tabindex="-1"></video>
-            <div class="hero-scrim"></div>
-            <div class="hero-inner">
-              <span class="hero-tag">空间音频 · 探索冒险</span>
-              <h2 class="hero-title">声景共生<span class="hero-sub-en">PolyFauna</span></h2>
-              <p class="hero-desc">在由空间音频编织的奇异生态中自由漫游，每一次视线移动都会唤醒新的旋律与生命形态。</p>
-              <div class="hero-actions">
-                <a class="hero-cta" href="game.html?id=polyfauna">
-                  <span class="hero-cta__icon" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  </span>
-                  <span>进入世界</span>
-                </a>
-                <a class="hero-ghost" href="games.html">全部游戏</a>
-              </div>
-            </div>
-          </article>
-        </div>
+        <div class="hero-slides"></div>
 
         <!-- 底部指示器（拳头风格居中轮播点 + 自动进度条 + 右下角切换） -->
         <div class="hero-controls">
-          <div class="hero-dots" role="tablist" aria-label="切换主打游戏">
-            <button type="button" class="hero-dot is-active" role="tab" aria-selected="true" aria-label="第 1 个游戏：天美对决"><span></span></button>
-            <button type="button" class="hero-dot" role="tab" aria-selected="false" aria-label="第 2 个游戏：流形演化"><span></span></button>
-            <button type="button" class="hero-dot" role="tab" aria-selected="false" aria-label="第 3 个游戏：超自然游乐场"><span></span></button>
-            <button type="button" class="hero-dot" role="tab" aria-selected="false" aria-label="第 4 个游戏：声景共生"><span></span></button>
-          </div>
+          <div class="hero-dots" role="tablist" aria-label="切换主打游戏"></div>
           <div class="hero-nav">
-            <span class="hero-counter">01 / 04</span>
+            <span class="hero-counter">01 / 01</span>
             <button type="button" class="hero-arrow hero-prev" aria-label="上一张">
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </button>
@@ -278,48 +189,7 @@
               <div class="tt" data-home-section="intro-3" data-text="我们的活态动态系统贯穿所做的一切……"></div>
             </div>
           </div>
-          <div class="col-4 stack" data-home-section="systems" data-home-block="systems">
-            <article class="card">
-              <video data-src="resources/videos/demos/1196388970.mp4" playsinline muted loop preload="none"></video>
-              <div class="card__scrim"></div>
-              <div class="card__text">
-                <h3 class="tt" data-text="数字生命体"></h3>
-                <p class="tt" data-speed="2" data-text="以新技术创造全新的生命形态"></p>
-              </div>
-            </article>
-            <article class="card">
-              <video data-src="resources/videos/demos/1196388987.mp4" playsinline muted loop preload="none"></video>
-              <div class="card__scrim"></div>
-              <div class="card__text">
-                <h3 class="tt" data-text="鲜活品牌"></h3>
-                <p class="tt" data-speed="2" data-text="让品牌形象焕发生命"></p>
-              </div>
-            </article>
-            <article class="card">
-              <video data-src="resources/videos/demos/1196388988.mp4" playsinline muted loop preload="none"></video>
-              <div class="card__scrim"></div>
-              <div class="card__text">
-                <h3 class="tt" data-text="沉浸式生态"></h3>
-                <p class="tt" data-speed="2" data-text="与建筑师携手，让空间活起来"></p>
-              </div>
-            </article>
-            <article class="card">
-              <video data-src="resources/videos/demos/1196389088.mp4" playsinline muted loop preload="none"></video>
-              <div class="card__scrim"></div>
-              <div class="card__text">
-                <h3 class="tt" data-text="响应式声音"></h3>
-                <p class="tt" data-speed="2" data-text="以空间音频放大感官体验"></p>
-              </div>
-            </article>
-            <article class="card">
-              <video data-src="resources/videos/demos/1196389002.mp4" playsinline muted loop preload="none"></video>
-              <div class="card__scrim"></div>
-              <div class="card__text">
-                <h3 class="tt" data-text="积极未来"></h3>
-                <p class="tt" data-speed="2" data-text="将有益的未来图景可视化"></p>
-              </div>
-            </article>
-          </div>
+          <div class="col-4 stack" data-home-section="systems" data-home-block="systems"></div>
 
           <!-- 原型 / 游戏（主打新作：天美对决） -->
           <section id="games" class="col-6 subgrid py-12" data-home-block="prototype">
@@ -362,27 +232,7 @@
             <p class="h1 pt-4 sticky-100 tt" data-home-section="projects-heading" data-text="这些原型孕育了我们的项目……"></p>
           </div>
           <div class="col-4 pt-64" data-home-block="projects">
-            <div class="stack" data-home-section="projects">
-              <article id="art" class="card">
-                <video data-src="resources/videos/demos/1196388869.mp4" playsinline muted loop preload="none"></video>
-                <div class="card__scrim"></div>
-                <div class="card__text">
-                  <h3 class="tt" data-text="视频、交互与实体媒体艺术"></h3>
-                </div>
-              </article>
-              <article id="films" class="card">
-                <video data-src="resources/videos/demos/1196388871.mp4" playsinline muted loop preload="none"></video>
-                <div class="card__scrim"></div>
-                <div class="card__text">
-                  <h3 class="tt" data-text="为远见品牌打造体验设计与影片导演"></h3>
-                </div>
-              </article>
-              <article id="research" class="card">
-                <div class="card__text">
-                  <h3 class="tt" data-text="塑造未来的研究合作"></h3>
-                </div>
-              </article>
-            </div>
+            <div class="stack" data-home-section="projects"></div>
           </div>
 
           <!-- 转场 -->
@@ -411,11 +261,7 @@
               </div>
             </div>
             <div class="col-4">
-              <ul class="list">
-                <li><span class="tag"><span class="tt" data-text="人民网"></span></span></li>
-                <li><span class="tag"><span class="tt" data-text="中国联通"></span></span></li>
-                <li><span class="tag"><span class="tt" data-text="大明眼镜"></span></span></li>
-              </ul>
+              <ul class="list"></ul>
             </div>
           </section>
 
@@ -489,7 +335,7 @@
   </footer>
 
   <script src="loader.js?v=20"></script>
-  <script src="site-data.js?v=34"></script>
+  <script src="site-data.js?v=35"></script>
   <script src="main.js?v=42"></script>
 </body>
 </html>

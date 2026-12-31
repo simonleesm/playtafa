@@ -14,7 +14,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PlayTAFA" />
-  <link rel="stylesheet" href="play.css?v=4" />
+  <link rel="stylesheet" href="play.css?v=5" />
 </head>
 <body class="pt-play-body">
   <!-- 顶部控制栏（Windows 桌面端展示精简顶栏；手机端自动折叠为右上角浮动胶囊） -->
@@ -52,18 +52,28 @@
     </div>
   </header>
 
-  <!-- 手机端 / 全屏时的极简悬浮胶囊入口（不遮挡游戏画面） -->
+  <!-- 手机端 / 全屏时的极简悬浮胶囊入口（含一键横屏按钮，不遮挡游戏画面） -->
   <div id="play-float-wrap" class="play-float-wrap" hidden>
-    <button id="play-float-toggle" type="button" class="play-float-btn" aria-expanded="false" aria-controls="play-float-menu">
-      <span class="play-brand__mark play-brand__mark--sm" aria-hidden="true"></span>
-      <span id="play-float-ver">菜单</span>
-    </button>
+    <div class="play-float-bar">
+      <button id="play-rotate-btn" type="button" class="play-float-btn play-float-btn--rotate" aria-pressed="false" title="一键切换横屏游玩" hidden>
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <rect x="2" y="4.5" width="12" height="7" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M11.5 2H13.5V4M4.5 14H2.5V12" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="play-rotate-label">横屏</span>
+      </button>
+      <button id="play-float-toggle" type="button" class="play-float-btn" aria-expanded="false" aria-controls="play-float-menu">
+        <span class="play-brand__mark play-brand__mark--sm" aria-hidden="true"></span>
+        <span id="play-float-ver">菜单</span>
+      </button>
+    </div>
     <div id="play-float-menu" class="play-float-menu" hidden>
       <div class="play-float-head">
         <strong id="play-float-title">PlayTAFA</strong>
         <span id="play-float-device" class="play-float-sub"></span>
       </div>
-      <button type="button" class="play-float-item" data-float-action="fullscreen">全屏 / 横屏游玩</button>
+      <button type="button" id="play-float-rotate-item" class="play-float-item" data-float-action="rotate">一键强制横屏</button>
+      <button type="button" class="play-float-item" data-float-action="fullscreen">全屏游玩</button>
       <button type="button" class="play-float-item" data-float-action="controls">查看操作说明</button>
       <button type="button" class="play-float-item" data-float-action="update">检查热更新</button>
       <button type="button" class="play-float-item" data-float-action="reload">重新加载游戏</button>
@@ -82,8 +92,8 @@
 
   <!-- 手机竖屏游玩横屏游戏时的轻量非阻塞提示 -->
   <div id="play-orient-tip" class="play-orient-tip" hidden>
-    <span>本游戏推荐横屏游玩，可旋转手机或点击「全屏横屏」</span>
-    <button id="play-orient-lock-btn" type="button" class="play-orient-tip__btn">全屏横屏</button>
+    <span>推荐横屏游玩，若手机未自动旋转可一键强制横屏</span>
+    <button id="play-orient-lock-btn" type="button" class="play-orient-tip__btn">一键横屏</button>
     <button id="play-orient-close-btn" type="button" class="play-orient-tip__close" aria-label="关闭提示">✕</button>
   </div>
 
@@ -190,6 +200,6 @@
   <!-- 轻提示 Toast -->
   <div id="play-toast" class="play-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="play.js?v=4"></script>
+  <script src="play.js?v=5"></script>
 </body>
 </html>

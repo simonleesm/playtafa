@@ -318,15 +318,25 @@
 
   function init() {
     bindSocialRail();
-    renderArticle(FALLBACK_NEWS);
+    var syncData = window.PlayTAFAStore && typeof window.PlayTAFAStore.getSync === 'function'
+      ? window.PlayTAFAStore.getSync()
+      : null;
+    if (syncData) {
+      syncSocialUrls(syncData);
+      renderArticle(Array.isArray(syncData.news) && syncData.news.length ? syncData.news : FALLBACK_NEWS);
+      return;
+    }
     if (window.PlayTAFAStore && typeof window.PlayTAFAStore.load === 'function') {
       window.PlayTAFAStore.load().then(function (data) {
-        if (!data) return;
-        syncSocialUrls(data);
-        if (Array.isArray(data.news) && data.news.length) {
-          renderArticle(data.news);
+        if (data) {
+          syncSocialUrls(data);
+          renderArticle(Array.isArray(data.news) && data.news.length ? data.news : FALLBACK_NEWS);
+        } else {
+          renderArticle(FALLBACK_NEWS);
         }
       });
+    } else {
+      renderArticle(FALLBACK_NEWS);
     }
   }
 

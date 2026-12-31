@@ -227,16 +227,23 @@
     }
   }
 
-  if (window.PlayTAFAStore && typeof window.PlayTAFAStore.load === 'function') {
-    window.PlayTAFAStore.load().then(function (data) {
-      if (data && Array.isArray(data.people) && data.people.length) {
-        var map = {};
-        data.people.forEach(function (p) { map[p.id] = p; });
-        renderPerson(map, buildProjectCatalog(data));
-      } else {
-        renderPerson(PEOPLE, PROJECTS);
-      }
-    });
+  function applyPersonData(data) {
+    if (data && Array.isArray(data.people) && data.people.length) {
+      var map = {};
+      data.people.forEach(function (p) { map[p.id] = p; });
+      renderPerson(map, buildProjectCatalog(data));
+    } else {
+      renderPerson(PEOPLE, PROJECTS);
+    }
+  }
+
+  var syncPersonData = window.PlayTAFAStore && typeof window.PlayTAFAStore.getSync === 'function'
+    ? window.PlayTAFAStore.getSync()
+    : null;
+  if (syncPersonData) {
+    applyPersonData(syncPersonData);
+  } else if (window.PlayTAFAStore && typeof window.PlayTAFAStore.load === 'function') {
+    window.PlayTAFAStore.load().then(applyPersonData);
   } else {
     renderPerson(PEOPLE, PROJECTS);
   }

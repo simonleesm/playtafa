@@ -179,6 +179,12 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   gap: 8px;
 }
 
+.play-float-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .play-float-btn {
   display: inline-flex;
   align-items: center;
@@ -194,12 +200,56 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
-  transition: opacity .18s ease, background-color .18s ease;
+  transition: opacity .18s ease, background-color .18s ease, border-color .18s ease;
+}
+.play-float-btn--rotate {
+  background: rgba(29, 76, 255, .78);
+  border-color: rgba(147, 179, 255, .58);
+  font-weight: 500;
+  opacity: .94;
+}
+.play-float-btn--rotate[aria-pressed="true"] {
+  background: rgba(11, 15, 28, .62);
+  border-color: rgba(255, 255, 255, .24);
+  font-weight: 400;
+  opacity: .76;
 }
 .play-float-btn:hover,
 .play-float-btn:active {
   opacity: 1;
   background: rgba(11, 15, 28, .88);
+}
+.play-float-btn--rotate:hover,
+.play-float-btn--rotate:active {
+  background: rgba(45, 92, 255, .94);
+}
+.play-float-btn--rotate[aria-pressed="true"]:hover,
+.play-float-btn--rotate[aria-pressed="true"]:active {
+  background: rgba(11, 15, 28, .88);
+}
+
+/* 强制虚拟横屏模式（兼容锁屏自动旋转关闭、鸿蒙/华为浏览器、小米/夸克/微信/iOS 无法调用 orientation.lock 的场景） */
+.pt-play-body.is-css-landscape {
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 100vh !important;
+  width: 100dvh !important;
+  height: 100vw !important;
+  height: 100dvw !important;
+  transform: translate(-50%, -50%) rotate(90deg) !important;
+  transform-origin: center center !important;
+  overflow: hidden !important;
+}
+.pt-play-body.is-css-landscape .play-float-wrap {
+  top: 10px;
+  right: calc(12px + var(--safe-t));
+}
+.pt-play-body.is-css-landscape .play-toast {
+  bottom: 14px;
+}
+.pt-play-body.is-css-landscape .play-modal__dialog {
+  max-height: 88%;
 }
 
 .play-fs-step {

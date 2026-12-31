@@ -395,6 +395,17 @@
         var stage = document.getElementById('gd-play-stage');
         if (getDocFullscreenEl()) exitDocFullscreen();
         else requestElFullscreen(stage, Boolean(msg.preferLandscape));
+      } else if (msg.type === 'playtafa:request-landscape') {
+        var stageEl = document.getElementById('gd-play-stage');
+        if (stageEl && !getDocFullscreenEl()) {
+          requestElFullscreen(stageEl, true);
+        } else if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('landscape').catch(function () {
+            screen.orientation.lock('landscape-primary').catch(function () {});
+          });
+        }
+      } else if (msg.type === 'playtafa:unlock-orientation') {
+        try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
       }
     });
   }
@@ -785,8 +796,13 @@
     });
   }
 
-  /* 先尝试双轨数据（后端 API → 本地 data/studio.json），离线自动回退内建数据 */
-  if (window.PlayTAFAStore && typeof window.PlayTAFAStore.load === 'function') {
+  /* 优先同步读取服务端首帧注入数据，零闪烁；静态/离线自动降级 */
+  var syncGamesData = window.PlayTAFAStore && typeof window.PlayTAFAStore.getSync === 'function'
+    ? window.PlayTAFAStore.getSync()
+    : null;
+  if (syncGamesData && Array.isArray(syncGamesData.games) && syncGamesData.games.length) {
+    renderGameList(syncGamesData.games);
+  } else if (window.PlayTAFAStore && typeof window.PlayTAFAStore.load === 'function') {
     window.PlayTAFAStore.load().then(function (data) {
       if (data && Array.isArray(data.games) && data.games.length) {
         renderGameList(data.games);

@@ -9,8 +9,18 @@
 
   var cachedPromise = null;
 
+  function getSyncData() {
+    var b = window.__PLAYTAFA_BOOTSTRAP_DATA__;
+    return (b && typeof b === 'object') ? b : null;
+  }
+
   function loadStudioData() {
     if (cachedPromise) return cachedPromise;
+    var boot = getSyncData();
+    if (boot) {
+      cachedPromise = Promise.resolve(boot);
+      return cachedPromise;
+    }
     if (window.location.protocol === 'file:') {
       cachedPromise = Promise.resolve(null);
       return cachedPromise;
@@ -562,7 +572,7 @@
       setTtText(document.querySelector('.page-title .tt'), titleText);
     }
 
-    if (Array.isArray(pr.blocks) && pr.blocks.length) {
+    if (Array.isArray(pr.blocks)) {
       wrap.innerHTML = pr.blocks.map(function (b) {
         var span = esc(b.span || 'cb-span-8-c3');
         if (b.type === 'text') {
@@ -596,7 +606,7 @@
   /* ---------------- 游戏列表页：games.html ---------------- */
   function hydrateGamesList(data) {
     var showcase = document.querySelector('.games-showcase');
-    if (!showcase || !data || !Array.isArray(data.games) || !data.games.length) return;
+    if (!showcase || !data || !Array.isArray(data.games)) return;
 
     if (data.taxonomies) {
       hydrateFilterList('filter-theme', data.taxonomies.gameThemes);
@@ -645,7 +655,7 @@
   /* ---------------- 影片列表页：films.html ---------------- */
   function hydrateFilmsList(data) {
     var grid = document.querySelector('.theme-films .project-grid');
-    if (!grid || !data || !Array.isArray(data.films) || !data.films.length) return;
+    if (!grid || !data || !Array.isArray(data.films)) return;
 
     if (data.taxonomies) {
       hydrateFilterList('film-theme', data.taxonomies.filmThemes);
@@ -685,7 +695,7 @@
   /* ---------------- 团队成员页：people.html（严格同步后台保存的顺序：支持首字母排序与自主调整排序） ---------------- */
   function hydratePeopleList(data) {
     var grid = document.querySelector('.people-grid');
-    if (!grid || !data || !Array.isArray(data.people) || !data.people.length) return;
+    if (!grid || !data || !Array.isArray(data.people)) return;
 
     grid.innerHTML = data.people.map(function (p) {
       return (
@@ -715,40 +725,64 @@
     document.body.appendChild(s);
   }
 
+  function finishHydrationReveal() {
+    document.documentElement.classList.remove('pt-hydrating');
+  }
+
+  function applyStudioData(data) {
+    if (!data) {
+      finishHydrationReveal();
+      return;
+    }
+    var changed = hydrateGlobal(data);
+    if (document.querySelector('.hero-banner') && !document.body.classList.contains('theme-game-detail')) {
+      hydrateHome(data);
+      changed = true;
+    }
+    if (document.querySelector('.games-showcase')) {
+      hydrateGamesList(data);
+      changed = true;
+    }
+    if (document.querySelector('.theme-films .project-grid')) {
+      hydrateFilmsList(data);
+      changed = true;
+    }
+    if (document.querySelector('.people-grid')) {
+      hydratePeopleList(data);
+      changed = true;
+    }
+    if (document.querySelector('.content-blocks')) {
+      if (hydrateProfile(data)) changed = true;
+    }
+    finishHydrationReveal();
+    if (changed) notifyRefresh();
+    hydrateFestivals(data);
+  }
+
   function autoHydratePage() {
+    var sync = getSyncData();
+    if (sync) {
+      applyStudioData(sync);
+      return;
+    }
+    // 静态部署或无服务端内联数据时异步拉取，同时提供 1.5s 兜底释放避免极端弱网白屏
+    var revealTimer = setTimeout(finishHydrationReveal, 1500);
     loadStudioData().then(function (data) {
-      if (!data) return;
-      var changed = hydrateGlobal(data);
-      if (document.querySelector('.hero-banner') && !document.body.classList.contains('theme-game-detail')) {
-        hydrateHome(data);
-        changed = true;
-      }
-      if (document.querySelector('.games-showcase')) {
-        hydrateGamesList(data);
-        changed = true;
-      }
-      if (document.querySelector('.theme-films .project-grid')) {
-        hydrateFilmsList(data);
-        changed = true;
-      }
-      if (document.querySelector('.people-grid')) {
-        hydratePeopleList(data);
-        changed = true;
-      }
-      if (document.querySelector('.content-blocks')) {
-        if (hydrateProfile(data)) changed = true;
-      }
-      if (changed) notifyRefresh();
-      hydrateFestivals(data);
+      clearTimeout(revealTimer);
+      applyStudioData(data);
     });
   }
 
   window.PlayTAFAStore = {
     load: loadStudioData,
+    getSync: getSyncData,
     notifyRefresh: notifyRefresh
   };
 
-  if (document.readyState === 'loading') {
+  // site-data.js 位于 <body> 底部且在 main.js 之前；若有服务端首帧注入数据，立即同步水合零闪烁
+  if (getSyncData() && document.body) {
+    autoHydratePage();
+  } else if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', autoHydratePage);
   } else {
     autoHydratePage();

@@ -308,14 +308,25 @@
       }
     });
 
-    syncFilterOptions();
-    renderFeed();
+    var syncData = window.PlayTAFAStore && typeof window.PlayTAFAStore.getSync === 'function'
+      ? window.PlayTAFAStore.getSync()
+      : null;
+    if (syncData && Array.isArray(syncData.news)) {
+      hydrate(syncData.news);
+      return;
+    }
     if (window.PlayTAFAStore && typeof window.PlayTAFAStore.load === 'function') {
       window.PlayTAFAStore.load().then(function (data) {
         if (data && Array.isArray(data.news)) {
           hydrate(data.news);
+        } else {
+          syncFilterOptions();
+          renderFeed();
         }
       });
+    } else {
+      syncFilterOptions();
+      renderFeed();
     }
   }
 
