@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T03:39:56.086Z",
+  "updatedAt": "2026-12-31T06:51:01.402Z",
   "taxonomies": {
     "gameThemes": [
       {
@@ -456,6 +456,31 @@
           "href": "uploads/packages/TianmeiDuel-Android-20261231033038-c0155f.apk"
         }
       ],
+      "webPlay": {
+        "enabled": true,
+        "version": "2026.12.31",
+        "entryUrl": "uploads/webgames/tianmei-duel/v2026.12.31/index.html",
+        "mobileEntryUrl": "",
+        "orientation": "landscape",
+        "engine": "godot",
+        "controlsDesktop": "A/D 或方向键移动 · J 普攻 · K 跳跃 · U/I 技能 · O 防御 · P 替身反制 · 支持全屏与双人同屏键盘",
+        "controlsMobile": "内置屏幕虚拟摇杆与技能触控键 · 推荐点击「全屏横屏」获得完整格斗视野",
+        "changelog": "首发 Godot 4.6.3 WebAssembly 网页即玩版上线（Windows 键鼠 + 手机触控自适应）",
+        "updatedAt": "2026-12-31T06:58:00.000Z",
+        "history": [
+          {
+            "version": "2026.12.31",
+            "target": "all",
+            "entryUrl": "uploads/webgames/tianmei-duel/v2026.12.31/index.html",
+            "mobileEntryUrl": "",
+            "changelog": "首发 Godot 4.6.3 WebAssembly 网页即玩版上线（Windows 键鼠 + 手机触控自适应）",
+            "fileCount": 7,
+            "sizeBytes": 225729921,
+            "sizeFormatted": "215.3 MB",
+            "releasedAt": "2026-12-31T06:58:00.000Z"
+          }
+        ]
+      },
       "packageDesc": "提供《天美对决 · Tianmei Duel》Windows x64 安装程序（205.9 MB）与 Android APK 安装包（204.6 MB）双平台下载，即装即玩。",
       "features": [
         {
@@ -644,8 +669,8 @@
       "listMeta": "足球策略 · 肉鸽爬塔 / 实时微操",
       "meta": "PlayTAFA 原创研发 · 单人足球肉鸽策略 · Windows / Android · 2026",
       "themes": [
-        "sports-roguelike",
-        "simulation"
+        "simulation",
+        "sports-roguelike"
       ],
       "formats": [
         "interactive"
@@ -813,6 +838,7 @@
       "poster": "resources/images/games/affordable-gallery/pv-cover.jpg",
       "download": null,
       "downloads": [],
+      "webPlay": null,
       "packageDesc": "收录《买得起画廊》完整实机演示视频、开馆筹备与展厅经营实机画面及工作室成员彩蛋剧情截图。",
       "features": [
         {
@@ -897,6 +923,7 @@
       "poster": "resources/images/games/tianmei-party/pv-cover.jpg",
       "download": null,
       "downloads": [],
+      "webPlay": null,
       "packageDesc": "收录《天美派对》官方宣传 PV、天美校园棋盘地图、实验室争夺机制、进攻/防御手牌构筑及多人遭遇战攻防结算画面。",
       "features": [
         {
@@ -986,6 +1013,7 @@
       "poster": "resources/images/games/yantu-fengyun/pv-cover.jpg",
       "download": null,
       "downloads": [],
+      "webPlay": null,
       "packageDesc": "收录《研途风云》Unity 完整实机玩法演示视频、天美立体校园棋盘、三级实验室升级、小绿书广场委托及下沉遗迹地下考察实机截图。",
       "features": [
         {
