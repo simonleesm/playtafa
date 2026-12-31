@@ -345,6 +345,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   font-size: 12px;
   color: #dbe4ff;
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .play-orient-tip__btn {
   padding: 4px 10px;
@@ -471,6 +472,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   inset: 0;
   background: rgba(4, 7, 18, .72);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 .play-modal__dialog {
   position: relative;

@@ -278,7 +278,12 @@
   var dlClickHandler = null;
   var playBtnClickHandler = null;
   var playStageBound = false;
+  var playStageHistoryPushed = false;
   var suspendedDetailVideoSrc = '';
+
+  function getDocFullscreenEl() {
+    return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+  }
 
   function requestElFullscreen(el, preferLandscape) {
     if (!el) return;
@@ -286,21 +291,23 @@
     if (req) {
       try {
         var res = req.call(el);
+        var onEntered = function () {
+          if (preferLandscape && screen.orientation && typeof screen.orientation.lock === 'function') {
+            screen.orientation.lock('landscape').catch(function () {});
+          }
+        };
         if (res && typeof res.then === 'function') {
-          res.then(function () {
-            if (preferLandscape && screen.orientation && typeof screen.orientation.lock === 'function') {
-              screen.orientation.lock('landscape').catch(function () {});
-            }
-          }).catch(function () {});
+          res.then(onEntered).catch(function () {});
+        } else {
+          setTimeout(onEntered, 120);
         }
       } catch (_) {}
     }
   }
 
   function exitDocFullscreen() {
-    var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-    if (isFs) {
-      var exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (getDocFullscreenEl()) {
+      var exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
       if (exit) {
         try { exit.call(document); } catch (_) {}
       }
@@ -330,6 +337,14 @@
     document.body.classList.add('is-play-stage-open');
     document.body.style.overflow = 'hidden';
 
+    // 为安卓/鸿蒙系统侧滑返回手势压入历史记录，返回时平滑关闭游戏舞台而不跳出详情页
+    if (!playStageHistoryPushed && window.history && typeof window.history.pushState === 'function') {
+      try {
+        window.history.pushState({ playtafaPlayStage: true }, '', window.location.href);
+        playStageHistoryPushed = true;
+      } catch (_) {}
+    }
+
     // 必须在当前用户点击事件同步触发 requestFullscreen，浏览器才会立刻弹成真正全屏
     requestElFullscreen(stage, preferLandscape);
 
@@ -338,12 +353,13 @@
     try { iframe.focus(); } catch (_) {}
   }
 
-  function closeFullscreenPlayStage() {
+  function closeFullscreenPlayStage(fromPopstate) {
     var stage = document.getElementById('gd-play-stage');
     var iframe = document.getElementById('gd-play-iframe');
+    if (!stage || stage.hidden) return;
     exitDocFullscreen();
     if (iframe) iframe.src = 'about:blank';
-    if (stage) stage.hidden = true;
+    stage.hidden = true;
     document.body.classList.remove('is-play-stage-open');
     document.body.style.overflow = '';
     if (suspendedDetailVideoSrc) {
@@ -353,20 +369,31 @@
       }
       suspendedDetailVideoSrc = '';
     }
+    if (playStageHistoryPushed) {
+      playStageHistoryPushed = false;
+      if (!fromPopstate && window.history && window.history.state && window.history.state.playtafaPlayStage) {
+        try { window.history.back(); } catch (_) {}
+      }
+    }
   }
 
   function bindPlayStageMessagesOnce() {
     if (playStageBound) return;
     playStageBound = true;
+    window.addEventListener('popstate', function () {
+      var stage = document.getElementById('gd-play-stage');
+      if (stage && !stage.hidden) {
+        closeFullscreenPlayStage(true);
+      }
+    });
     window.addEventListener('message', function (ev) {
       if (ev.origin !== window.location.origin) return;
       var msg = ev.data || {};
       if (msg.type === 'playtafa:exit-play') {
-        closeFullscreenPlayStage();
+        closeFullscreenPlayStage(false);
       } else if (msg.type === 'playtafa:toggle-fullscreen') {
         var stage = document.getElementById('gd-play-stage');
-        var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-        if (isFs) exitDocFullscreen();
+        if (getDocFullscreenEl()) exitDocFullscreen();
         else requestElFullscreen(stage, Boolean(msg.preferLandscape));
       }
     });

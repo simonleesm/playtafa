@@ -451,7 +451,7 @@
     });
   }
 
-  /* 动态同步 html/body 背景色与 theme-color，彻底消除 iOS Safari 顶栏/底栏蓝色色块 */
+  /* 动态同步 html/body 背景色与 theme-color，彻底消除 iOS/Android/鸿蒙 顶栏与底栏色块 */
   function syncThemeColor(hex) {
     if (!hex) return;
     lastDesiredTheme = hex;
@@ -462,6 +462,24 @@
       meta.setAttribute('content', hex);
     }
   }
+  syncThemeColor(getCurrentPageThemeColor());
+
+  /* 为全站所有无控制条的装饰背景视频统一注入防劫持属性（防止微信 X5 / 夸克 / UC / 华为 / 小米等浏览器弹出原生播放器或视频浮条） */
+  function hardenAmbientVideos(root) {
+    var scope = root || document;
+    Array.prototype.slice.call(scope.querySelectorAll('video:not([controls])')).forEach(function (v) {
+      v.muted = true;
+      v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      v.setAttribute('webkit-playsinline', '');
+      v.setAttribute('x5-playsinline', 'true');
+      v.setAttribute('x5-video-player-type', 'h5-page');
+      v.setAttribute('disablepictureinpicture', '');
+      v.setAttribute('disableremoteplayback', '');
+      v.setAttribute('controlslist', 'nodownload nofullscreen noremoteplayback');
+    });
+  }
+  hardenAmbientVideos(document);
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
@@ -2278,6 +2296,7 @@
   /* ---------- 对外暴露动态刷新钩子（供 site-data.js / game.js / person.js 调用） ---------- */
   window.PlayTAFA = window.PlayTAFA || {};
   window.PlayTAFA.refreshDynamic = function () {
+    hardenAmbientVideos(document);
     initTeletype();
     initLazyVideos();
     initFadeImages();

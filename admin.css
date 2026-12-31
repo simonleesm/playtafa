@@ -1302,6 +1302,7 @@ code {
   inset: 0;
   background: var(--backdrop);
   backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 .drawer__panel {
   position: absolute;

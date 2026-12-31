@@ -121,11 +121,15 @@
     return entryUrl + sep + 'pt_platform=' + encodeURIComponent(plat) + '&pt_v=' + encodeURIComponent((wp && wp.version) || '1.0.0');
   }
 
+  function getFullscreenEl() {
+    return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+  }
+
   function syncHudForDevice() {
     var dev = detectDevice();
     state.device = dev;
 
-    var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    var isFs = Boolean(getFullscreenEl());
     var useMobileHud = dev.mode === 'mobile';
     document.body.classList.toggle('is-mobile-hud', useMobileHud);
     document.body.classList.toggle('is-fullscreen', isFs);
@@ -236,9 +240,9 @@
       } catch (_) {}
     }
     var root = document.documentElement;
-    var isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    var isFs = Boolean(getFullscreenEl());
     if (isFs) {
-      var exit = document.exitFullscreen || document.webkitExitFullscreen;
+      var exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
       if (exit) exit.call(document);
       try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
       return;
@@ -556,6 +560,8 @@
   });
   document.addEventListener('fullscreenchange', syncHudForDevice);
   document.addEventListener('webkitfullscreenchange', syncHudForDevice);
+  document.addEventListener('mozfullscreenchange', syncHudForDevice);
+  document.addEventListener('MSFullscreenChange', syncHudForDevice);
   window.addEventListener('resize', syncHudForDevice);
   window.addEventListener('orientationchange', syncHudForDevice);
 
