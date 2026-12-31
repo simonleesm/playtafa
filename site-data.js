@@ -296,13 +296,16 @@
           var it = entry.item;
           var titleTag = isFirst ? 'h1' : 'h2';
           var fallbackImg = it.poster || it.heroImg || '';
-          var posterAttr = fallbackImg ? ' poster="' + esc(fallbackImg) + '"' : '';
           var autoAttr = document.body.classList.contains('is-preloading') ? '' : ' autoplay';
+          var posterImgHtml = fallbackImg
+            ? '<img class="hero-poster" src="' + esc(fallbackImg) + '" alt="" aria-hidden="true" />'
+            : '';
+          var antiHijackAttrs = ' muted loop playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" aria-hidden="true" tabindex="-1"';
           var mediaHtml = it.video
-            ? (isFirst
-                ? '<video src="' + esc(it.video) + '"' + posterAttr + autoAttr + ' muted loop playsinline preload="auto"></video>'
-                : '<video data-src="' + esc(it.video) + '"' + posterAttr + ' muted loop playsinline preload="none"></video>')
-            : (fallbackImg ? '<img src="' + esc(fallbackImg) + '" alt="' + esc(it.title) + '" />' : '');
+            ? (posterImgHtml + '<canvas class="hero-canvas" aria-hidden="true"></canvas>' + (isFirst
+                ? '<video class="hero-video-src" src="' + esc(it.video) + '"' + autoAttr + antiHijackAttrs + ' preload="auto"></video>'
+                : '<video class="hero-video-src" data-src="' + esc(it.video) + '"' + antiHijackAttrs + ' preload="none"></video>'))
+            : (fallbackImg ? '<img class="hero-poster" src="' + esc(fallbackImg) + '" alt="' + esc(it.title) + '" />' : '');
           var enSpan = it.en ? '<span class="hero-sub-en">' + esc(it.en) + '</span>' : '';
           var defaultTag = isFilm
             ? ((Array.isArray(it.tags) && it.tags[0]) ? '动态影像 · ' + it.tags[0] : '动态影像')
@@ -459,7 +462,7 @@
         var poster = s.poster || (linked ? linked.poster : '');
         var posterAttr = poster ? ' poster="' + esc(poster) + '"' : '';
         var mediaHtml = video
-          ? '<video data-src="' + esc(video) + '"' + posterAttr + ' playsinline muted loop preload="none"></video><div class="card__scrim"></div>'
+          ? '<video data-src="' + esc(video) + '"' + posterAttr + ' playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" muted loop preload="none" aria-hidden="true" tabindex="-1"></video><div class="card__scrim"></div>'
           : (poster ? '<img class="fade-img" src="' + esc(poster) + '" alt="' + esc(title) + '" style="width:100%;height:100%;object-fit:cover;" /><div class="card__scrim"></div>' : '');
         var innerHtml =
           mediaHtml +
@@ -499,7 +502,7 @@
           var poster = it.poster || (linked ? linked.poster : '');
           var posterAttr = poster ? ' poster="' + esc(poster) + '"' : '';
           var mediaHtml = video
-            ? '<video data-src="' + esc(video) + '"' + posterAttr + ' playsinline muted loop preload="none"></video><div class="card__scrim"></div>'
+            ? '<video data-src="' + esc(video) + '"' + posterAttr + ' playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" muted loop preload="none" aria-hidden="true" tabindex="-1"></video><div class="card__scrim"></div>'
             : ((linked && linked.poster) ? '<img class="fade-img" src="' + esc(linked.poster) + '" alt="' + esc(title) + '" style="width:100%;height:100%;object-fit:cover;" /><div class="card__scrim"></div>' : '');
           var innerHtml =
             mediaHtml +

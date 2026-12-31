@@ -1,0 +1,27 @@
+{
+  "name": "PlayTAFA · 玩转天美",
+  "short_name": "PlayTAFA",
+  "description": "PlayTAFA（玩转天美）原创游戏、动态影像与网页即玩大厅，支持 iPhone、安卓、鸿蒙与 Windows 全屏游玩。",
+  "lang": "zh-CN",
+  "start_url": "/games.html",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#070a14",
+  "theme_color": "#070a14",
+  "icons": [
+    {
+      "src": "resources/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "resources/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

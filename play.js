@@ -26,27 +26,41 @@
   function detectDevice() {
     var ua = navigator.userAgent || '';
     var uad = navigator.userAgentData || null;
-    var isAndroid = /Android/i.test(ua);
+    var isHarmonyNext = /OpenHarmony|ArkWeb/i.test(ua) && !/Android/i.test(ua);
+    var isHarmony = isHarmonyNext || /HarmonyOS/i.test(ua);
+    var isAndroid = !isHarmonyNext && /Android/i.test(ua);
     var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isWeChat = /MicroMessenger/i.test(ua);
     var isWindows = /Windows/i.test(ua) || (uad && /Windows/i.test(uad.platform || ''));
     var isMac = !isIOS && /Macintosh|Mac OS X/i.test(ua);
+    var isStandalone = Boolean(
+      window.navigator.standalone === true ||
+      (window.matchMedia && (
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.matchMedia('(display-mode: standalone)').matches
+      ))
+    );
     var coarse = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-    var narrow = Math.min(window.innerWidth, window.innerHeight) <= 820;
-    var isTouchMobile = Boolean(isAndroid || isIOS || (uad && uad.mobile) || (coarse && narrow));
+    var narrow = Math.min(window.innerWidth, window.innerHeight) <= 1024;
+    var isTouchMobile = Boolean(isHarmony || isAndroid || isIOS || (uad && uad.mobile) || (coarse && narrow));
 
     var mode = state.modeOverride || (isTouchMobile ? 'mobile' : 'desktop');
-    var osLabel = isWindows ? 'Windows' : (isAndroid ? 'Android' : (isIOS ? 'iOS' : (isMac ? 'macOS' : 'Web')));
+    var osLabel = isWindows ? 'Windows' : (isHarmony ? 'HarmonyOS' : (isAndroid ? 'Android' : (isIOS ? 'iOS' : (isMac ? 'macOS' : 'Web'))));
     var displayLabel = mode === 'mobile'
-      ? ('手机触控端' + (isAndroid ? ' · Android' : (isIOS ? ' · iOS' : '')))
+      ? ('手机触控端' + (isHarmony ? ' · 鸿蒙 HarmonyOS' : (isAndroid ? ' · Android' : (isIOS ? ' · iOS' : ''))))
       : ((isWindows ? 'Windows 桌面端' : (isMac ? 'macOS 桌面端' : '桌面端')) + ' · 键鼠模式');
 
     return {
       mode: mode,
-      os: isWindows ? 'windows' : (isAndroid ? 'android' : (isIOS ? 'ios' : (isMac ? 'mac' : 'other'))),
+      os: isWindows ? 'windows' : (isHarmony ? 'harmony' : (isAndroid ? 'android' : (isIOS ? 'ios' : (isMac ? 'mac' : 'other')))),
       osLabel: osLabel,
       isWindows: isWindows,
+      isHarmony: isHarmony,
+      isHarmonyNext: isHarmonyNext,
       isAndroid: isAndroid,
       isIOS: isIOS,
+      isWeChat: isWeChat,
+      isStandalone: isStandalone,
       isTouch: isTouchMobile,
       displayLabel: displayLabel
     };
@@ -151,8 +165,71 @@
     tip.hidden = !shouldShow;
   }
 
+  function openFsGuideModal(dev) {
+    var modal = $('play-fs-guide-modal');
+    var sub = $('play-fs-guide-sub');
+    var body = $('play-fs-guide-body');
+    if (!modal || !body) return;
+    if (dev.isWeChat) {
+      if (sub) sub.textContent = '微信内置浏览器限制自动全屏';
+      body.innerHTML =
+        '<div class="play-fs-step play-fs-step--hi">' +
+          '<h3>在系统浏览器中打开（推荐）</h3>' +
+          '<p>点击微信右上角 <strong>「···」</strong> → 选择 <strong>「在默认浏览器中打开」</strong>（安卓 / 鸿蒙会自动进入真全屏横屏；iPhone 打开 Safari 后可隐藏顶栏或添加到主屏幕无边框全屏）。</p>' +
+        '</div>';
+    } else if (dev.isIOS) {
+      if (sub) sub.textContent = 'iPhone / iPad Safari 受苹果系统限制，无法由网页自动隐藏地址栏';
+      body.innerHTML =
+        '<div class="play-fs-step play-fs-step--hi">' +
+          '<h3>方式一：立刻收起顶部栏（2 秒生效）</h3>' +
+          '<p>点击 Safari 地址栏左侧菜单图标 → 选择 <strong>「隐藏工具栏」</strong>，即可马上收起地址栏与标签栏。也可在 iPhone「设置 → App → Safari」中关闭横屏标签页栏。</p>' +
+        '</div>' +
+        '<div class="play-fs-step">' +
+          '<h3>方式二：100% 无边框原生全屏（推荐常玩）</h3>' +
+          '<p>点击 Safari 分享按钮（<strong>↑ 图标</strong>）→ 向下滑选 <strong>「添加到主屏幕」</strong>，之后从手机桌面 <strong>「PlayTAFA」</strong> 图标启动，即可彻底隐藏所有浏览器栏，像原生 App 一样全屏畅玩。</p>' +
+        '</div>';
+    } else {
+      if (sub) sub.textContent = dev.isHarmony ? '鸿蒙浏览器 / 华为浏览器全屏指引' : '安卓手机浏览器全屏指引';
+      body.innerHTML =
+        '<div class="play-fs-step play-fs-step--hi">' +
+          '<h3>推荐：添加到主屏幕 / 桌面快捷方式</h3>' +
+          '<p>在浏览器菜单中选择 <strong>「添加到主屏幕」</strong>（或「安装应用」），从桌面 PlayTAFA 图标进入可始终以无地址栏真全屏运行；也可使用 Chrome、Edge 或华为浏览器直接触发一键全屏横屏。</p>' +
+        '</div>';
+    }
+    modal.hidden = false;
+  }
+
+  function closeFsGuideModal() {
+    var modal = $('play-fs-guide-modal');
+    if (modal) modal.hidden = true;
+    focusGameFrame();
+  }
+
   function toggleFullscreen(preferLandscape) {
+    var dev = state.device || detectDevice();
+    if (dev.isStandalone) {
+      showToast('当前已处于主屏幕无边框全屏模式');
+      return;
+    }
+    if (dev.isIOS && !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) {
+      openFsGuideModal(dev);
+      return;
+    }
+    if (dev.isWeChat && !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) {
+      openFsGuideModal(dev);
+      return;
+    }
     if (isEmbedded) {
+      var parentCanFs = false;
+      try {
+        var pDoc = window.parent.document;
+        var pEl = pDoc && pDoc.documentElement;
+        parentCanFs = Boolean(pEl && (pEl.requestFullscreen || pEl.webkitRequestFullscreen || pEl.mozRequestFullScreen || pEl.msRequestFullscreen));
+      } catch (_) {}
+      if (!parentCanFs && (dev.isIOS || dev.isWeChat)) {
+        openFsGuideModal(dev);
+        return;
+      }
       try {
         window.parent.postMessage({ type: 'playtafa:toggle-fullscreen', preferLandscape: Boolean(preferLandscape) }, window.location.origin);
         return;
@@ -166,17 +243,22 @@
       try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
       return;
     }
-    var req = root.requestFullscreen || root.webkitRequestFullscreen;
+    var req = root.requestFullscreen || root.webkitRequestFullscreen || root.mozRequestFullScreen || root.msRequestFullscreen;
     if (req) {
-      Promise.resolve(req.call(root)).then(function () {
-        if (preferLandscape && screen.orientation && typeof screen.orientation.lock === 'function') {
-          screen.orientation.lock('landscape').catch(function () {});
-        }
-      }).catch(function () {
-        showToast('当前浏览器不支持自动全屏，可手动横屏游玩');
-      });
+      try {
+        var res = req.call(root);
+        Promise.resolve(res).then(function () {
+          if (preferLandscape && screen.orientation && typeof screen.orientation.lock === 'function') {
+            screen.orientation.lock('landscape').catch(function () {});
+          }
+        }).catch(function () {
+          openFsGuideModal(dev);
+        });
+      } catch (_) {
+        openFsGuideModal(dev);
+      }
     } else {
-      showToast('请旋转手机至横屏以获得更大视野');
+      openFsGuideModal(dev);
     }
   }
 
@@ -461,9 +543,15 @@
   Array.prototype.slice.call(document.querySelectorAll('[data-modal-close]')).forEach(function (el) {
     el.addEventListener('click', closeControlsModal);
   });
+  Array.prototype.slice.call(document.querySelectorAll('[data-fs-guide-close]')).forEach(function (el) {
+    el.addEventListener('click', closeFsGuideModal);
+  });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && $('play-controls-modal') && !$('play-controls-modal').hidden) {
       closeControlsModal();
+    }
+    if (e.key === 'Escape' && $('play-fs-guide-modal') && !$('play-fs-guide-modal').hidden) {
+      closeFsGuideModal();
     }
   });
   document.addEventListener('fullscreenchange', syncHudForDevice);

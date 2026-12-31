@@ -442,23 +442,27 @@
     function detectClientPlatform(overrideMode) {
       var ua = navigator.userAgent || '';
       var uad = navigator.userAgentData || null;
-      var isAndroid = /Android/i.test(ua);
+      var isHarmonyNext = /OpenHarmony|ArkWeb/i.test(ua) && !/Android/i.test(ua);
+      var isHarmony = isHarmonyNext || /HarmonyOS/i.test(ua);
+      var isAndroid = !isHarmonyNext && /Android/i.test(ua);
       var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
       var isWindows = /Windows/i.test(ua) || (uad && /Windows/i.test(uad.platform || ''));
       var isMac = !isIOS && /Macintosh|Mac OS X/i.test(ua);
       var coarse = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-      var narrow = Math.min(window.innerWidth, window.innerHeight) <= 820;
-      var isTouchMobile = Boolean(isAndroid || isIOS || (uad && uad.mobile) || (coarse && narrow));
+      var narrow = Math.min(window.innerWidth, window.innerHeight) <= 1024;
+      var isTouchMobile = Boolean(isHarmony || isAndroid || isIOS || (uad && uad.mobile) || (coarse && narrow));
       var mode = (overrideMode === 'desktop' || overrideMode === 'mobile')
         ? overrideMode
         : (isTouchMobile ? 'mobile' : 'desktop');
       var shortLabel = mode === 'mobile'
-        ? (isAndroid ? 'Android 触控' : (isIOS ? 'iOS 触控' : '手机触控'))
+        ? (isHarmony ? '鸿蒙触控' : (isAndroid ? 'Android 触控' : (isIOS ? 'iPhone / iPad 触控' : '手机触控')))
         : (isWindows ? 'Windows 键鼠' : (isMac ? 'macOS 键鼠' : '桌面键鼠'));
       return {
         mode: mode,
         isMobile: mode === 'mobile',
         isWindows: isWindows,
+        isHarmony: isHarmony,
+        isHarmonyNext: isHarmonyNext,
         isAndroid: isAndroid,
         isIOS: isIOS,
         isMac: isMac,
@@ -503,7 +507,7 @@
         var score = function (d) {
           var txt = ((d.label || '') + ' ' + (d.file || '')).toLowerCase();
           if (clientPlat.isWindows && /win|\.exe|\.msi/.test(txt)) return 2;
-          if (clientPlat.isAndroid && /android|安卓|\.apk/.test(txt)) return 2;
+          if ((clientPlat.isAndroid || (clientPlat.isHarmony && !clientPlat.isHarmonyNext)) && /android|安卓|\.apk/.test(txt)) return 2;
           return 0;
         };
         return score(b) - score(a);
@@ -555,7 +559,7 @@
             }
             var isMatch = (idx === 0) && (
               (clientPlat.isWindows && /win|\.exe|\.msi/i.test((d.label || '') + ' ' + (d.file || ''))) ||
-              (clientPlat.isAndroid && /android|安卓|\.apk/i.test((d.label || '') + ' ' + (d.file || '')))
+              ((clientPlat.isAndroid || (clientPlat.isHarmony && !clientPlat.isHarmonyNext)) && /android|安卓|\.apk/i.test((d.label || '') + ' ' + (d.file || '')))
             );
             var subMeta = [d.version, d.size].filter(Boolean).join(' · ') || (d.file || '');
             item.innerHTML =

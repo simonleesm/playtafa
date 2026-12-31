@@ -38,7 +38,13 @@
   ]
   </script>
   <link rel="icon" type="image/svg+xml" href="resources/brand/favicon.svg" />
-  <link rel="stylesheet" href="style.css?v=56" />
+  <link rel="apple-touch-icon" sizes="180x180" href="resources/brand/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PlayTAFA" />
+  <link rel="stylesheet" href="style.css?v=67" />
   <link rel="stylesheet" href="loader.css?v=11" />
 </head>
 <body class="has-hero-banner is-preloading">
@@ -141,7 +147,9 @@
       <section class="hero-banner" aria-label="主打游戏轮播" data-cursor="light" data-home-block="hero">
         <div class="hero-slides">
           <article class="hero-slide is-active" data-index="0">
-            <video src="resources/videos/games/tianmei-duel-v2.mp4" poster="resources/images/games/tianmei-duel/tianmei-duel-poster.jpg" muted loop playsinline preload="auto"></video>
+            <img class="hero-poster" src="resources/images/games/tianmei-duel/tianmei-duel-poster.jpg" alt="" aria-hidden="true" />
+            <canvas class="hero-canvas" aria-hidden="true"></canvas>
+            <video class="hero-video-src" src="resources/videos/games/tianmei-duel-v2.mp4" muted loop playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" preload="auto" aria-hidden="true" tabindex="-1"></video>
             <div class="hero-scrim"></div>
             <div class="hero-inner">
               <span class="hero-tag">主打新作 · 2D 像素格斗</span>
@@ -160,7 +168,9 @@
           </article>
 
           <article class="hero-slide" data-index="1">
-            <video data-src="resources/videos/demos/1196388970.mp4" muted loop playsinline preload="none"></video>
+            <img class="hero-poster" src="resources/images/games/showcase/banner-forma-fluida.jpg" alt="" aria-hidden="true" />
+            <canvas class="hero-canvas" aria-hidden="true"></canvas>
+            <video class="hero-video-src" data-src="resources/videos/demos/1196388970.mp4" muted loop playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" preload="none" aria-hidden="true" tabindex="-1"></video>
             <div class="hero-scrim"></div>
             <div class="hero-inner">
               <span class="hero-tag">主打游戏 · 实时物理模拟</span>
@@ -179,7 +189,9 @@
           </article>
 
           <article class="hero-slide" data-index="2">
-            <video data-src="resources/videos/demos/1196388870.mp4" muted loop playsinline preload="none"></video>
+            <img class="hero-poster" src="resources/images/games/showcase/banner-playground.jpg" alt="" aria-hidden="true" />
+            <canvas class="hero-canvas" aria-hidden="true"></canvas>
+            <video class="hero-video-src" data-src="resources/videos/demos/1196388870.mp4" muted loop playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" preload="none" aria-hidden="true" tabindex="-1"></video>
             <div class="hero-scrim"></div>
             <div class="hero-inner">
               <span class="hero-tag">AR 互动游戏 · 实验新作</span>
@@ -198,7 +210,9 @@
           </article>
 
           <article class="hero-slide" data-index="3">
-            <video data-src="resources/videos/demos/1196389088.mp4" muted loop playsinline preload="none"></video>
+            <img class="hero-poster" src="resources/images/games/showcase/banner-polyfauna.jpg" alt="" aria-hidden="true" />
+            <canvas class="hero-canvas" aria-hidden="true"></canvas>
+            <video class="hero-video-src" data-src="resources/videos/demos/1196389088.mp4" muted loop playsinline webkit-playsinline x5-playsinline="true" x5-video-player-type="h5-page" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" preload="none" aria-hidden="true" tabindex="-1"></video>
             <div class="hero-scrim"></div>
             <div class="hero-inner">
               <span class="hero-tag">空间音频 · 探索冒险</span>
@@ -474,7 +488,7 @@
   </footer>
 
   <script src="loader.js?v=20"></script>
-  <script src="site-data.js?v=29"></script>
-  <script src="main.js?v=34"></script>
+  <script src="site-data.js?v=34"></script>
+  <script src="main.js?v=36"></script>
 </body>
 </html>

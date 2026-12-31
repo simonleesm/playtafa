@@ -7,7 +7,13 @@
   <title>在线游玩 · PlayTAFA · 玩转天美</title>
   <meta name="description" content="PlayTAFA（玩转天美）网页即玩游戏大厅：免下载在线开玩，智能识别 Windows 桌面端与手机触控端，支持热更新实时同步。" />
   <link rel="icon" type="image/svg+xml" href="resources/brand/favicon.svg" />
-  <link rel="stylesheet" href="play.css?v=2" />
+  <link rel="apple-touch-icon" sizes="180x180" href="resources/brand/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PlayTAFA" />
+  <link rel="stylesheet" href="play.css?v=3" />
 </head>
 <body class="pt-play-body">
   <!-- 顶部控制栏（Windows 桌面端展示精简顶栏；手机端自动折叠为右上角浮动胶囊） -->
@@ -162,9 +168,27 @@
     </div>
   </div>
 
+  <!-- 手机全屏指引弹窗（针对 iPhone Safari / 微信内置浏览器等不支持自动隐藏地址栏的环境） -->
+  <div id="play-fs-guide-modal" class="play-modal" hidden role="dialog" aria-modal="true" aria-labelledby="play-fs-guide-title">
+    <div class="play-modal__backdrop" data-fs-guide-close></div>
+    <div class="play-modal__dialog">
+      <div class="play-modal__head">
+        <div>
+          <h2 id="play-fs-guide-title">手机全屏游玩指引</h2>
+          <p id="play-fs-guide-sub" class="play-modal__sub"></p>
+        </div>
+        <button type="button" class="play-modal__close" data-fs-guide-close aria-label="关闭">✕</button>
+      </div>
+      <div id="play-fs-guide-body" class="play-modal__body"></div>
+      <div class="play-modal__foot">
+        <button type="button" class="play-pill play-pill--primary" data-fs-guide-close>知道了，继续游玩</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast -->
   <div id="play-toast" class="play-toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="play.js?v=2"></script>
+  <script src="play.js?v=3"></script>
 </body>
 </html>

@@ -158,9 +158,9 @@ const ptPlatform = (ptParams.get('pt_platform') || '').toLowerCase();
 const ptUa = navigator.userAgent || '';
 const ptIsMobile = ptPlatform === 'mobile' || (
 	ptPlatform !== 'windows' && ptPlatform !== 'desktop' && (
-		/Android|iPhone|iPad|iPod|Mobile/i.test(ptUa) ||
+		/Android|OpenHarmony|HarmonyOS|ArkWeb|iPhone|iPad|iPod|Mobile/i.test(ptUa) ||
 		(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
-		Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && Math.min(window.innerWidth, window.innerHeight) <= 900)
+		Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches && Math.min(window.innerWidth, window.innerHeight) <= 1024)
 	)
 );
 

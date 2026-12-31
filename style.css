@@ -995,8 +995,9 @@ body.theme-games .site-header.is-over-hero .studio__menu {
   z-index: 1;
   transition: opacity .85s cubic-bezier(.25, .8, .25, 1);
 }
-.hero-slide video,
-.hero-slide img {
+.hero-slide video:not(.hero-video-src),
+.hero-slide img,
+.hero-slide .hero-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1004,10 +1005,39 @@ body.theme-games .site-header.is-over-hero .studio__menu {
   object-fit: cover;
   transform: scale(1.03);
   transition: transform 6s ease-out;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
 }
-.hero-slide.is-active video,
-.hero-slide.is-active img {
+.hero-slide .hero-canvas {
+  opacity: 0;
+  transition: transform 6s ease-out, opacity .4s ease;
+}
+.hero-slide .hero-canvas.is-playing {
+  opacity: 1;
+}
+.hero-slide .hero-video-src {
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0.001 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  transform: none !important;
+}
+.hero-slide.is-active video:not(.hero-video-src),
+.hero-slide.is-active img,
+.hero-slide.is-active .hero-canvas {
   transform: scale(1);
+}
+video:not([controls])::-webkit-media-controls,
+video:not([controls])::-webkit-media-controls-enclosure,
+video:not([controls])::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none !important;
+  opacity: 0 !important;
 }
 .hero-scrim {
   position: absolute;
@@ -3593,8 +3623,9 @@ body.theme-article .site-header {
     display: flex;
     flex-direction: column;
   }
-  .hero-slide video,
-  .hero-slide img {
+  .hero-slide video:not(.hero-video-src),
+  .hero-slide img,
+  .hero-slide .hero-canvas {
     position: relative;
     inset: auto;
     width: 100%;
@@ -3620,6 +3651,15 @@ body.theme-article .site-header {
       rgba(0, 0, 0, .5) 89%,
       transparent 100%
     );
+  }
+  .hero-slide .hero-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    z-index: 0;
   }
   .hero-scrim {
     top: 0;
