@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T03:14:00.147Z",
+  "updatedAt": "2026-12-31T03:35:48.852Z",
   "taxonomies": {
     "gameThemes": [
       {
@@ -108,16 +108,16 @@
         "douyinUrl": "https://www.douyin.com/user/MS4wLjABAAAA3hbirwEM8NOYO4p87GeJYP-Pa4oSOlwrjDagZQFL-UStniYENAgaC_cTo0xQMaPS?from_tab_name=main",
         "weixinUrl": "https://weixin.qq.com/sph/ARX86YnRXr",
         "legalText": "法律声明",
+        "icpNumber": "津ICP备2026021512号",
+        "icpUrl": "https://beian.miit.gov.cn/",
+        "psbNumber": "",
+        "psbUrl": "https://beian.mps.gov.cn/",
         "privacyTitle": "隐私政策",
         "privacyUpdatedAt": "2026 年 12 月",
         "privacyContent": "欢迎访问 PlayTAFA（玩转天美）官方网站（以下简称「本站」），本站由 PlayTAFA 独立创意团队运营维护。我们重视你的个人隐私，本政策说明你在浏览本站及使用订阅功能时，我们如何收集、使用和保护相关信息。\n\n1. 我们收集的信息\n- 主动浏览：仅浏览本站作品展示、视频、图文或下载自研试玩包时，我们不要求注册账号，也不会主动收集你的姓名、手机号等个人身份信息。\n- 通讯订阅：当你自愿在页脚填写邮箱并点击「提交」时，我们会收集你的电子邮箱地址、订阅时间及提交时的来源页面路径，用于向你发送 PlayTAFA 的新作发布、展览活动与动态更新。\n- 邮件联系：当你通过本站公布的联系邮箱（wanzhuantianmei@gmail.com）主动与我们沟通时，我们仅在回复咨询、项目或合作沟通的必要范围内使用你的来信信息。\n\n2. Cookie 与本地存储说明\n- 本站前台不使用第三方广告追踪 Cookie 或跨站行为统计分析工具。\n- 仅会在你的浏览器 sessionStorage 中记录本次访问是否已播放过开场加载动画，以优化浏览体验；该记录不含任何个人身份信息，关闭标签页后自动清除。\n- 管理后台使用的身份认证 Cookie 仅面向站点管理员，不影响普通访客。\n\n3. 信息存储、共享与保护\n- 你的订阅邮箱仅保存于本站自建服务端，不会出售、出租或用于与本站无关的商业推广。\n- 除法律法规要求或经你明确同意外，我们不会向任何无关第三方共享你的邮箱信息。\n\n4. 外部平台链接\n- 本站包含指向小红书、抖音、微信视频号及合作伙伴等第三方平台的链接。点击跳转后，你的访问将受对应第三方平台的隐私政策约束，建议你自行查阅其相关条款。\n\n5. 取消订阅与你的权利\n- 你可以随时发送邮件至 wanzhuantianmei@gmail.com（主题注明「取消订阅」或「删除订阅信息」），要求查询、更正或彻底删除你的订阅邮箱，我们将在核实后尽快处理。\n\n6. 政策更新与联系我们\n- 如本站后续新增功能涉及信息处理方式变更，我们会在此更新本政策。如有任何隐私相关疑问，请联系：wanzhuantianmei@gmail.com。",
         "legalTitle": "法律声明",
         "legalUpdatedAt": "2026 年 12 月",
-        "legalContent": "1. 站点性质与主体说明\n本站为 PlayTAFA（玩转天美）的官方作品展示与动态发布平台，实际归属为 PlayTAFA 独立创意团队，主要用于展示团队原创游戏、实验影像、AIGC 与数字艺术项目及相关资讯。\n\n2. 知识产权声明\n- 除另有标注外，本站展示的原创游戏作品、试玩安装包、影片、实机画面、美术设定、文字内容、网页代码及「PlayTAFA / 玩转天美」品牌视觉标识，其著作权及其他知识产权均归 PlayTAFA 独立创意团队及相应创作者所有。\n- 未经书面许可，任何单位或个人不得以商业目的复制、转载、镜像、二次分发、反编译本站作品，或将其用于商业模型训练。非商业性的媒体报道与学术引用请注明出处为「PlayTAFA（玩转天美）」并保留原始链接。\n\n3. AIGC 实验内容与第三方权利说明\n- 本站部分动态影像与艺术实验项目结合了人工智能辅助生成（AIGC）技术，或基于公有领域艺术文献进行当代数字化再创作；涉及合作方名称、商标或参考艺术品的既有权利仍归原权利人所有。\n- 若任何权利人认为本站展示的内容、署名或链接可能侵犯你的合法权益，请携带权属说明联系 wanzhuantianmei@gmail.com，我们核实后将第一时间更正、补充署名或删除处理。\n\n4. 游戏与文件下载免责声明\n- 本站提供的游戏客户端、试玩版及项目原型多为团队阶段性创作或实验成果，均按「现状」提供。请通过本站官方页面下载，并在常规系统环境下运行；对于因第三方篡改分发、设备软硬件兼容性或不可抗力导致的任何间接损失，本站不承担超出法律规定范围的责任。\n\n5. 外部链接与服务变更\n- 本站不对跳转后的第三方网站或社交平台（如小红书、抖音、微信视频号及外部合作站点）的内容合法性、准确性与安全性承担责任。\n- 我们保留在不提前通知的情况下调整、更新或下线部分展示内容的权利。\n\n6. 适用法律\n本声明的解释与适用均遵循中华人民共和国法律（不含冲突法规则）。",
-        "icpNumber": "津ICP备2026021512号",
-        "icpUrl": "https://beian.miit.gov.cn/",
-        "psbNumber": "",
-        "psbUrl": "https://beian.mps.gov.cn/"
+        "legalContent": "1. 站点性质与主体说明\n本站为 PlayTAFA（玩转天美）的官方作品展示与动态发布平台，实际归属为 PlayTAFA 独立创意团队，主要用于展示团队原创游戏、实验影像、AIGC 与数字艺术项目及相关资讯。\n\n2. 知识产权声明\n- 除另有标注外，本站展示的原创游戏作品、试玩安装包、影片、实机画面、美术设定、文字内容、网页代码及「PlayTAFA / 玩转天美」品牌视觉标识，其著作权及其他知识产权均归 PlayTAFA 独立创意团队及相应创作者所有。\n- 未经书面许可，任何单位或个人不得以商业目的复制、转载、镜像、二次分发、反编译本站作品，或将其用于商业模型训练。非商业性的媒体报道与学术引用请注明出处为「PlayTAFA（玩转天美）」并保留原始链接。\n\n3. AIGC 实验内容与第三方权利说明\n- 本站部分动态影像与艺术实验项目结合了人工智能辅助生成（AIGC）技术，或基于公有领域艺术文献进行当代数字化再创作；涉及合作方名称、商标或参考艺术品的既有权利仍归原权利人所有。\n- 若任何权利人认为本站展示的内容、署名或链接可能侵犯你的合法权益，请携带权属说明联系 wanzhuantianmei@gmail.com，我们核实后将第一时间更正、补充署名或删除处理。\n\n4. 游戏与文件下载免责声明\n- 本站提供的游戏客户端、试玩版及项目原型多为团队阶段性创作或实验成果，均按「现状」提供。请通过本站官方页面下载，并在常规系统环境下运行；对于因第三方篡改分发、设备软硬件兼容性或不可抗力导致的任何间接损失，本站不承担超出法律规定范围的责任。\n\n5. 外部链接与服务变更\n- 本站不对跳转后的第三方网站或社交平台（如小红书、抖音、微信视频号及外部合作站点）的内容合法性、准确性与安全性承担责任。\n- 我们保留在不提前通知的情况下调整、更新或下线部分展示内容的权利。\n\n6. 适用法律\n本声明的解释与适用均遵循中华人民共和国法律（不含冲突法规则）。"
       }
     },
     "home": {
@@ -437,7 +437,7 @@
         "file": "TianmeiDuel-Windows-x64-Setup.exe",
         "size": "205.9 MB",
         "version": "v1.0",
-        "href": "uploads/packages/tianmei-duel-windows-x64-setup.exe"
+        "href": "uploads/packages/TianmeiDuel-Windows-x64-Setup-20261231033051-a93481.exe"
       },
       "downloads": [
         {
@@ -445,14 +445,14 @@
           "file": "TianmeiDuel-Windows-x64-Setup.exe",
           "size": "205.9 MB",
           "version": "v1.0",
-          "href": "uploads/packages/tianmei-duel-windows-x64-setup.exe"
+          "href": "uploads/packages/TianmeiDuel-Windows-x64-Setup-20261231033051-a93481.exe"
         },
         {
           "label": "下载游戏 · Android (APK)",
           "file": "TianmeiDuel-Android.apk",
           "size": "204.6 MB",
           "version": "v1.0",
-          "href": "uploads/packages/tianmei-duel-android.apk"
+          "href": "uploads/packages/TianmeiDuel-Android-20261231033038-c0155f.apk"
         }
       ],
       "packageDesc": "提供《天美对决 · Tianmei Duel》Windows x64 安装程序（205.9 MB）与 Android APK 安装包（204.6 MB）双平台下载，即装即玩。",
@@ -498,90 +498,6 @@
         {
           "src": "resources/images/games/tianmei-duel/banner-tianmei-duel.jpg?v=2",
           "cap": "官方宣传主视觉 · 双雄对峙"
-        }
-      ]
-    },
-    {
-      "id": "affordable-gallery",
-      "title": "买得起画廊",
-      "en": "Affordable Gallery",
-      "displayTitle": "买得起画廊 · Affordable Gallery",
-      "tagline": "化身美院艺术策展人，在毕业展厅中筹备开馆、迎客导览并卖出每一件藏品",
-      "year": "2026",
-      "platform": "WINDOWS PC",
-      "genre": "模拟经营 · 策展体验",
-      "listMeta": "模拟经营 · 策展体验",
-      "meta": "PlayTAFA 谋加班原创研发 · 单人模拟经营 · 2026",
-      "themes": [
-        "simulation"
-      ],
-      "formats": [
-        "interactive"
-      ],
-      "featuredInHero": true,
-      "heroTag": "原创模拟经营 · 美院策展",
-      "heroDesc": "扮演一名手忙脚乱的艺术策展人，亲手打理绘画、雕塑与数字媒体展区，在观众满意度与展厅秩序的博弈中把画廊藏品全部卖出去。",
-      "heroCtaText": "进入游戏详情",
-      "heroGhostText": "全部游戏",
-      "heroGhostHref": "games.html",
-      "featuredOnHome": false,
-      "homeNote": "以美院毕业展厅为灵感的模拟经营新作《买得起画廊》，亲手体验开馆布展、观众导览与艺术品交易的鲜活日常。",
-      "homeSubtitle": "美院毕业展厅模拟经营 · 策展、导览与画廊成交博弈",
-      "homeStills": [
-        {
-          "src": "resources/images/games/affordable-gallery/shot-2.jpg",
-          "alt": "买得起画廊热闹展厅实机画面",
-          "cap": "展览进行中 · 人潮涌动"
-        },
-        {
-          "src": "resources/images/games/affordable-gallery/shot-4.jpg",
-          "alt": "买得起画廊角色剧情彩蛋",
-          "cap": "美院彩蛋 · 赶完毕设的灵魂出窍"
-        }
-      ],
-      "heroImg": "resources/images/games/affordable-gallery/pv-cover.jpg",
-      "wordmarkImg": "",
-      "coverImg": "resources/images/games/affordable-gallery/pv-cover.jpg",
-      "mediaBg": "resources/images/games/affordable-gallery/shot-1.jpg",
-      "video": "resources/videos/games/affordable-gallery-v2.mp4",
-      "poster": "resources/images/games/affordable-gallery/pv-cover.jpg",
-      "download": null,
-      "downloads": [],
-      "packageDesc": "收录《买得起画廊》完整实机演示视频、开馆筹备与展厅经营实机画面及工作室成员彩蛋剧情截图。",
-      "features": [
-        {
-          "heading": "还原美院毕业展的鲜活微缩展厅",
-          "body": "将绘画作品区、中央巨幅石膏胸像雕塑区、数字媒体毕业创作区与展厅服务台浓缩进柔和手绘像素空间，观展动线与展签细节一应俱全。"
-        },
-        {
-          "heading": "从开馆筹备到成交闭环的策展节奏",
-          "body": "开馆前逐一启动投影与数媒设备、巡检展品状态；开馆后迎接源源不断的观展访客，回应咨询与导览需求，把画廊里的艺术作品精准推荐给藏家并促成成交。"
-        },
-        {
-          "heading": "四维指标平衡与突发状况处理",
-          "body": "围绕「作品完整度」「观众满意度」「展厅整洁度」「展览趣味值」构建实时经营张力——既要及时制止试图触摸雕塑的观众、清理展厅垃圾，也要保证讲解与成交效率。"
-        },
-        {
-          "heading": "藏满美院日常梗与成员彩蛋",
-          "body": "不仅有性格各异、装扮抢眼的趣味观展 NPC，更有工作室成员以角色身份亲自客串剧情对话，把熬夜布展、赶完毕设的真实美院生活写进轻松幽默的互动体验。"
-        }
-      ],
-      "screenshots": [
-        {
-          "src": "resources/images/games/affordable-gallery/shot-1.jpg",
-          "cap": "开馆准备 · 启动数媒与投影展区并完成作品巡检"
-        },
-        {
-          "src": "resources/images/games/affordable-gallery/shot-2.jpg",
-          "cap": "展览进行中 · 中央雕塑区与绘画展墙迎来观展高峰"
-        },
-        {
-          "src": "resources/images/games/affordable-gallery/shot-3.jpg",
-          "cap": "实时策展博弈 · 响应观众咨询与维护四维展厅指标"
-        },
-        {
-          "src": "resources/images/games/affordable-gallery/shot-4.jpg",
-          "cap": "趣味剧情彩蛋 · 赶完毕设的工作室成员登场对话"
         }
       ]
     },
@@ -687,94 +603,6 @@
         {
           "src": "resources/images/games/hand-it-over/shot-4.jpg",
           "cap": "满级碾压 · Lv.10 体量突破 27,000，坐镇排行榜前列横扫街区"
-        }
-      ]
-    },
-    {
-      "id": "tianmei-party",
-      "title": "天美派对",
-      "en": "Tianmei Party",
-      "displayTitle": "天美派对 · Tianmei Party",
-      "tagline": "叫上同学，开一局！四人开局、争夺实验室与策略出牌的校园派对桌游",
-      "year": "2026",
-      "platform": "MOBILE / PC",
-      "genre": "派对桌游 · 卡牌策略",
-      "listMeta": "派对桌游 · 2-4人联机",
-      "meta": "PlayTAFA 谋加班原创研发 · 单人模式 / 2-4 人联机 · 2026",
-      "themes": [
-        "party-board"
-      ],
-      "formats": [
-        "interactive"
-      ],
-      "featuredInHero": true,
-      "heroTag": "原创派对桌游 · 2-4 人联机",
-      "heroDesc": "叫上同学，开一局！以天美校园建筑为棋盘，掷骰争夺实验室赚取经费、打出进攻与防御手牌展开点数攻防，四人同台看谁先攒够 7 分夺冠！",
-      "heroCtaText": "进入游戏详情",
-      "heroGhostText": "全部游戏",
-      "heroGhostHref": "games.html",
-      "featuredOnHome": false,
-      "homeNote": "支持单人与 2–4 人联机的校园策略派对桌游《天美派对》，融合大富翁走格、实验室争夺与卡牌骰子博弈。",
-      "homeSubtitle": "校园派对棋盘桌游 · 争夺实验室与卡牌攻防 7 分竞速",
-      "homeStills": [
-        {
-          "src": "resources/images/games/tianmei-party/shot-1.jpg",
-          "alt": "天美派对主视觉与四位原创角色",
-          "cap": "官方主视觉 · 叫上同学，开一局！"
-        },
-        {
-          "src": "resources/images/games/tianmei-party/shot-3.jpg",
-          "alt": "天美派对争夺实验室与经费玩法",
-          "cap": "核心机制 · 争夺实验室赚经费买作品"
-        }
-      ],
-      "heroImg": "resources/images/games/tianmei-party/pv-cover.jpg",
-      "wordmarkImg": "",
-      "coverImg": "resources/images/games/tianmei-party/pv-cover.jpg",
-      "mediaBg": "resources/images/games/tianmei-party/shot-2.jpg",
-      "video": "resources/videos/games/tianmei-party.mp4",
-      "poster": "resources/images/games/tianmei-party/pv-cover.jpg",
-      "download": null,
-      "downloads": [],
-      "packageDesc": "收录《天美派对》官方宣传 PV、天美校园棋盘地图、实验室争夺机制、进攻/防御手牌构筑及多人遭遇战攻防结算画面。",
-      "features": [
-        {
-          "heading": "四人开局 · 谁先攒够 7 分的快节奏竞速",
-          "body": "支持单人模式与 2–4 人联机同场开局，在以天津美术学院校园建筑群构成的立体棋盘上掷骰行进，围绕「攒经费 → 买作品 → 冲刺 7 分」展开欢脱又烧脑的派对博弈。"
-        },
-        {
-          "heading": "争夺天美实验室 · 回合经费滚雪球",
-          "body": "占领棋盘上的特色校园实验室建筑，每间实验室每回合固定产出 +1 经费；既要抢先布局核心地段，也要提防同学踏入领地发起夺权挑战。"
-        },
-        {
-          "heading": "策略手牌 × 骰子攻防遭遇战",
-          "body": "围绕进攻牌（如 1 费「精准推演」随机加成 1–3 点）、防御牌与功能手牌构筑战术，在遭遇战中结合攻击骰与反击骰实时结算，一举「拿下实验室」或绝地反杀。"
-        },
-        {
-          "heading": "个性鲜明的校园角色与专属技能",
-          "body": "白发实验员、智能机器人（「智能筛选」）、紫发护目镜少女、手绘板学姐四位原创 Q 版角色齐聚明快校园棋盘，搭配清爽利落的潮玩视觉，随时拉上同学欢乐开局。"
-        }
-      ],
-      "screenshots": [
-        {
-          "src": "resources/images/games/tianmei-party/shot-1.jpg",
-          "cap": "官方主视觉 · 四位原创角色集结，支持单人模式与 2–4 人联机"
-        },
-        {
-          "src": "resources/images/games/tianmei-party/shot-2.jpg",
-          "cap": "天美校园棋盘 · 环绕学院建筑群展开四人回合走格竞赛"
-        },
-        {
-          "src": "resources/images/games/tianmei-party/shot-3.jpg",
-          "cap": "争夺实验室 · 每间每回合 +1 经费，花经费买作品冲击 7 分"
-        },
-        {
-          "src": "resources/images/games/tianmei-party/shot-4.jpg",
-          "cap": "手牌策略博弈 · 灵活打出「精准推演」等进攻与防御卡牌"
-        },
-        {
-          "src": "resources/images/games/tianmei-party/shot-5.jpg",
-          "cap": "遭遇战攻防结算 · 攻击骰与反击骰碰撞，强势接管实验室"
         }
       ]
     },
@@ -885,6 +713,178 @@
         {
           "src": "resources/images/games/match-day/shot-5.jpg",
           "cap": "比赛日决胜海报 · 球落之前，一切皆有可能"
+        }
+      ]
+    },
+    {
+      "id": "affordable-gallery",
+      "title": "买得起画廊",
+      "en": "Affordable Gallery",
+      "displayTitle": "买得起画廊 · Affordable Gallery",
+      "tagline": "化身美院艺术策展人，在毕业展厅中筹备开馆、迎客导览并卖出每一件藏品",
+      "year": "2026",
+      "platform": "WINDOWS PC",
+      "genre": "模拟经营 · 策展体验",
+      "listMeta": "模拟经营 · 策展体验",
+      "meta": "PlayTAFA 谋加班原创研发 · 单人模拟经营 · 2026",
+      "themes": [
+        "simulation"
+      ],
+      "formats": [
+        "interactive"
+      ],
+      "featuredInHero": true,
+      "heroTag": "原创模拟经营 · 美院策展",
+      "heroDesc": "扮演一名手忙脚乱的艺术策展人，亲手打理绘画、雕塑与数字媒体展区，在观众满意度与展厅秩序的博弈中把画廊藏品全部卖出去。",
+      "heroCtaText": "进入游戏详情",
+      "heroGhostText": "全部游戏",
+      "heroGhostHref": "games.html",
+      "featuredOnHome": false,
+      "homeNote": "以美院毕业展厅为灵感的模拟经营新作《买得起画廊》，亲手体验开馆布展、观众导览与艺术品交易的鲜活日常。",
+      "homeSubtitle": "美院毕业展厅模拟经营 · 策展、导览与画廊成交博弈",
+      "homeStills": [
+        {
+          "src": "resources/images/games/affordable-gallery/shot-2.jpg",
+          "alt": "买得起画廊热闹展厅实机画面",
+          "cap": "展览进行中 · 人潮涌动"
+        },
+        {
+          "src": "resources/images/games/affordable-gallery/shot-4.jpg",
+          "alt": "买得起画廊角色剧情彩蛋",
+          "cap": "美院彩蛋 · 赶完毕设的灵魂出窍"
+        }
+      ],
+      "heroImg": "resources/images/games/affordable-gallery/pv-cover.jpg",
+      "wordmarkImg": "",
+      "coverImg": "resources/images/games/affordable-gallery/pv-cover.jpg",
+      "mediaBg": "resources/images/games/affordable-gallery/shot-1.jpg",
+      "video": "resources/videos/games/affordable-gallery-v2.mp4",
+      "poster": "resources/images/games/affordable-gallery/pv-cover.jpg",
+      "download": null,
+      "downloads": [],
+      "packageDesc": "收录《买得起画廊》完整实机演示视频、开馆筹备与展厅经营实机画面及工作室成员彩蛋剧情截图。",
+      "features": [
+        {
+          "heading": "还原美院毕业展的鲜活微缩展厅",
+          "body": "将绘画作品区、中央巨幅石膏胸像雕塑区、数字媒体毕业创作区与展厅服务台浓缩进柔和手绘像素空间，观展动线与展签细节一应俱全。"
+        },
+        {
+          "heading": "从开馆筹备到成交闭环的策展节奏",
+          "body": "开馆前逐一启动投影与数媒设备、巡检展品状态；开馆后迎接源源不断的观展访客，回应咨询与导览需求，把画廊里的艺术作品精准推荐给藏家并促成成交。"
+        },
+        {
+          "heading": "四维指标平衡与突发状况处理",
+          "body": "围绕「作品完整度」「观众满意度」「展厅整洁度」「展览趣味值」构建实时经营张力——既要及时制止试图触摸雕塑的观众、清理展厅垃圾，也要保证讲解与成交效率。"
+        },
+        {
+          "heading": "藏满美院日常梗与成员彩蛋",
+          "body": "不仅有性格各异、装扮抢眼的趣味观展 NPC，更有工作室成员以角色身份亲自客串剧情对话，把熬夜布展、赶完毕设的真实美院生活写进轻松幽默的互动体验。"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "resources/images/games/affordable-gallery/shot-1.jpg",
+          "cap": "开馆准备 · 启动数媒与投影展区并完成作品巡检"
+        },
+        {
+          "src": "resources/images/games/affordable-gallery/shot-2.jpg",
+          "cap": "展览进行中 · 中央雕塑区与绘画展墙迎来观展高峰"
+        },
+        {
+          "src": "resources/images/games/affordable-gallery/shot-3.jpg",
+          "cap": "实时策展博弈 · 响应观众咨询与维护四维展厅指标"
+        },
+        {
+          "src": "resources/images/games/affordable-gallery/shot-4.jpg",
+          "cap": "趣味剧情彩蛋 · 赶完毕设的工作室成员登场对话"
+        }
+      ]
+    },
+    {
+      "id": "tianmei-party",
+      "title": "天美派对",
+      "en": "Tianmei Party",
+      "displayTitle": "天美派对 · Tianmei Party",
+      "tagline": "叫上同学，开一局！四人开局、争夺实验室与策略出牌的校园派对桌游",
+      "year": "2026",
+      "platform": "MOBILE / PC",
+      "genre": "派对桌游 · 卡牌策略",
+      "listMeta": "派对桌游 · 2-4人联机",
+      "meta": "PlayTAFA 谋加班原创研发 · 单人模式 / 2-4 人联机 · 2026",
+      "themes": [
+        "party-board"
+      ],
+      "formats": [
+        "interactive"
+      ],
+      "featuredInHero": true,
+      "heroTag": "原创派对桌游 · 2-4 人联机",
+      "heroDesc": "叫上同学，开一局！以天美校园建筑为棋盘，掷骰争夺实验室赚取经费、打出进攻与防御手牌展开点数攻防，四人同台看谁先攒够 7 分夺冠！",
+      "heroCtaText": "进入游戏详情",
+      "heroGhostText": "全部游戏",
+      "heroGhostHref": "games.html",
+      "featuredOnHome": false,
+      "homeNote": "支持单人与 2–4 人联机的校园策略派对桌游《天美派对》，融合大富翁走格、实验室争夺与卡牌骰子博弈。",
+      "homeSubtitle": "校园派对棋盘桌游 · 争夺实验室与卡牌攻防 7 分竞速",
+      "homeStills": [
+        {
+          "src": "resources/images/games/tianmei-party/shot-1.jpg",
+          "alt": "天美派对主视觉与四位原创角色",
+          "cap": "官方主视觉 · 叫上同学，开一局！"
+        },
+        {
+          "src": "resources/images/games/tianmei-party/shot-3.jpg",
+          "alt": "天美派对争夺实验室与经费玩法",
+          "cap": "核心机制 · 争夺实验室赚经费买作品"
+        }
+      ],
+      "heroImg": "resources/images/games/tianmei-party/pv-cover.jpg",
+      "wordmarkImg": "",
+      "coverImg": "resources/images/games/tianmei-party/pv-cover.jpg",
+      "mediaBg": "resources/images/games/tianmei-party/shot-2.jpg",
+      "video": "resources/videos/games/tianmei-party.mp4",
+      "poster": "resources/images/games/tianmei-party/pv-cover.jpg",
+      "download": null,
+      "downloads": [],
+      "packageDesc": "收录《天美派对》官方宣传 PV、天美校园棋盘地图、实验室争夺机制、进攻/防御手牌构筑及多人遭遇战攻防结算画面。",
+      "features": [
+        {
+          "heading": "四人开局 · 谁先攒够 7 分的快节奏竞速",
+          "body": "支持单人模式与 2–4 人联机同场开局，在以天津美术学院校园建筑群构成的立体棋盘上掷骰行进，围绕「攒经费 → 买作品 → 冲刺 7 分」展开欢脱又烧脑的派对博弈。"
+        },
+        {
+          "heading": "争夺天美实验室 · 回合经费滚雪球",
+          "body": "占领棋盘上的特色校园实验室建筑，每间实验室每回合固定产出 +1 经费；既要抢先布局核心地段，也要提防同学踏入领地发起夺权挑战。"
+        },
+        {
+          "heading": "策略手牌 × 骰子攻防遭遇战",
+          "body": "围绕进攻牌（如 1 费「精准推演」随机加成 1–3 点）、防御牌与功能手牌构筑战术，在遭遇战中结合攻击骰与反击骰实时结算，一举「拿下实验室」或绝地反杀。"
+        },
+        {
+          "heading": "个性鲜明的校园角色与专属技能",
+          "body": "白发实验员、智能机器人（「智能筛选」）、紫发护目镜少女、手绘板学姐四位原创 Q 版角色齐聚明快校园棋盘，搭配清爽利落的潮玩视觉，随时拉上同学欢乐开局。"
+        }
+      ],
+      "screenshots": [
+        {
+          "src": "resources/images/games/tianmei-party/shot-1.jpg",
+          "cap": "官方主视觉 · 四位原创角色集结，支持单人模式与 2–4 人联机"
+        },
+        {
+          "src": "resources/images/games/tianmei-party/shot-2.jpg",
+          "cap": "天美校园棋盘 · 环绕学院建筑群展开四人回合走格竞赛"
+        },
+        {
+          "src": "resources/images/games/tianmei-party/shot-3.jpg",
+          "cap": "争夺实验室 · 每间每回合 +1 经费，花经费买作品冲击 7 分"
+        },
+        {
+          "src": "resources/images/games/tianmei-party/shot-4.jpg",
+          "cap": "手牌策略博弈 · 灵活打出「精准推演」等进攻与防御卡牌"
+        },
+        {
+          "src": "resources/images/games/tianmei-party/shot-5.jpg",
+          "cap": "遭遇战攻防结算 · 攻击骰与反击骰碰撞，强势接管实验室"
         }
       ]
     },

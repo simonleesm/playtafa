@@ -2597,6 +2597,7 @@
         video: '',
         poster: '',
         download: { label: '下载游戏 · Windows', file: '', size: '', version: 'v1.0', href: '' },
+        downloads: [],
         packageDesc: '',
         features: [
           { heading: '', body: '' },
@@ -2604,8 +2605,17 @@
         ],
         screenshots: []
       };
+      if (!Array.isArray(draft.downloads) || !draft.downloads.length) {
+        if (draft.download && (draft.download.href || draft.download.file)) {
+          draft.downloads = [Object.assign({ label: '下载游戏 · Windows', file: '', size: '', version: 'v1.0', href: '' }, draft.download)];
+        } else {
+          draft.downloads = [];
+        }
+      }
       if (!draft.download) {
-        draft.download = { label: '下载游戏 · Windows', file: '', size: '', version: 'v1.0', href: '' };
+        draft.download = draft.downloads[0]
+          ? Object.assign({}, draft.downloads[0])
+          : { label: '下载游戏 · Windows', file: '', size: '', version: 'v1.0', href: '' };
       }
       if (!Array.isArray(draft.features)) draft.features = [];
       if (!Array.isArray(draft.screenshots)) draft.screenshots = [];
@@ -2766,25 +2776,20 @@
         </div>
 
         <div class="form-section">
-          <h3 class="form-section__title">3. 游戏安装包上传（支持 2GB+ 大文件流式直传）</h3>
+          <h3 class="form-section__title">
+            <span>3. 游戏安装包上传（支持 Windows / Android 多平台与 2GB+ 流式直传）</span>
+            <button type="button" id="btn-add-download" class="btn btn--secondary btn--sm">+ 添加下载平台</button>
+          </h3>
           <div id="pkg-dropzone" class="upload-dropzone">
-            <p style="margin:0 0 8px;">拖拽 <code>.zip</code> / <code>.exe</code> / <code>.dmg</code> / <code>.apk</code> 到此处，或点击选择安装包</p>
+            <p style="margin:0 0 8px;">拖拽 <code>.exe</code> / <code>.msi</code> / <code>.apk</code> / <code>.zip</code> / <code>.dmg</code> 到此处，或点击上传（同平台自动替换更新，新平台自动追加）</p>
             <label class="btn btn--primary btn--sm">
               <span>选择游戏安装包上传</span>
               <input id="pkg-file-input" type="file" hidden />
             </label>
-            <p class="muted" style="margin-top:8px;">大文件采用流式写盘，实时显示进度；也可以直接下方粘贴 Cloudflare R2 / GitHub Releases / itch.io 外链。</p>
+            <p class="muted" style="margin-top:8px;">大文件采用流式写盘，实时显示进度；也可以在下方各平台卡片里单独点「替换上传」或粘贴 OSS / GitHub Releases 外链。</p>
             <div id="pkg-progress" class="progress-box" hidden></div>
           </div>
-          <div class="grid-2" style="margin-top:12px;">
-            <label class="field"><span>下载直链（上传自动填充，也可填外链）</span><input type="text" name="dl_href" value="${esc(g.download.href)}" placeholder="uploads/packages/... 或 https://..." /></label>
-            <label class="field"><span>下载按钮文案</span><input type="text" name="dl_label" value="${esc(g.download.label)}" placeholder="下载游戏 · Windows" /></label>
-          </div>
-          <div class="grid-3" style="margin-top:10px;">
-            <label class="field"><span>文件名</span><input type="text" name="dl_file" value="${esc(g.download.file)}" placeholder="TianmeiDuel-v1.0.zip" /></label>
-            <label class="field"><span>文件大小</span><input type="text" name="dl_size" value="${esc(g.download.size)}" placeholder="366 MB" /></label>
-            <label class="field"><span>版本号</span><input type="text" name="dl_version" value="${esc(g.download.version)}" placeholder="v1.0" /></label>
-          </div>
+          <div id="downloads-repeater" class="repeater-list" style="margin-top:12px;"></div>
         </div>
 
         <div class="form-section">
@@ -2828,9 +2833,23 @@
     mountEditableTaxonomy($('#tax-game-formats', body), 'gameFormats', 'formats', g.formats);
     bindMediaUploadInputs(body);
     bindPackageUpload(body);
+    renderDownloadsRepeater(g.downloads || []);
     renderFeaturesRepeater(g.features);
     renderShotsRepeater(g.screenshots);
     renderHomeStillsRepeater(g.homeStills || []);
+
+    $('#btn-add-download', body).addEventListener('click', () => {
+      syncRepeatersToDraft();
+      const hasWin = (state.editor.draft.downloads || []).some((d) => /windows|\.exe|\.msi/i.test(`${d.label} ${d.file}`));
+      state.editor.draft.downloads.push({
+        label: hasWin ? '下载游戏 · Android (APK)' : '下载游戏 · Windows',
+        file: '',
+        size: '',
+        version: 'v1.0',
+        href: ''
+      });
+      renderDownloadsRepeater(state.editor.draft.downloads);
+    });
 
     $('#btn-add-home-still', body).addEventListener('click', () => {
       syncRepeatersToDraft();
@@ -2862,6 +2881,92 @@
       e.target.value = '';
       renderShotsRepeater(state.editor.draft.screenshots);
       toast(`已上传 ${files.length} 张截图`);
+    });
+  }
+
+  function inferPlatformFromFile(filename) {
+    const lower = String(filename || '').toLowerCase();
+    if (/\.apk$/.test(lower)) return { key: 'android', label: '下载游戏 · Android (APK)' };
+    if (/\.dmg$/.test(lower)) return { key: 'mac', label: '下载游戏 · macOS' };
+    if (/\.(exe|msi)$/.test(lower)) return { key: 'windows', label: '下载游戏 · Windows' };
+    return { key: 'other', label: '下载游戏' };
+  }
+
+  function renderDownloadsRepeater(downloads) {
+    const wrap = $('#downloads-repeater');
+    if (!wrap) return;
+    if (!downloads.length) {
+      wrap.innerHTML = '<p class="muted">暂无下载包，可直接拖拽安装包到上方区域上传，或点击右上角「+ 添加下载平台」填写外链。</p>';
+      return;
+    }
+    wrap.innerHTML = downloads.map((d, i) => `
+      <div class="repeater-item" data-dl-idx="${i}">
+        <div class="repeater-item__head">
+          <span class="repeater-item__title">${DRAG_GRIP_SVG}<span>下载包 #${i + 1}${d.label ? ' · ' + esc(d.label) : ''}</span></span>
+          <div class="repeater-ops">
+            <label class="btn btn--secondary btn--sm" style="margin:0;">
+              <span>替换上传</span>
+              <input type="file" data-dl-upload="${i}" hidden />
+            </label>
+            <button type="button" class="btn btn--danger btn--sm" data-rm-dl="${i}">删除</button>
+          </div>
+        </div>
+        <div class="progress-box" data-dl-progress="${i}" hidden></div>
+        <div class="grid-2">
+          <label class="field"><span>下载直链（上传自动填充，也可填外链）</span><input type="text" data-dl-href value="${esc(d.href)}" placeholder="uploads/packages/... 或 https://..." /></label>
+          <label class="field"><span>下载按钮文案</span><input type="text" data-dl-label value="${esc(d.label)}" placeholder="下载游戏 · Windows" /></label>
+        </div>
+        <div class="grid-3" style="margin-top:8px;">
+          <label class="field"><span>文件名</span><input type="text" data-dl-file value="${esc(d.file)}" placeholder="TianmeiDuel-Windows-x64-Setup.exe" /></label>
+          <label class="field"><span>文件大小</span><input type="text" data-dl-size value="${esc(d.size)}" placeholder="205.9 MB" /></label>
+          <label class="field"><span>版本号</span><input type="text" data-dl-version value="${esc(d.version)}" placeholder="v1.0" /></label>
+        </div>
+      </div>`).join('');
+
+    $$('[data-dl-upload]', wrap).forEach((inp) => {
+      inp.addEventListener('change', async () => {
+        const file = inp.files && inp.files[0];
+        if (!file) return;
+        const idx = Number(inp.dataset.dlUpload);
+        const prog = $(`[data-dl-progress="${idx}"]`, wrap);
+        syncRepeatersToDraft();
+        try {
+          const saved = await uploadFileStream(file, 'packages', (info) => renderProgress(prog, info, file.name));
+          const target = state.editor.draft.downloads[idx];
+          if (target) {
+            target.href = saved.url;
+            target.file = saved.originalName;
+            target.size = saved.sizeFormatted;
+            if (!target.label) target.label = inferPlatformFromFile(saved.originalName).label;
+          }
+          renderDownloadsRepeater(state.editor.draft.downloads);
+          toast(`已替换安装包：${saved.originalName}（${saved.sizeFormatted}），点击保存后生效`);
+        } catch (err) {
+          toast(err.message, 'err');
+        } finally {
+          if (prog) prog.hidden = true;
+          inp.value = '';
+        }
+      });
+    });
+
+    $$('[data-rm-dl]', wrap).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        syncRepeatersToDraft();
+        state.editor.draft.downloads.splice(Number(btn.dataset.rmDl), 1);
+        renderDownloadsRepeater(state.editor.draft.downloads);
+      });
+    });
+
+    bindDragSort(wrap, {
+      itemSelector: '.repeater-item',
+      handleOnly: true,
+      onReorder: (from, to) => {
+        syncRepeatersToDraft();
+        const [m] = state.editor.draft.downloads.splice(from, 1);
+        state.editor.draft.downloads.splice(to, 0, m);
+        renderDownloadsRepeater(state.editor.draft.downloads);
+      }
     });
   }
 
@@ -2981,6 +3086,17 @@
 
   function syncRepeatersToDraft() {
     if (!state.editor || state.editor.type !== 'game') return;
+    const dlWrap = $('#downloads-repeater');
+    if (dlWrap) {
+      const dlEls = $$('.repeater-item', dlWrap);
+      state.editor.draft.downloads = dlEls.map((el) => ({
+        label: ($('[data-dl-label]', el)?.value || '').trim() || '下载游戏',
+        file: ($('[data-dl-file]', el)?.value || '').trim(),
+        size: ($('[data-dl-size]', el)?.value || '').trim(),
+        version: ($('[data-dl-version]', el)?.value || '').trim() || 'v1.0',
+        href: ($('[data-dl-href]', el)?.value || '').trim()
+      }));
+    }
     const stillEls = $$('#home-stills-repeater .repeater-item');
     if (stillEls.length) {
       state.editor.draft.homeStills = stillEls.map((el, i) => ({
@@ -3226,14 +3342,35 @@
     async function handlePkgFile(file) {
       if (!file) return;
       try {
+        syncRepeatersToDraft();
         const saved = await uploadFileStream(file, 'packages', (info) => renderProgress(prog, info, file.name));
-        $('input[name="dl_href"]', root).value = saved.url;
-        $('input[name="dl_file"]', root).value = saved.originalName;
-        $('input[name="dl_size"]', root).value = saved.sizeFormatted;
-        if (!$('input[name="dl_label"]', root).value.trim()) {
-          $('input[name="dl_label"]', root).value = '下载游戏';
+        const inferred = inferPlatformFromFile(saved.originalName);
+        if (!Array.isArray(state.editor.draft.downloads)) state.editor.draft.downloads = [];
+        const list = state.editor.draft.downloads;
+        const matchIdx = list.findIndex((d) => {
+          const sig = `${d.label || ''} ${d.file || ''} ${d.href || ''}`.toLowerCase();
+          if (inferred.key === 'android') return /android|\.apk/.test(sig);
+          if (inferred.key === 'mac') return /mac|\.dmg/.test(sig);
+          if (inferred.key === 'windows') return /windows|\.exe|\.msi/.test(sig);
+          return false;
+        });
+        if (matchIdx >= 0) {
+          list[matchIdx].href = saved.url;
+          list[matchIdx].file = saved.originalName;
+          list[matchIdx].size = saved.sizeFormatted;
+          if (!list[matchIdx].label) list[matchIdx].label = inferred.label;
+          toast(`已自动替换「${list[matchIdx].label}」为最新安装包（${saved.sizeFormatted}）`);
+        } else {
+          list.push({
+            label: inferred.label,
+            file: saved.originalName,
+            size: saved.sizeFormatted,
+            version: 'v1.0',
+            href: saved.url
+          });
+          toast(`已新增安装包「${inferred.label}」：${saved.originalName}（${saved.sizeFormatted}）`);
         }
-        toast(`安装包上传完成：${saved.originalName}（${saved.sizeFormatted}）`);
+        renderDownloadsRepeater(list);
       } catch (err) {
         toast(err.message, 'err');
       } finally {
@@ -3276,11 +3413,7 @@
         syncRepeatersToDraft();
         const getVal = (n) => ($('[name="' + n + '"]', form)?.value || '').trim();
         const getChecks = (n) => $$(`input[name="${n}"]:checked`, form).map((x) => x.value);
-        const dlHref = getVal('dl_href');
-        const dlFile = getVal('dl_file');
-        const dlSize = getVal('dl_size');
-        const dlVersion = getVal('dl_version');
-        const dlLabel = getVal('dl_label');
+        const cleanDownloads = (draft.downloads || []).filter((d) => d && (d.href || d.file));
         const titleVal = getVal('title');
         const enVal = getVal('en');
         payload = Object.assign({}, draft, {
@@ -3312,7 +3445,8 @@
           mediaBg: getVal('mediaBg') || getVal('heroImg'),
           coverImg: draft.coverImg || getVal('heroImg'),
           packageDesc: getVal('packageDesc'),
-          download: (dlHref || dlFile) ? { label: dlLabel || '下载游戏', file: dlFile, size: dlSize, version: dlVersion || 'v1.0', href: dlHref } : null,
+          download: cleanDownloads[0] ? Object.assign({}, cleanDownloads[0]) : null,
+          downloads: cleanDownloads,
           features: draft.features.filter((f) => f.heading || f.body),
           screenshots: draft.screenshots.filter((s) => s.src)
         });

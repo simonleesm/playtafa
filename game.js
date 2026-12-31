@@ -19,7 +19,7 @@
         file: 'TianmeiDuel-Windows-x64-Setup.exe',
         size: '205.9 MB',
         version: 'v1.0',
-        href: 'uploads/packages/tianmei-duel-windows-x64-setup.exe'
+        href: 'uploads/packages/TianmeiDuel-Windows-x64-Setup-20261231033051-a93481.exe'
       },
       downloads: [
         {
@@ -27,14 +27,14 @@
           file: 'TianmeiDuel-Windows-x64-Setup.exe',
           size: '205.9 MB',
           version: 'v1.0',
-          href: 'uploads/packages/tianmei-duel-windows-x64-setup.exe'
+          href: 'uploads/packages/TianmeiDuel-Windows-x64-Setup-20261231033051-a93481.exe'
         },
         {
           label: '下载游戏 · Android (APK)',
           file: 'TianmeiDuel-Android.apk',
           size: '204.6 MB',
           version: 'v1.0',
-          href: 'uploads/packages/tianmei-duel-android.apk'
+          href: 'uploads/packages/TianmeiDuel-Android-20261231033038-c0155f.apk'
         }
       ],
       coverImg: 'resources/images/games/tianmei-duel/pv-cover.jpg',
