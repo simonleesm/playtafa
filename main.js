@@ -253,22 +253,51 @@
     if (!e.target.closest('.studio')) setStudio(false);
   });
 
-  /* ---------- 页脚高度（桌面端滚动揭示；移动端走常规文档流并防 iOS Safari 底栏残蓝） ---------- */
+  /* ---------- 页脚高度（桌面端滚动揭示；移动端走常规文档流圆角卡片并防 iOS 26 Safari 底栏残蓝） ---------- */
   var footerInViewport = false;
   var lastDesiredTheme = '';
+  var safariResetTimer = 0;
   function nudgeSafariBottomBar(hex) {
+    if (!hex) return;
+    document.documentElement.style.backgroundColor = hex;
+    document.body.style.backgroundColor = hex;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (!meta || !hex) return;
-    // iOS 18/26 Safari 滑离蓝色页脚后底栏可能粘滞上一次采样色，微调一次 theme-color 强制其立即刷新回页面底色
-    var tmp = hex.toLowerCase() === '#ffffff' ? '#fefeff' : '#05071b';
-    meta.setAttribute('content', tmp);
-    requestAnimationFrame(function () {
-      meta.setAttribute('content', hex);
-    });
+    if (meta) {
+      // iOS 15-18 / Android / 鸿蒙：微调一次 theme-color 强制刷新系统栏
+      var tmp = hex.toLowerCase() === '#ffffff' ? '#fefeff' : '#05071b';
+      meta.setAttribute('content', tmp);
+      requestAnimationFrame(function () {
+        meta.setAttribute('content', hex);
+      });
+    }
+    // iOS 26 Safari（Liquid Glass 忽略 theme-color，仅采样底边 position:fixed 元素）：
+    // 短暂挂载 2px 匹配页面底色的底边重置条 2 帧后移除，彻底清除残余蓝条并恢复原生悬浮毛玻璃
+    if (window.innerWidth < 1024) {
+      if (safariResetTimer) {
+        clearTimeout(safariResetTimer);
+        safariResetTimer = 0;
+      }
+      var shim = document.getElementById('pt-safari-edge-reset');
+      if (!shim) {
+        shim = document.createElement('div');
+        shim.id = 'pt-safari-edge-reset';
+        shim.setAttribute('aria-hidden', 'true');
+        shim.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:2px;pointer-events:none;z-index:9998;';
+        document.body.appendChild(shim);
+      }
+      shim.style.backgroundColor = hex;
+      shim.style.display = 'block';
+      safariResetTimer = setTimeout(function () {
+        if (shim && shim.parentNode) shim.parentNode.removeChild(shim);
+        safariResetTimer = 0;
+      }, 80);
+    }
   }
   function getCurrentPageThemeColor() {
     if (lastDesiredTheme) return lastDesiredTheme;
     if (document.body.classList.contains('theme-game-detail')) return '#000000';
+    if (document.body.classList.contains('theme-films')) return '#b3b3b3';
+    if (document.body.classList.contains('theme-news')) return '#ffefe8';
     var hdr = document.querySelector('.site-header');
     if (hdr && hdr.classList.contains('is-over-hero')) {
       return document.body.classList.contains('theme-games') ? '#050814' : '#04061a';
@@ -420,15 +449,36 @@
       Boolean(hdr && hdr.classList.contains('is-over-hero'));
     mnav.classList.toggle('is-dark-glass', useDarkGlass);
   }
+  var mnavCloseTimer = 0;
   function setMenu(open) {
     if (!burger || !mnav) return;
-    if (open) syncMobileNavGlassTone();
+    if (mnavCloseTimer) {
+      clearTimeout(mnavCloseTimer);
+      mnavCloseTimer = 0;
+    }
     burger.setAttribute('aria-expanded', String(open));
     burger.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
-    mnav.classList.toggle('is-open', open);
     mnav.setAttribute('aria-hidden', String(!open));
-    if (mnavBackdrop) mnavBackdrop.classList.toggle('is-open', open);
     document.body.classList.toggle('is-mobile-nav-open', open);
+    if (open) {
+      syncMobileNavGlassTone();
+      mnav.classList.add('is-mounted');
+      if (mnavBackdrop) mnavBackdrop.classList.add('is-mounted');
+      void mnav.offsetWidth;
+      mnav.classList.add('is-open');
+      if (mnavBackdrop) mnavBackdrop.classList.add('is-open');
+    } else {
+      mnav.classList.remove('is-open');
+      if (mnavBackdrop) mnavBackdrop.classList.remove('is-open');
+      // 动画结束后切回 display:none，彻底避免 iOS 26 Safari 采样已关闭的固定遮罩层
+      mnavCloseTimer = setTimeout(function () {
+        if (!mnav.classList.contains('is-open')) {
+          mnav.classList.remove('is-mounted');
+          if (mnavBackdrop) mnavBackdrop.classList.remove('is-mounted');
+        }
+        mnavCloseTimer = 0;
+      }, 340);
+    }
   }
   if (burger) {
     burger.addEventListener('click', function () {
@@ -446,8 +496,19 @@
   if (mobileContactBtn) {
     mobileContactBtn.addEventListener('click', function () {
       setMenu(false);
-      setFooter(true);
-      if (burger) burger.setAttribute('aria-expanded', 'true');
+      if (window.innerWidth < 1024 && footer) {
+        // 移动端直接平滑滚动到底部联系卡片，不再弹出触底固定蓝层
+        setTimeout(function () {
+          try {
+            footer.scrollIntoView({ behavior: 'smooth', block: 'end' });
+          } catch (_) {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+          }
+        }, 120);
+      } else {
+        setFooter(true);
+        if (burger) burger.setAttribute('aria-expanded', 'true');
+      }
     });
   }
 

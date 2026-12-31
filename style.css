@@ -74,12 +74,14 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 body.has-hero-banner { background: #04061a; }
-body.theme-games { background: #050814; }
+body.theme-games { background: #ffffff; }
 body.theme-game-detail { background: #000000; }
 @supports selector(:has(*)) {
   html:has(body.has-hero-banner) { background: #04061a; }
-  html:has(body.theme-games) { background: #050814; }
+  html:has(body.theme-games) { background: #ffffff; }
   html:has(body.theme-game-detail) { background: #000000; }
+  html:has(body.theme-films) { background: #b3b3b3; }
+  html:has(body.theme-news) { background: #ffefe8; }
 }
 a { color: inherit; text-decoration: none; }
 button, input { font: inherit; color: inherit; background: none; border: 0; }
@@ -262,11 +264,28 @@ body.theme-news {
   }
 }
 .nav-backdrop {
-  position: absolute; left: 0; right: 0; top: 0; height: 96px;
-  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 10%, rgba(0,0,0,.55) 40%, transparent 100%);
-          mask-image: linear-gradient(to bottom, #000 0%, #000 10%, rgba(0,0,0,.55) 40%, transparent 100%);
+  position: absolute; left: 0; right: 0; top: 0;
+  height: calc(108px + env(safe-area-inset-top, 0px));
+  background: linear-gradient(
+    to bottom,
+    rgba(var(--bg-rgb), .94) 0%,
+    rgba(var(--bg-rgb), .74) 24%,
+    rgba(var(--bg-rgb), .32) 56%,
+    rgba(var(--bg-rgb), 0) 100%
+  );
+  backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 28%, rgba(0,0,0,.62) 60%, transparent 100%);
+          mask-image: linear-gradient(to bottom, #000 0%, #000 28%, rgba(0,0,0,.62) 60%, transparent 100%);
   pointer-events: none;
+}
+body.theme-game-detail .nav-backdrop {
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, .86) 0%,
+    rgba(0, 0, 0, .48) 36%,
+    rgba(0, 0, 0, .14) 68%,
+    rgba(0, 0, 0, 0) 100%
+  );
 }
 @media (min-width: 1024px) { .nav-backdrop { height: 128px; } }
 
@@ -382,12 +401,16 @@ body.theme-news {
   position: fixed;
   inset: 0;
   z-index: 54;
+  display: none;
   background: rgba(15, 23, 42, .18);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   opacity: 0;
   pointer-events: none;
   transition: opacity .28s ease;
+}
+.mobile-nav-backdrop.is-mounted {
+  display: block;
 }
 .mobile-nav-backdrop.is-open {
   opacity: 1;
@@ -403,7 +426,7 @@ body.theme-news {
   z-index: 55;
   width: min(64vw, 276px);
   min-width: 224px;
-  display: flex;
+  display: none;
   flex-direction: column;
   gap: 0;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px));
@@ -421,6 +444,9 @@ body.theme-news {
   opacity: 0;
   pointer-events: none;
   transition: transform .32s cubic-bezier(.22, 1, .36, 1), opacity .24s ease;
+}
+.mobile-nav.is-mounted {
+  display: flex;
 }
 .mobile-nav.is-open {
   transform: translateX(0);
@@ -715,7 +741,7 @@ body.is-footer-hidden .site-footer:not(.is-raised) {
   visibility: hidden;
   pointer-events: none;
 }
-/* 移动端/平板端改为常规文档流页脚（避免 position:fixed;bottom:0 的蓝色页脚导致 iOS Safari 底部栏一直黏住蓝色色块） */
+/* 移动端/平板端改为常规文档流圆角卡片页脚（四周与底部留出页面底色呼吸边距，彻底杜绝蓝色页脚触碰视口底边导致 iOS 26 Safari 底部栏锁死蓝色色块） */
 @media (max-width: 1023px) {
   .main {
     margin-bottom: 0 !important;
@@ -726,20 +752,28 @@ body.is-footer-hidden .site-footer:not(.is-raised) {
     right: auto;
     bottom: auto;
     z-index: 2;
-    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+    margin: 8px 12px calc(18px + env(safe-area-inset-bottom, 0px));
+    padding: 26px 18px 24px;
+    border-radius: 22px;
+    clip-path: none;
     visibility: visible !important;
     pointer-events: auto !important;
   }
+  .site-footer:not(.is-raised) .wordmark {
+    font-size: calc((100vw - 60px) / 5.4);
+  }
   .site-footer.is-raised {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 10px;
+    right: 10px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     z-index: 60;
-    max-height: 88vh;
-    max-height: 88dvh;
+    border-radius: 22px;
+    max-height: 84vh;
+    max-height: 84dvh;
     overflow-y: auto;
-    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    padding: 26px 18px 24px;
+    box-shadow: 0 20px 60px rgba(0, 8, 60, .35);
   }
 }
 .site-footer.is-opening { animation: footerIn .26s cubic-bezier(.3,.7,.2,1) both; }
@@ -1119,6 +1153,7 @@ body.theme-games .site-header.has-tone-transition {
 body.has-hero-banner .site-header.has-tone-transition .nav-backdrop,
 body.theme-games .site-header.has-tone-transition .nav-backdrop {
   transition:
+    background var(--nav-tone-dur) var(--nav-tone-ease),
     backdrop-filter var(--nav-tone-dur) var(--nav-tone-ease),
     -webkit-backdrop-filter var(--nav-tone-dur) var(--nav-tone-ease);
 }
@@ -1167,7 +1202,14 @@ body.theme-games .site-header.is-over-hero {
 }
 body.has-hero-banner .site-header.is-over-hero .nav-backdrop,
 body.theme-games .site-header.is-over-hero .nav-backdrop {
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(
+    to bottom,
+    rgba(4, 6, 26, .84) 0%,
+    rgba(4, 6, 26, .48) 34%,
+    rgba(4, 6, 26, .14) 68%,
+    rgba(4, 6, 26, 0) 100%
+  );
+  backdrop-filter: blur(14px) saturate(135%); -webkit-backdrop-filter: blur(14px) saturate(135%);
 }
 body.has-hero-banner .site-header.is-over-hero .pill--glass,
 body.has-hero-banner .site-header.is-over-hero .burger,
@@ -4209,9 +4251,14 @@ body.theme-article .site-header {
     padding: 0 var(--pad) 56px;
   }
 
-  /* 10. 底部固定页脚紧凑适配（保证手机端完整揭示且不溢出） */
-  .site-footer {
-    padding: 24px var(--pad) calc(24px + env(safe-area-inset-bottom, 0px));
+  /* 10. 底部常规流圆角页脚紧凑适配（保证手机端完整展示且不触发 Safari 底边蓝条采样） */
+  .site-footer:not(.is-raised) {
+    margin: 6px 10px calc(18px + env(safe-area-inset-bottom, 0px));
+    padding: 24px 16px 22px;
+    border-radius: 20px;
+  }
+  .site-footer:not(.is-raised) .wordmark {
+    font-size: calc((100vw - 52px) / 5.4);
   }
   .footer-grid {
     row-gap: 18px;

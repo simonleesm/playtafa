@@ -1113,7 +1113,7 @@
                   </div>
                   <div class="grid-2">
                     ${mediaFieldHtml({ name: `sys_video_${i}`, label: '卡片背景视频（.mp4 / .webm）', value: s.video, category: 'videos' })}
-                    ${mediaFieldHtml({ name: `sys_poster_${i}`, label: '视频封面图（可选）', value: s.poster, category: 'images' })}
+                    ${mediaFieldHtml({ name: `sys_poster_${i}`, label: '视频封面图（可选，支持 GIF 动图）', value: s.poster, category: 'images' })}
                   </div>
                 </div>`;
               }).join('') : '<p class="muted">暂无卡片，可直接从上方「从游戏 / 影片直接添加卡片」选择或点击「+ 添加自定义卡片」。</p>'}
@@ -1525,7 +1525,7 @@
               } else if (b.type === 'image') {
                 bodyHtml = `
                   <div class="grid-2">
-                    ${mediaFieldHtml({ name: `pblock_src_${i}`, label: '图片路径（支持 JPG / PNG / WebP / SVG）', value: b.src, category: 'images' })}
+                    ${mediaFieldHtml({ name: `pblock_src_${i}`, label: '图片路径（支持 JPG / PNG / GIF 动图 / WebP / SVG）', value: b.src, category: 'images' })}
                     <label class="field"><span>图片说明（Alt）</span><input type="text" data-pblock-alt value="${esc(b.alt)}" placeholder="例如：PlayTAFA 工作室大合照" /></label>
                   </div>`;
               } else {
@@ -2518,11 +2518,21 @@
           <tr><th>文件名 / 路径</th><th>分类</th><th>大小</th><th>上传时间</th><th>操作</th></tr>
         </thead>
         <tbody>
-          ${filtered.map((it) => `
+          ${filtered.map((it) => {
+            const isGif = /\.gif(\?.*)?$/i.test(it.filename || it.url || '');
+            const thumbHtml = it.category === 'images'
+              ? `<img class="upload-thumb" src="${esc(it.url)}" alt="${esc(it.filename)}" loading="lazy" />`
+              : '';
+            return `
             <tr>
               <td>
-                <div><strong>${esc(it.filename)}</strong></div>
-                <div class="muted"><code>${esc(it.url)}</code></div>
+                <div class="upload-file-cell">
+                  ${thumbHtml}
+                  <div class="upload-file-meta">
+                    <div><strong>${esc(it.filename)}</strong>${isGif ? ' <span class="tag-pill tag-pill--gif">GIF 动图</span>' : ''}</div>
+                    <div class="muted"><code>${esc(it.url)}</code></div>
+                  </div>
+                </div>
               </td>
               <td><span class="tag-pill">${catLabel[it.category] || it.category}</span></td>
               <td>${esc(it.sizeFormatted)}</td>
@@ -2534,8 +2544,8 @@
                   <button type="button" class="btn btn--danger btn--sm" data-del-upload="${esc(it.url)}">删除</button>
                 </div>
               </td>
-            </tr>
-          `).join('')}
+            </tr>`;
+          }).join('')}
         </tbody>
       </table>`;
   }
@@ -2718,8 +2728,10 @@
   }
 
   /* ---- 辅助组件：带上传按钮的媒体输入框 ---- */
+  const IMAGE_FILE_ACCEPT = 'image/gif,.gif,image/png,.png,image/jpeg,.jpg,.jpeg,image/webp,.webp,image/svg+xml,.svg,image/avif,.avif,image/*';
+
   function mediaFieldHtml(opts) {
-    const accept = opts.category === 'videos' ? 'video/*' : opts.category === 'images' ? 'image/*' : '*/*';
+    const accept = opts.category === 'videos' ? 'video/*' : opts.category === 'images' ? IMAGE_FILE_ACCEPT : '*/*';
     let preview = '';
     if (opts.category === 'images' && opts.value) {
       preview = `<img class="preview-thumb" src="${esc(opts.value)}" alt="预览" />`;
@@ -2916,15 +2928,15 @@
         <div class="form-section">
           <h3 class="form-section__title">4. 视觉主图与实机视频</h3>
           <div class="grid-2">
-            ${mediaFieldHtml({ name: 'heroImg', label: '宣传主视觉（列表页 & 详情页首屏）', value: g.heroImg, category: 'images' })}
-            ${mediaFieldHtml({ name: 'wordmarkImg', label: '透明标题艺术字 PNG（可选）', value: g.wordmarkImg, category: 'images' })}
+            ${mediaFieldHtml({ name: 'heroImg', label: '宣传主视觉（列表页 & 详情页首屏 · 支持 GIF 动图）', value: g.heroImg, category: 'images' })}
+            ${mediaFieldHtml({ name: 'wordmarkImg', label: '透明标题艺术字（支持 PNG / GIF / SVG，可选）', value: g.wordmarkImg, category: 'images' })}
           </div>
           <div class="grid-2" style="margin-top:10px;">
             ${mediaFieldHtml({ name: 'video', label: '实机演示视频（.mp4 / .webm）', value: g.video, category: 'videos' })}
-            ${mediaFieldHtml({ name: 'poster', label: '视频封面图', value: g.poster, category: 'images' })}
+            ${mediaFieldHtml({ name: 'poster', label: '视频封面图（支持 JPG / PNG / GIF / WebP）', value: g.poster, category: 'images' })}
           </div>
           <div class="grid-2" style="margin-top:10px;">
-            ${mediaFieldHtml({ name: 'mediaBg', label: '详情页底部背景图（留空同主视觉）', value: g.mediaBg, category: 'images' })}
+            ${mediaFieldHtml({ name: 'mediaBg', label: '详情页底部背景图（留空同主视觉，支持 GIF）', value: g.mediaBg, category: 'images' })}
             <label class="field"><span>作品档案说明（MEDIA PACKAGE）</span><input type="text" name="packageDesc" value="${esc(g.packageDesc)}" placeholder="收录实机对战录屏与官方宣传视觉..." /></label>
           </div>
         </div>
@@ -2939,10 +2951,10 @@
 
         <div class="form-section">
           <h3 class="form-section__title">
-            <span>6. 实机截图画廊</span>
+            <span>6. 实机截图画廊（支持 JPG / PNG / GIF 动图）</span>
             <label class="btn btn--secondary btn--sm">
-              <span>+ 批量上传截图</span>
-              <input id="batch-shots-input" type="file" accept="image/*" multiple hidden />
+              <span>+ 批量上传截图 / GIF</span>
+              <input id="batch-shots-input" type="file" accept="${IMAGE_FILE_ACCEPT}" multiple hidden />
             </label>
           </h3>
           <div id="batch-shots-progress" class="progress-box" hidden></div>
@@ -3274,7 +3286,7 @@
           <h3 class="form-section__title">视频文件与筛选分类</h3>
           <div class="grid-2">
             ${mediaFieldHtml({ name: 'video', label: '影片视频（.mp4 / .webm）', value: f.video, category: 'videos' })}
-            ${mediaFieldHtml({ name: 'poster', label: '影片封面图（可选）', value: f.poster, category: 'images' })}
+            ${mediaFieldHtml({ name: 'poster', label: '影片封面图（可选，支持 GIF 动图）', value: f.poster, category: 'images' })}
           </div>
           <div class="grid-2" style="margin-top:12px;">
             <div class="field">
@@ -3355,7 +3367,7 @@
         <div class="form-section">
           <h3 class="form-section__title">2. 配图与视频素材</h3>
           <div class="grid-2">
-            ${mediaFieldHtml({ name: 'image', label: '封面配图（列表缩略图 & 视频海报）', value: n.image, category: 'images' })}
+            ${mediaFieldHtml({ name: 'image', label: '封面配图（列表缩略图 & 视频海报，支持 GIF 动图）', value: n.image, category: 'images' })}
             ${mediaFieldHtml({ name: 'video', label: '动态展示视频（可选，头条与阅读抽屉自动循环播放）', value: n.video, category: 'videos' })}
           </div>
         </div>
@@ -3405,7 +3417,7 @@
             <label class="field"><span>职位 / 角色</span><input type="text" name="role" value="${esc(p.role)}" placeholder="例如：视觉设计师 / 主程序 / 美术指导" /></label>
           </div>
           <div style="margin-top:10px;">
-            ${mediaFieldHtml({ name: 'avatar', label: '头像图片（支持 JPG / PNG / WebP / SVG）', value: p.avatar, category: 'images' })}
+            ${mediaFieldHtml({ name: 'avatar', label: '头像图片（支持 JPG / PNG / GIF 动图 / WebP / SVG）', value: p.avatar, category: 'images' })}
           </div>
           <label class="field" style="margin-top:10px;">
             <span>个人简介（每换行一次自动分为独立段落）</span>
@@ -3429,22 +3441,38 @@
 
   function bindMediaUploadInputs(root) {
     $$('input[data-upload-target]', root).forEach((fileInput) => {
+      const targetName = fileInput.dataset.uploadTarget;
+      const cat = fileInput.dataset.uploadCat;
+      const textInput = $(`input[name="${targetName}"]`, root);
+      const prog = $(`[data-progress-for="${targetName}"]`, root);
+      const prev = $(`[data-preview-for="${targetName}"]`, root);
+
+      function updatePreview(url) {
+        if (!prev) return;
+        const clean = String(url || '').trim();
+        if (!clean) {
+          prev.innerHTML = '';
+          return;
+        }
+        if (cat === 'images') {
+          prev.innerHTML = `<img class="preview-thumb" src="${esc(clean)}" alt="预览" />`;
+        } else if (cat === 'videos') {
+          prev.innerHTML = `<video class="preview-video" src="${esc(clean)}" muted playsinline preload="metadata" controls></video>`;
+        }
+      }
+
+      if (textInput && !textInput._previewBound) {
+        textInput._previewBound = true;
+        textInput.addEventListener('change', () => updatePreview(textInput.value));
+      }
+
       fileInput.addEventListener('change', async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
-        const targetName = fileInput.dataset.uploadTarget;
-        const cat = fileInput.dataset.uploadCat;
-        const textInput = $(`input[name="${targetName}"]`, root);
-        const prog = $(`[data-progress-for="${targetName}"]`, root);
-        const prev = $(`[data-preview-for="${targetName}"]`, root);
         try {
           const saved = await uploadFileStream(file, cat, (info) => renderProgress(prog, info, file.name));
           if (textInput) textInput.value = saved.url;
-          if (prev && cat === 'images') {
-            prev.innerHTML = `<img class="preview-thumb" src="${esc(saved.url)}" alt="预览" />`;
-          } else if (prev && cat === 'videos') {
-            prev.innerHTML = `<video class="preview-video" src="${esc(saved.url)}" muted playsinline preload="metadata" controls></video>`;
-          }
+          updatePreview(saved.url);
           toast(`上传成功：${saved.originalName} (${saved.sizeFormatted})`);
         } catch (err) {
           toast(err.message, 'err');

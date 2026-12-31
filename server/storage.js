@@ -404,9 +404,26 @@ function formatBytes(bytes) {
   return (val >= 100 ? val.toFixed(0) : val.toFixed(1)) + ' ' + units[u];
 }
 
-function sanitizeFilename(rawName) {
+const MIME_TO_EXT = {
+  'image/gif': '.gif',
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
+  'image/webp': '.webp',
+  'image/svg+xml': '.svg',
+  'image/avif': '.avif',
+  'video/mp4': '.mp4',
+  'video/webm': '.webm',
+  'video/quicktime': '.mov'
+};
+
+function sanitizeFilename(rawName, contentType) {
   const base = path.basename(String(rawName || 'file').replace(/\\/g, '/'));
-  const ext = path.extname(base).toLowerCase().replace(/[^a-z0-9.]/g, '');
+  let ext = path.extname(base).toLowerCase().replace(/[^a-z0-9.]/g, '');
+  if (!ext && contentType) {
+    const cleanMime = String(contentType).split(';')[0].trim().toLowerCase();
+    if (MIME_TO_EXT[cleanMime]) ext = MIME_TO_EXT[cleanMime];
+  }
   const stem = path
     .basename(base, path.extname(base))
     .replace(/[^\u4e00-\u9fa5a-zA-Z0-9._-]/g, '-')
@@ -416,13 +433,16 @@ function sanitizeFilename(rawName) {
   return { stem, ext };
 }
 
-function inferCategory(filename, explicitCategory) {
+function inferCategory(filename, explicitCategory, contentType) {
   if (explicitCategory && ALLOWED_CATEGORIES.has(explicitCategory)) {
     return explicitCategory;
   }
   const ext = path.extname(String(filename || '')).toLowerCase();
   if (['.jpg', '.jpeg', '.png', '.webp', '.gif', '.svg', '.avif'].includes(ext)) return 'images';
   if (['.mp4', '.webm', '.mov', '.m4v'].includes(ext)) return 'videos';
+  const cleanMime = String(contentType || '').split(';')[0].trim().toLowerCase();
+  if (cleanMime.startsWith('image/')) return 'images';
+  if (cleanMime.startsWith('video/')) return 'videos';
   return 'packages';
 }
 
@@ -586,8 +606,9 @@ function saveStudioData(data) {
  */
 function saveStreamUpload(req, originalName, explicitCategory) {
   ensureDirs();
-  const category = inferCategory(originalName, explicitCategory);
-  const { stem, ext } = sanitizeFilename(originalName);
+  const contentType = (req && req.headers && req.headers['content-type']) || '';
+  const { stem, ext } = sanitizeFilename(originalName, contentType);
+  const category = inferCategory(originalName || ('asset' + ext), explicitCategory, contentType);
   const stamp = new Date().toISOString().replace(/[-:T.Z]/g, '').slice(0, 14);
   const rand = crypto.randomBytes(3).toString('hex');
   const storedName = `${stem}-${stamp}-${rand}${ext}`;
