@@ -1971,18 +1971,19 @@ body.theme-game-detail .site-header.is-over-hero .burger {
   color: #0b0d14;
 }
 
-/* 1.5 内嵌网页试玩剧场（无缝融入游戏详情页黑底视觉） */
+/* 1.5 内嵌网页试玩剧场（无缝融入游戏详情页黑底视觉，自动避让顶部固定导航栏） */
 .gd-play-section {
   position: relative;
   z-index: 2;
   background: #05070e;
   color: #fff;
-  padding: clamp(44px, 6.5vh, 76px) var(--pad) clamp(24px, 4vh, 44px);
+  scroll-margin-top: 12px;
+  padding: clamp(92px, 10.5vh, 112px) var(--pad) clamp(32px, 4.5vh, 52px);
   border-top: 1px solid rgba(255, 255, 255, .08);
 }
 .gd-play-section[hidden] { display: none !important; }
 .gd-play-shell {
-  width: min(1240px, 100%);
+  width: min(1160px, 100%);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -2123,7 +2124,9 @@ body.theme-game-detail .site-header.is-over-hero .burger {
 .gd-play-stage {
   position: relative;
   width: 100%;
+  max-height: calc(100vh - 178px);
   aspect-ratio: 16 / 9;
+  margin: 0 auto;
   border-radius: 16px;
   overflow: hidden;
   background: #000;
@@ -2137,6 +2140,7 @@ body.theme-game-detail .site-header.is-over-hero .burger {
   width: 100vw;
   height: 100vh;
   height: 100dvh;
+  max-height: none;
   aspect-ratio: auto;
 }
 .gd-play-cover {

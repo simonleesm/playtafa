@@ -855,7 +855,7 @@
       var heroPlayBtn = $id('gd-play-btn');
       if (heroPlayBtn) {
         heroPlayBtn.addEventListener('click', function () {
-          section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          section.scrollIntoView({ behavior: 'smooth', block: 'start' });
           if (!embeddedState.isRunning) {
             setTimeout(function () { startPlay(false); }, 220);
           } else {
