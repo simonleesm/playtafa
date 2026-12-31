@@ -159,7 +159,17 @@
     var current = (reqId && list.find(function (x) { return x.id === reqId; })) || list.find(function (x) { return x.featured; }) || list[0];
     if (!current) return;
 
-    document.title = current.title + ' · 动态 · PlayTAFA';
+    var artPageTitle = current.title + ' · 动态 · PlayTAFA';
+    document.title = artPageTitle;
+    var setMeta = function (sel, val) {
+      if (!val) return;
+      var m = document.querySelector(sel);
+      if (m) m.setAttribute('content', val);
+    };
+    setMeta('meta[name="description"]', current.summary || '');
+    setMeta('meta[property="og:title"]', artPageTitle);
+    setMeta('meta[property="og:description"]', current.summary || '');
+    setMeta('meta[property="og:image"]', current.image || '');
 
     // 更新邮件分享链接
     var mailShare = document.getElementById('art-share-mail');

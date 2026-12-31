@@ -44,7 +44,9 @@ const MIME_TYPES = {
   '.exe': 'application/octet-stream',
   '.dmg': 'application/octet-stream',
   '.apk': 'application/vnd.android.package-archive',
-  '.pdf': 'application/pdf'
+  '.pdf': 'application/pdf',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8'
 };
 
 /* ---------------- 认证配置与密码哈希 ---------------- */
@@ -871,6 +873,94 @@ async function handleApi(req, res, parsedUrl) {
   return sendJson(res, 404, { error: `未知接口: ${method} ${pathname}` });
 }
 
+/* ---------------- 动态 SEO：robots.txt & sitemap.xml ---------------- */
+function resolveSiteOrigin(req) {
+  if (process.env.SITE_ORIGIN) {
+    return String(process.env.SITE_ORIGIN).replace(/\/+$/, '');
+  }
+  const rawProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const proto = (rawProto === 'https' || rawProto === 'http') ? rawProto : 'http';
+  const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || `${HOST}:${PORT}`).split(',')[0].trim();
+  const safeHost = rawHost.replace(/[^a-zA-Z0-9.\-:\[\]]/g, '') || `${HOST}:${PORT}`;
+  return `${proto}://${safeHost}`;
+}
+
+function xmlEscape(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function serveRobotsTxt(req, res) {
+  const origin = resolveSiteOrigin(req);
+  const body = [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /admin',
+    'Disallow: /admin.html',
+    'Disallow: /api/',
+    'Disallow: /uploads/packages/',
+    '',
+    `Sitemap: ${origin}/sitemap.xml`,
+    ''
+  ].join('\n');
+  res.writeHead(200, {
+    'Content-Type': 'text/plain; charset=utf-8',
+    'Cache-Control': 'public, max-age=3600',
+    'Content-Length': Buffer.byteLength(body)
+  });
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+function serveSitemapXml(req, res) {
+  const origin = resolveSiteOrigin(req);
+  const data = storage.loadStudioData();
+  const lastmod = String(data.updatedAt || new Date().toISOString()).slice(0, 10);
+  const entries = [
+    { loc: `${origin}/`, changefreq: 'weekly', priority: '1.0' },
+    { loc: `${origin}/games.html`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${origin}/films.html`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${origin}/news.html`, changefreq: 'weekly', priority: '0.8' },
+    { loc: `${origin}/profile.html`, changefreq: 'monthly', priority: '0.7' },
+    { loc: `${origin}/people.html`, changefreq: 'monthly', priority: '0.7' }
+  ];
+  (Array.isArray(data.games) ? data.games : []).forEach((g) => {
+    if (g && g.id) {
+      entries.push({ loc: `${origin}/game.html?id=${encodeURIComponent(g.id)}`, changefreq: 'weekly', priority: '0.85' });
+    }
+  });
+  (Array.isArray(data.news) ? data.news : []).forEach((n) => {
+    if (n && n.id) {
+      entries.push({ loc: `${origin}/article.html?id=${encodeURIComponent(n.id)}`, changefreq: 'monthly', priority: '0.75' });
+    }
+  });
+  (Array.isArray(data.people) ? data.people : []).forEach((p) => {
+    if (p && p.id) {
+      entries.push({ loc: `${origin}/person.html?id=${encodeURIComponent(p.id)}`, changefreq: 'monthly', priority: '0.65' });
+    }
+  });
+
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...entries.map((u) =>
+      `  <url>\n    <loc>${xmlEscape(u.loc)}</loc>\n    <lastmod>${xmlEscape(lastmod)}</lastmod>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`
+    ),
+    '</urlset>',
+    ''
+  ].join('\n');
+
+  res.writeHead(200, {
+    'Content-Type': 'application/xml; charset=utf-8',
+    'Cache-Control': 'no-cache',
+    'Content-Length': Buffer.byteLength(xml)
+  });
+  res.end(req.method === 'HEAD' ? undefined : xml);
+}
+
 /* ---------------- 启动 HTTP 服务 ---------------- */
 storage.ensureDirs();
 
@@ -879,6 +969,10 @@ const server = http.createServer(async (req, res) => {
     const parsedUrl = new URL(req.url, `http://${req.headers.host || `${HOST}:${PORT}`}`);
     if (parsedUrl.pathname.startsWith('/api/')) {
       await handleApi(req, res, parsedUrl);
+    } else if (parsedUrl.pathname === '/robots.txt' && (req.method === 'GET' || req.method === 'HEAD')) {
+      serveRobotsTxt(req, res);
+    } else if (parsedUrl.pathname === '/sitemap.xml' && (req.method === 'GET' || req.method === 'HEAD')) {
+      serveSitemapXml(req, res);
     } else {
       serveStatic(req, res, parsedUrl);
     }
