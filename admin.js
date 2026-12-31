@@ -2668,14 +2668,51 @@
     if (type === 'news') renderNewsForm(draft);
     if (type === 'person') renderPersonForm(draft);
 
+    buildDrawerJumpBar();
+    const drawerBody = $('#drawer-body');
+    if (drawerBody) drawerBody.scrollTop = 0;
+
     $('#editor-drawer').classList.add('is-open');
     $('#editor-drawer').setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
   }
 
+  function buildDrawerJumpBar() {
+    const bar = $('#drawer-jump-bar');
+    const body = $('#drawer-body');
+    if (!bar || !body) return;
+    const sections = $$('.form-section', body).filter((sec) => sec.querySelector('.form-section__title'));
+    if (sections.length < 2) {
+      bar.innerHTML = '';
+      bar.hidden = true;
+      return;
+    }
+    bar.innerHTML = '';
+    sections.forEach((sec, idx) => {
+      const titleEl = sec.querySelector('.form-section__title');
+      const clone = titleEl.cloneNode(true);
+      clone.querySelectorAll('button, .btn, .form-section__actions').forEach((n) => n.remove());
+      const rawText = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+      const shortLabel = rawText.replace(/（[^）]*）|\([^)]*\)/g, '').trim() || `分区 ${idx + 1}`;
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = 'drawer-jump-pill' + (idx === 0 ? ' is-active' : '');
+      pill.textContent = shortLabel;
+      pill.addEventListener('click', () => {
+        $$('.drawer-jump-pill', bar).forEach((p) => p.classList.toggle('is-active', p === pill));
+        const offsetTop = sec.offsetTop - 14;
+        body.scrollTo({ top: Math.max(0, offsetTop), behavior: 'smooth' });
+      });
+      bar.appendChild(pill);
+    });
+    bar.hidden = false;
+  }
+
   function closeDrawer() {
     $('#editor-drawer').classList.remove('is-open');
     $('#editor-drawer').setAttribute('aria-hidden', 'true');
+    const bar = $('#drawer-jump-bar');
+    if (bar) { bar.innerHTML = ''; bar.hidden = true; }
     document.body.style.overflow = '';
     state.editor = null;
   }
@@ -3537,7 +3574,7 @@
           <div style="min-width:0;flex:1;">
             <div>
               <strong>${esc(h.version || 'v1.0.0')}</strong>
-              ${isActive ? '<span class="nav-badge" style="margin-left:6px;background:rgba(16,185,129,.22);color:#6ee7b7;">当前线上</span>' : ''}
+              ${isActive ? '<span class="tag-pill tag-pill--green" style="margin-left:6px;">当前线上</span>' : ''}
               <span class="muted" style="margin-left:8px;">${esc(targetTxt)}${h.sizeFormatted ? ` · ${esc(h.sizeFormatted)}` : ''}${h.fileCount ? ` · ${h.fileCount} 个文件` : ''}</span>
             </div>
             <div class="muted" style="font-size:12px;margin-top:3px;">${esc(h.changelog || '网页即玩版本')}${timeTxt ? ` · ${esc(timeTxt)}` : ''}</div>
@@ -3834,6 +3871,23 @@
       errEl.hidden = false;
     }
   });
+
+  const themeToggleBtn = $('#btn-theme-toggle');
+  function syncThemeButton() {
+    if (!themeToggleBtn) return;
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    themeToggleBtn.textContent = isDark ? '切换浅色外观' : '切换深色外观';
+  }
+  if (themeToggleBtn) {
+    syncThemeButton();
+    themeToggleBtn.addEventListener('click', () => {
+      const nextDark = document.documentElement.dataset.theme !== 'dark';
+      if (nextDark) document.documentElement.dataset.theme = 'dark';
+      else delete document.documentElement.dataset.theme;
+      try { localStorage.setItem('playtafa_admin_theme', nextDark ? 'dark' : 'light'); } catch (_) {}
+      syncThemeButton();
+    });
+  }
 
   $('#btn-logout').addEventListener('click', async () => {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});

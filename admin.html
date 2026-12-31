@@ -6,7 +6,15 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>PlayTAFA · 工作室内容发布后台</title>
   <link rel="icon" type="image/svg+xml" href="resources/brand/favicon.svg" />
-  <link rel="stylesheet" href="admin.css?v=14" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('playtafa_admin_theme');
+        if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="admin.css?v=15" />
 </head>
 <body>
   <!-- 离线提示（当直接双击 admin.html 打开、未启动本地服务时显示） -->
@@ -33,7 +41,7 @@
           <span>管理员密码</span>
           <input id="login-password" type="password" placeholder="请输入后台登录密码" autocomplete="current-password" required />
         </label>
-        <p id="login-hint" class="login-hint" hidden>首次使用默认密码：<code>playtafa2026</code>（登录后可在「系统设置」中修改）</p>
+        <p id="login-hint" class="login-hint" hidden>首次使用默认密码：<code>playtafa2026</code>（登录后可在「设置与迁云」中修改）</p>
         <p id="login-error" class="form-error" hidden></p>
         <button type="submit" class="btn btn--primary btn--full">登录管理后台</button>
       </form>
@@ -48,65 +56,86 @@
     <aside class="sidebar">
       <div class="sidebar__brand">
         <div class="brand-mark"><span class="admin-logo-mark" aria-hidden="true"></span>PlayTAFA</div>
-        <div class="brand-sub">Studio Console · 本地模式</div>
+        <div class="brand-sub">Studio Console · 内容发布后台</div>
       </div>
 
       <nav class="sidebar__nav" aria-label="后台导航">
+        <div class="nav-group-label">内容发布</div>
         <button type="button" class="nav-item" data-tab="home">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
           <span class="nav-item__label">主页编辑</span>
         </button>
         <button type="button" class="nav-item is-active" data-tab="games">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
           <span class="nav-item__label">游戏作品</span>
           <span id="count-games" class="nav-badge">0</span>
         </button>
         <button type="button" class="nav-item" data-tab="films">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 12h18"/></svg>
           <span class="nav-item__label">影片作品</span>
           <span id="count-films" class="nav-badge">0</span>
         </button>
         <button type="button" class="nav-item" data-tab="news">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5Z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
           <span class="nav-item__label">动态 / 新闻</span>
           <span id="count-news" class="nav-badge">0</span>
         </button>
         <button type="button" class="nav-item" data-tab="people">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5.5"/></svg>
           <span class="nav-item__label">团队成员</span>
           <span id="count-people" class="nav-badge">0</span>
         </button>
+
+        <div class="nav-group-label">品牌与外观</div>
         <button type="button" class="nav-item" data-tab="profile">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
           <span class="nav-item__label">工作室简介</span>
         </button>
         <button type="button" class="nav-item" data-tab="global">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
           <span class="nav-item__label">全局与页脚</span>
         </button>
         <button type="button" class="nav-item" data-tab="festivals">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3Z"/><path d="M19 16v4M17 18h4"/></svg>
           <span class="nav-item__label">节日彩蛋</span>
           <span id="badge-festivals" class="nav-badge">关</span>
         </button>
+
+        <div class="nav-group-label">数据与系统</div>
         <button type="button" class="nav-item" data-tab="subscribers">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>
           <span class="nav-item__label">订阅用户</span>
           <span id="count-subscribers" class="nav-badge">0</span>
         </button>
         <button type="button" class="nav-item" data-tab="uploads">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
           <span class="nav-item__label">上传资源库</span>
           <span id="count-uploads" class="nav-badge">0</span>
         </button>
         <button type="button" class="nav-item" data-tab="settings">
+          <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3h.1a1.6 1.6 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8v.1a1.6 1.6 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>
           <span class="nav-item__label">设置与迁云</span>
         </button>
       </nav>
 
       <div class="sidebar__links">
         <p class="sidebar__section-title">快速预览前台</p>
-        <a href="index.html" target="_blank" rel="noopener">官网首页 ↗</a>
-        <a href="games.html" target="_blank" rel="noopener">游戏列表页 ↗</a>
-        <a href="films.html" target="_blank" rel="noopener">影片作品页 ↗</a>
-        <a href="news.html" target="_blank" rel="noopener">动态 / 新闻页 ↗</a>
-        <a href="profile.html" target="_blank" rel="noopener">工作室简介页 ↗</a>
-        <a href="people.html" target="_blank" rel="noopener">团队成员页 ↗</a>
+        <div class="sidebar__links-grid">
+          <a href="index.html" target="_blank" rel="noopener"><span>首页</span><span>↗</span></a>
+          <a href="games.html" target="_blank" rel="noopener"><span>游戏</span><span>↗</span></a>
+          <a href="films.html" target="_blank" rel="noopener"><span>影片</span><span>↗</span></a>
+          <a href="news.html" target="_blank" rel="noopener"><span>动态</span><span>↗</span></a>
+          <a href="profile.html" target="_blank" rel="noopener"><span>简介</span><span>↗</span></a>
+          <a href="people.html" target="_blank" rel="noopener"><span>成员</span><span>↗</span></a>
+        </div>
       </div>
 
       <div class="sidebar__foot">
-        <button id="btn-export-json" type="button" class="btn btn--ghost btn--sm">导出 studio.json</button>
-        <button id="btn-logout" type="button" class="btn btn--ghost btn--sm">退出登录</button>
+        <button id="btn-theme-toggle" type="button" class="btn btn--secondary btn--sm">切换深色外观</button>
+        <div class="sidebar__foot-row">
+          <button id="btn-export-json" type="button" class="btn btn--ghost btn--sm">导出备份</button>
+          <button id="btn-logout" type="button" class="btn btn--ghost btn--sm">退出登录</button>
+        </div>
       </div>
     </aside>
 
@@ -223,7 +252,7 @@
     </main>
   </div>
 
-  <!-- 通用抽屉编辑器（游戏 / 影片 / 成员） -->
+  <!-- 通用抽屉编辑器（游戏 / 影片 / 动态 / 成员） -->
   <div id="editor-drawer" class="drawer" aria-hidden="true">
     <div class="drawer__backdrop" data-close-drawer></div>
     <div class="drawer__panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
@@ -234,6 +263,7 @@
         </div>
         <button type="button" class="icon-btn" data-close-drawer aria-label="关闭">✕</button>
       </header>
+      <nav id="drawer-jump-bar" class="drawer-jump-bar" aria-label="表单分区快速跳转" hidden></nav>
       <div id="drawer-body" class="drawer__body"></div>
       <footer class="drawer__footer">
         <button type="button" class="btn btn--ghost" data-close-drawer>取消</button>
@@ -245,6 +275,6 @@
   <!-- Toast 通知容器 -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <script src="admin.js?v=26"></script>
+  <script src="admin.js?v=27"></script>
 </body>
 </html>
