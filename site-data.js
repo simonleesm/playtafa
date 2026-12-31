@@ -606,21 +606,30 @@
       var formats = (g.formats || []).join(',');
       var imgSrc = g.heroImg || g.coverImg || g.poster || '';
       var displayTitle = g.en ? (g.title + ' · ' + g.en) : (g.displayTitle || g.title);
+      var genreTxt = g.listMeta || g.genre || '';
+      var yearTxt = g.year || '';
       return (
         '<article id="' + esc(g.id) + '" class="game-band" data-tile data-theme="' + esc(themes) + '" data-format="' + esc(formats) + '" data-cursor="light">' +
           '<div class="game-band__media" aria-hidden="true">' +
             (imgSrc ? '<img class="fade-img" src="' + esc(imgSrc) + '" alt="' + esc(g.title) + '宣传主视觉" />' : '') +
           '</div>' +
           '<div class="game-band__scrim" aria-hidden="true"></div>' +
-          '<div class="game-band__content">' +
-            '<a class="game-band__cta" href="game.html?id=' + encodeURIComponent(g.id) + '">' +
-              '<span class="game-band__title">' + esc(displayTitle) + '</span>' +
-            '</a>' +
-            '<div class="game-band__meta">' +
-              '<span>' + esc(g.listMeta || g.genre || '') + '</span>' +
-              '<span class="game-band__year">' + esc(g.year || '') + '</span>' +
+          '<a class="game-band__cta" href="game.html?id=' + encodeURIComponent(g.id) + '">' +
+            '<div class="game-band__content">' +
+              '<div class="game-band__info">' +
+                '<div class="game-band__meta">' +
+                  (yearTxt ? '<span class="game-band__year">' + esc(yearTxt) + '</span>' : '') +
+                  (yearTxt && genreTxt ? '<span class="game-band__sep" aria-hidden="true">·</span>' : '') +
+                  (genreTxt ? '<span>' + esc(genreTxt) + '</span>' : '') +
+                '</div>' +
+                '<h2 class="game-band__title">' + esc(displayTitle) + '</h2>' +
+              '</div>' +
+              '<span class="game-band__pill">' +
+                '<span>进入作品</span>' +
+                '<svg class="game-band__arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+              '</span>' +
             '</div>' +
-          '</div>' +
+          '</a>' +
         '</article>'
       );
     }).join('');

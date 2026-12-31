@@ -1240,7 +1240,7 @@
         media.style.transform = 'translate3d(0, ' + y.toFixed(2) + 'px, 0)';
         var content = band.querySelector('.game-band__content');
         if (content) {
-          var contentY = progress * 22;
+          var contentY = progress * 8;
           content.style.transform = 'translate3d(0, ' + contentY.toFixed(2) + 'px, 0)';
         }
       });

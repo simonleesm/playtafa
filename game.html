@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://www.playtafa.com/resources/images/games/tianmei-duel/pv-cover.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="resources/brand/favicon.svg" />
-  <link rel="stylesheet" href="style.css?v=59" />
+  <link rel="stylesheet" href="style.css?v=60" />
 </head>
 <body class="theme-game-detail has-hero-banner">
   <div class="cursor" aria-hidden="true"><div class="cursor__dot"></div></div>
@@ -93,12 +93,12 @@
           <div class="gd-hero__cta-area">
             <p id="gd-hero-meta" class="gd-hero__meta"></p>
             <div class="gd-hero__actions">
-              <button id="gd-play-btn" type="button" class="gd-btn gd-btn--play" hidden>
+              <a id="gd-play-btn" class="gd-btn gd-btn--play" href="#" hidden>
                 <svg width="15" height="15" viewBox="0 0 18 18" fill="none" aria-hidden="true">
                   <path d="M5 3.2l10.2 5.8L5 14.8V3.2z" fill="currentColor"/>
                 </svg>
                 <span id="gd-play-label">在线试玩</span>
-              </button>
+              </a>
               <div id="gd-dl-group" class="gd-dl-group" hidden>
                 <a id="gd-download-btn" class="gd-btn gd-btn--download" href="#" hidden>
                   <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -127,98 +127,6 @@
               <span id="gd-download-hint" class="gd-substatus" role="status" aria-live="polite" hidden></span>
             </div>
           </div>
-        </div>
-      </section>
-
-      <!-- 1.5 内嵌网页试玩剧场（仅当游戏启用 webPlay 时展示，免跳转直接在当前页开玩） -->
-      <section id="gd-play-section" class="gd-play-section" aria-label="网页在线试玩" hidden>
-        <div class="gd-play-shell">
-          <div class="gd-play-head">
-            <div class="gd-play-head__left">
-              <span class="gd-play-eyebrow">ONLINE PLAY</span>
-              <h2 class="gd-play-heading">网页直接试玩</h2>
-              <span id="gd-play-ver" class="gd-play-ver">v1.0</span>
-              <button id="gd-play-device-btn" type="button" class="gd-play-chip gd-play-chip--device" title="点击可手动切换 Windows 键鼠 / 手机触控模式">
-                <span class="gd-play-chip__dot" aria-hidden="true"></span>
-                <span id="gd-play-device-label">Windows 键鼠</span>
-              </button>
-            </div>
-            <div class="gd-play-head__right">
-              <button id="gd-play-ctrl-toggle" type="button" class="gd-play-chip" aria-expanded="false">操作说明</button>
-              <button id="gd-play-check-update" type="button" class="gd-play-chip">检查热更</button>
-              <button id="gd-play-reload" type="button" class="gd-play-chip" hidden>重载</button>
-              <button id="gd-play-stop" type="button" class="gd-play-chip" hidden>收起</button>
-              <button id="gd-play-fs-btn" type="button" class="gd-play-chip gd-play-chip--primary">
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <span id="gd-play-fs-label">全屏游玩</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- 可折叠操作指引与热更新信息条 -->
-          <div id="gd-play-controls-bar" class="gd-play-controls-bar" hidden>
-            <div class="gd-play-ctrl-card" id="gd-ctrl-card-desktop">
-              <strong>Windows / 桌面端</strong>
-              <p id="gd-ctrl-text-desktop"></p>
-            </div>
-            <div class="gd-play-ctrl-card" id="gd-ctrl-card-mobile">
-              <strong>手机 / 触控端</strong>
-              <p id="gd-ctrl-text-mobile"></p>
-            </div>
-          </div>
-
-          <!-- 检测到后台热更新时的轻量提示栏 -->
-          <div id="gd-play-update-bar" class="gd-play-update-bar" role="status" aria-live="polite" hidden>
-            <span class="gd-play-update-bar__dot" aria-hidden="true"></span>
-            <span id="gd-play-update-text">发现新版本热更新</span>
-            <button id="gd-play-apply-update" type="button" class="gd-play-chip gd-play-chip--primary">立即热更新</button>
-          </div>
-
-          <!-- 16:9 嵌入式游戏画布容器 -->
-          <div id="gd-play-stage" class="gd-play-stage">
-            <div id="gd-play-cover" class="gd-play-cover">
-              <img id="gd-play-poster" class="gd-play-cover__img" src="" alt="" />
-              <div class="gd-play-cover__scrim" aria-hidden="true"></div>
-              <div class="gd-play-cover__center">
-                <button id="gd-play-launch-btn" type="button" class="gd-play-launch">
-                  <span class="gd-play-launch__icon" aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 18 18" fill="none"><path d="M5.2 3.2l10 5.8-10 5.8V3.2z" fill="currentColor"/></svg>
-                  </span>
-                  <span class="gd-play-launch__text">点击启动网页试玩</span>
-                </button>
-                <p id="gd-play-cover-sub" class="gd-play-cover__sub">免下载 · 自动适配 Windows 键鼠与手机触控</p>
-              </div>
-            </div>
-
-            <div id="gd-play-loading" class="gd-play-loading" hidden>
-              <div class="gd-play-spinner" aria-hidden="true"></div>
-              <p id="gd-play-loading-text">正在启动网页游戏…</p>
-            </div>
-
-            <iframe
-              id="gd-play-frame"
-              class="gd-play-frame"
-              title="PlayTAFA 网页试玩舞台"
-              allow="fullscreen; autoplay; gamepad; pointer-lock; accelerometer; gyroscope; clipboard-read; clipboard-write"
-              allowfullscreen
-              hidden
-            ></iframe>
-
-            <!-- 全屏或手机沉浸态悬浮右上角退出/控制胶囊 -->
-            <div id="gd-play-fs-float" class="gd-play-fs-float" hidden>
-              <button id="gd-play-fs-exit" type="button" class="gd-play-fs-pill">退出全屏</button>
-            </div>
-
-            <!-- 手机竖屏玩横屏游戏时的轻量底部提示 -->
-            <div id="gd-play-orient-tip" class="gd-play-orient-tip" hidden>
-              <span>推荐横屏全屏获得完整操作视野</span>
-              <button id="gd-play-orient-go" type="button" class="gd-play-orient-btn">全屏横屏</button>
-              <button id="gd-play-orient-close" type="button" class="gd-play-orient-x" aria-label="关闭">✕</button>
-            </div>
-          </div>
-          <p id="gd-play-toast" class="gd-play-toast" role="status" aria-live="polite" hidden></p>
         </div>
       </section>
 
@@ -330,7 +238,7 @@
   </footer>
 
   <script src="site-data.js?v=31"></script>
-  <script src="game.js?v=27"></script>
+  <script src="game.js?v=28"></script>
   <script src="main.js?v=34"></script>
 </body>
 </html>

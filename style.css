@@ -1364,14 +1364,14 @@ body.theme-games .page-title-block {
   height: clamp(480px, min(86vh, 54vw), 920px);
   overflow: hidden;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-end;
+  justify-content: stretch;
   background: #04061a;
   color: #fff;
   isolation: isolate;
 }
 .game-band + .game-band {
-  border-top: 1px solid rgba(255, 255, 255, .14);
+  border-top: 1px solid rgba(255, 255, 255, .12);
 }
 .game-band.is-hidden { display: none; }
 
@@ -1394,79 +1394,127 @@ body.theme-games .page-title-block {
   height: 100%;
   object-fit: cover;
   opacity: 0;
-  transition: opacity .85s ease-out;
+  transition: opacity .85s ease-out, transform .75s cubic-bezier(.22, 1, .36, 1);
 }
 .game-band__media video.is-loaded,
 .game-band__media img.is-loaded {
   opacity: 1;
 }
+.game-band:hover .game-band__media img.is-loaded,
+.game-band:hover .game-band__media video.is-loaded {
+  transform: scale(1.022);
+}
 
+/* 底部柔光渐变遮罩：完全让出画面中央 75% 给游戏主视觉与 Logo，不遮挡画幅主体 */
 .game-band__scrim {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse at center, rgba(4, 6, 26, .42) 0%, rgba(4, 6, 26, .24) 58%, rgba(4, 6, 26, .56) 100%);
+  background: linear-gradient(
+    to top,
+    rgba(5, 8, 20, .88) 0%,
+    rgba(5, 8, 20, .48) 22%,
+    rgba(5, 8, 20, .06) 48%,
+    rgba(5, 8, 20, .14) 100%
+  );
+  transition: opacity .35s ease;
+}
+.game-band:hover .game-band__scrim {
+  opacity: .92;
 }
 
-.game-band__content {
+/* 整条横幅可点击，底部贴齐全局栅格边距，视觉轻盈高级 */
+.game-band__cta {
   position: relative;
   z-index: 2;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding: 24px var(--pad);
-  max-width: 720px;
-  will-change: transform;
-}
-
-/* Housemarque 标志性居中线框标题按钮，悬停反白并切换 PlayTAFA 品牌蓝字 */
-.game-band__cta {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: min(320px, 84vw);
-  padding: 20px 42px;
-  border: 1.5px solid rgba(255, 255, 255, .92);
-  background: rgba(4, 6, 26, .18);
+  align-items: flex-end;
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--pad) clamp(24px, 4vh, 44px);
   color: #fff;
   cursor: pointer;
-  transition:
-    background-color .28s cubic-bezier(.22, 1, .36, 1),
-    color .28s cubic-bezier(.22, 1, .36, 1),
-    border-color .28s cubic-bezier(.22, 1, .36, 1);
-}
-.game-band__cta:hover,
-.game-band__cta:focus-visible {
-  background: #fff;
-  border-color: #fff;
-  color: var(--fg);
   outline: none;
 }
-.game-band__title {
-  font-size: clamp(1.3rem, 2.2vw, 2.05rem);
-  line-height: 1.2;
-  font-weight: 500;
-  letter-spacing: .06em;
+.game-band__content {
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px 32px;
+  will-change: transform;
 }
-.game-band__meta {
-  margin-top: 18px;
+.game-band__info {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--text-xs);
-  letter-spacing: .12em;
-  color: rgba(255, 255, 255, .92);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, .45);
+  align-items: flex-start;
+  text-align: left;
+  gap: 6px;
+  min-width: 0;
 }
+.game-band__meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: var(--text-xs);
+  letter-spacing: .14em;
+  color: rgba(255, 255, 255, .74);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .6);
+}
+.game-band__sep { opacity: .45; }
 .game-band__year {
-  opacity: .78;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: rgba(255, 255, 255, .86);
+}
+.game-band__title {
+  font-size: clamp(1.38rem, 2.35vw, 2.25rem);
+  line-height: 1.18;
+  font-weight: 500;
+  letter-spacing: .04em;
+  color: #fff;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, .62);
+}
+.game-band__pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .44);
+  background: rgba(8, 12, 26, .46);
+  color: #fff;
+  font-size: .88rem;
+  font-weight: 500;
+  letter-spacing: .06em;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+  transition:
+    background-color .25s cubic-bezier(.22, 1, .36, 1),
+    color .25s cubic-bezier(.22, 1, .36, 1),
+    border-color .25s cubic-bezier(.22, 1, .36, 1),
+    transform .25s cubic-bezier(.22, 1, .36, 1);
+}
+.game-band__arrow {
+  transition: transform .25s cubic-bezier(.22, 1, .36, 1);
+}
+.game-band__cta:hover .game-band__pill,
+.game-band__cta:focus-visible .game-band__pill {
+  background: #fff;
+  border-color: #fff;
+  color: #0b0d14;
+  transform: translateY(-2px);
+}
+.game-band__cta:hover .game-band__arrow,
+.game-band__cta:focus-visible .game-band__arrow {
+  transform: translateX(4px);
 }
 .game-band__desc {
-  margin-top: 10px;
+  margin-top: 8px;
   font-size: clamp(.875rem, 1.05vw, 1.05rem);
   line-height: 1.55;
   color: rgba(255, 255, 255, .82);
@@ -1971,344 +2019,7 @@ body.theme-game-detail .site-header.is-over-hero .burger {
   color: #0b0d14;
 }
 
-/* 1.5 内嵌网页试玩剧场（无缝融入游戏详情页黑底视觉，自动避让顶部固定导航栏） */
-.gd-play-section {
-  position: relative;
-  z-index: 2;
-  background: #05070e;
-  color: #fff;
-  scroll-margin-top: 12px;
-  padding: clamp(92px, 10.5vh, 112px) var(--pad) clamp(32px, 4.5vh, 52px);
-  border-top: 1px solid rgba(255, 255, 255, .08);
-}
-.gd-play-section[hidden] { display: none !important; }
-.gd-play-shell {
-  width: min(1160px, 100%);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.gd-play-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-}
-.gd-play-head__left,
-.gd-play-head__right {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-}
-.gd-play-eyebrow {
-  font-size: .72rem;
-  letter-spacing: .24em;
-  color: rgba(255, 255, 255, .48);
-}
-.gd-play-heading {
-  font-size: clamp(1.05rem, 1.45vw, 1.28rem);
-  font-weight: 500;
-  letter-spacing: .04em;
-  color: #fff;
-}
-.gd-play-ver {
-  font-size: .72rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color: rgba(255, 255, 255, .72);
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .07);
-  border: 1px solid rgba(255, 255, 255, .14);
-}
-.gd-play-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 13px;
-  border-radius: 999px;
-  font-size: .78rem;
-  letter-spacing: .03em;
-  color: rgba(255, 255, 255, .86);
-  background: rgba(255, 255, 255, .06);
-  border: 1px solid rgba(255, 255, 255, .14);
-  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
-}
-.gd-play-chip[hidden] { display: none !important; }
-.gd-play-chip:hover {
-  background: rgba(255, 255, 255, .14);
-  border-color: rgba(255, 255, 255, .32);
-  color: #fff;
-}
-.gd-play-chip--device {
-  background: rgba(16, 185, 129, .12);
-  border-color: rgba(52, 211, 153, .34);
-  color: #a7f3d0;
-}
-.gd-play-chip__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #34d399;
-  box-shadow: 0 0 8px rgba(52, 211, 153, .85);
-}
-.gd-play-chip--primary {
-  background: #fff;
-  border-color: #fff;
-  color: #0b0d14;
-  font-weight: 600;
-}
-.gd-play-chip--primary:hover {
-  background: #e8eeff;
-  border-color: #e8eeff;
-  color: #0b0d14;
-}
-
-.gd-play-controls-bar {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.gd-play-controls-bar[hidden] { display: none !important; }
-.gd-play-ctrl-card {
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .04);
-  border: 1px solid rgba(255, 255, 255, .1);
-}
-.gd-play-ctrl-card.is-active {
-  background: rgba(37, 99, 235, .14);
-  border-color: rgba(96, 165, 250, .42);
-}
-.gd-play-ctrl-card strong {
-  display: block;
-  font-size: .78rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, .92);
-  margin-bottom: 4px;
-}
-.gd-play-ctrl-card p {
-  font-size: .8rem;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, .7);
-}
-
-.gd-play-update-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 14px;
-  border-radius: 12px;
-  background: rgba(29, 76, 255, .2);
-  border: 1px solid rgba(99, 137, 255, .5);
-  font-size: .82rem;
-  color: #e2ebff;
-}
-.gd-play-update-bar[hidden] { display: none !important; }
-.gd-play-update-bar__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #60a5fa;
-  box-shadow: 0 0 10px #60a5fa;
-  flex-shrink: 0;
-}
-.gd-play-update-bar > span:nth-child(2) {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.gd-play-stage {
-  position: relative;
-  width: 100%;
-  max-height: calc(100vh - 178px);
-  aspect-ratio: 16 / 9;
-  margin: 0 auto;
-  border-radius: 16px;
-  overflow: hidden;
-  background: #000;
-  border: 1px solid rgba(255, 255, 255, .14);
-  box-shadow: 0 28px 80px rgba(0, 0, 0, .68);
-}
-.gd-play-stage:fullscreen,
-.gd-play-stage:-webkit-full-screen {
-  border-radius: 0;
-  border: 0;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
-  max-height: none;
-  aspect-ratio: auto;
-}
-.gd-play-cover {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 4;
-}
-.gd-play-cover[hidden] { display: none !important; }
-.gd-play-cover__img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: brightness(.62) saturate(1.04);
-  transform: scale(1.01);
-  transition: transform .5s ease, filter .35s ease;
-}
-.gd-play-cover:hover .gd-play-cover__img {
-  transform: scale(1.03);
-  filter: brightness(.72) saturate(1.06);
-}
-.gd-play-cover__scrim {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(5, 7, 14, .22) 0%, rgba(5, 7, 14, .76) 100%);
-}
-.gd-play-cover__center {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 20px;
-  text-align: center;
-}
-.gd-play-launch {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 30px 14px 20px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .96);
-  color: #0b0d14;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: .04em;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, .55);
-  transition: transform .22s ease, background-color .2s ease, box-shadow .22s ease;
-}
-.gd-play-launch:hover {
-  transform: scale(1.035);
-  background: #fff;
-  box-shadow: 0 22px 56px rgba(0, 0, 0, .65);
-}
-.gd-play-launch__icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #0b0d14;
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.gd-play-cover__sub {
-  font-size: .8rem;
-  color: rgba(255, 255, 255, .78);
-  letter-spacing: .05em;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, .7);
-}
-
-.gd-play-loading {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  background: rgba(5, 7, 14, .92);
-  color: rgba(255, 255, 255, .86);
-  font-size: .88rem;
-}
-.gd-play-loading[hidden] { display: none !important; }
-.gd-play-spinner {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2.5px solid rgba(255, 255, 255, .15);
-  border-top-color: #fff;
-  animation: gdPlaySpin .8s linear infinite;
-}
-@keyframes gdPlaySpin { to { transform: rotate(360deg); } }
-
-.gd-play-frame {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  display: block;
-  background: #000;
-}
-.gd-play-frame[hidden] { display: none !important; }
-
-.gd-play-fs-float {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 12;
-}
-.gd-play-fs-float[hidden] { display: none !important; }
-.gd-play-fs-pill {
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(8, 12, 24, .76);
-  border: 1px solid rgba(255, 255, 255, .28);
-  color: #fff;
-  font-size: .78rem;
-  backdrop-filter: blur(12px);
-}
-.gd-play-orient-tip {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-  z-index: 11;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: calc(100% - 20px);
-  padding: 7px 12px;
-  border-radius: 999px;
-  background: rgba(8, 12, 24, .88);
-  border: 1px solid rgba(255, 255, 255, .22);
-  font-size: .76rem;
-  color: #e5edff;
-  white-space: nowrap;
-}
-.gd-play-orient-tip[hidden] { display: none !important; }
-.gd-play-orient-btn {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #fff;
-  color: #0b0d14;
-  font-weight: 600;
-}
-.gd-play-orient-x {
-  color: rgba(255, 255, 255, .65);
-  padding: 0 3px;
-}
-.gd-play-toast {
-  font-size: .8rem;
-  color: rgba(255, 255, 255, .74);
-  text-align: right;
-}
-.gd-play-toast[hidden] { display: none !important; }
-
 @media (max-width: 767px) {
-  .gd-play-controls-bar { grid-template-columns: 1fr; }
-  .gd-play-stage { aspect-ratio: 16 / 10; border-radius: 12px; }
-  .gd-play-head__right { width: 100%; justify-content: flex-start; }
   .gd-dl-popover { min-width: min(300px, calc(100vw - 32px)); }
 }
 
@@ -4051,22 +3762,37 @@ body.theme-article .site-header {
     max-width: calc(100vw - 32px);
   }
 
-  /* 5. 游戏列表页（手机端同步保持 16:9 完整横幅画面，避免两侧裁切） */
+  /* 5. 游戏列表页（手机端保持 16:9 完整横幅画面，底部紧凑信息条不遮挡主视觉） */
   .game-band {
     height: auto;
     aspect-ratio: 16 / 9;
-    min-height: 210px;
+    min-height: 220px;
   }
   .game-band__media {
     top: 0;
     height: 100%;
     transform: none !important;
   }
-  .game-band__inner {
-    padding: 18px var(--pad);
+  .game-band__cta {
+    padding: 0 var(--pad) 16px;
+  }
+  .game-band__content {
+    gap: 10px 14px;
+    align-items: flex-end;
+  }
+  .game-band__meta {
+    font-size: .7rem;
+    letter-spacing: .08em;
+    gap: 6px;
   }
   .game-band__title {
-    font-size: clamp(1.35rem, 6vw, 1.85rem);
+    font-size: clamp(1.08rem, 4.8vw, 1.48rem);
+  }
+  .game-band__pill {
+    height: 34px;
+    padding: 0 14px;
+    font-size: .76rem;
+    gap: 5px;
   }
 
   /* 6. 游戏详情页（含 Windows + Android 双平台下载按钮堆叠优化） */
