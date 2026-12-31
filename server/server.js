@@ -398,7 +398,8 @@ function serveStatic(req, res, parsedUrl) {
   const blockedPrefixes = ['server/', 'deploy/', 'logs/', 'node_modules/'];
   const blockedExact = new Set([
     'server', 'deploy', 'logs', 'node_modules',
-    'package.json', 'package-lock.json', 'start-studio.bat', 'readme.md'
+    'package.json', 'package-lock.json', 'start-studio.bat', 'readme.md',
+    'wrangler.jsonc', 'wrangler.json', 'wrangler.toml'
   ]);
   if (
     blockedExact.has(relLower) ||

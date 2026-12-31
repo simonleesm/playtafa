@@ -13,3 +13,4 @@ logs/
 deploy/bin/
 deploy/caddy-data/
 deploy/caddy-config/
+.wrangler/

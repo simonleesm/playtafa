@@ -1,0 +1,31 @@
+# Cloudflare Workers Static Assets 排除清单
+# 仅影响 Cloudflare Workers 静态资源打包，不影响本地或联通云服务器部署
+
+# Git 与 Wrangler 自身文件
+.git
+.gitignore
+.assetsignore
+.wrangler
+wrangler.jsonc
+wrangler.json
+wrangler.toml
+
+# 后端、部署脚本、日志与工程文件
+server
+deploy
+logs
+node_modules
+package.json
+package-lock.json
+README.md
+start-studio.bat
+
+# 大体积本地游戏安装包与未被使用的旧版超大视频
+uploads/packages
+resources/videos/games/hand-it-over.mp4
+
+# 根目录临时测试图
+aaa_black_mist_deity_keyart_2k.png
+nano_banana_aaa_epic_keyart.jpg
+nano_banana_black_mist_epic_v2.jpg
+nano_banana_black_mist_epic_v3.jpg

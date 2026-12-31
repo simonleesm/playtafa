@@ -1,7 +1,6 @@
 # PlayTAFA（玩转天美）生产环境 Caddy 配置
 # 正式域名：https://www.playtafa.com （根域名 playtafa.com 自动 301 跳转至 www.playtafa.com）
 # Caddy 会自动通过 80 / 443 端口申请并自动续签免费 Let's Encrypt HTTPS 证书
-
 {
 	email wanzhuantianmei@gmail.com
 }
