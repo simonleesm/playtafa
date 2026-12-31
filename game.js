@@ -339,51 +339,60 @@
     setText('gd-hero-meta', game.meta);
     setText('gd-package-desc', game.packageDesc);
 
+    var playBtn = document.getElementById('gd-play-btn');
+    var playLabelEl = document.getElementById('gd-play-label');
+    var dlGroup = document.getElementById('gd-dl-group');
     var dlBtn = document.getElementById('gd-download-btn');
     var dlLabel = document.getElementById('gd-download-label');
+    var dlToggle = document.getElementById('gd-dl-toggle');
+    var dlToggleLabel = document.getElementById('gd-dl-toggle-label');
+    var dlPopover = document.getElementById('gd-dl-popover');
     var dlHint = document.getElementById('gd-download-hint');
+    var subSepStatus = document.getElementById('gd-subsep-status');
     var watchBtn = document.getElementById('gd-watch-btn');
     if (dlBtn && dlClickHandler) {
       dlBtn.removeEventListener('click', dlClickHandler);
       dlClickHandler = null;
     }
     if (dlHint) dlHint.hidden = true;
-    var actionsWrap = dlBtn ? dlBtn.parentNode : null;
-    if (actionsWrap) {
-      Array.prototype.slice.call(actionsWrap.querySelectorAll('.gd-btn--download-extra, .gd-btn--play')).forEach(function (el) {
-        el.remove();
-      });
-    }
+    if (subSepStatus) subSepStatus.hidden = true;
+    if (dlPopover) dlPopover.hidden = true;
+    if (dlToggle) dlToggle.setAttribute('aria-expanded', 'false');
 
-    function detectClientPlatform() {
+    function detectClientPlatform(overrideMode) {
       var ua = navigator.userAgent || '';
+      var uad = navigator.userAgentData || null;
       var isAndroid = /Android/i.test(ua);
       var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      var isWindows = /Windows/i.test(ua);
+      var isWindows = /Windows/i.test(ua) || (uad && /Windows/i.test(uad.platform || ''));
+      var isMac = !isIOS && /Macintosh|Mac OS X/i.test(ua);
       var coarse = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
       var narrow = Math.min(window.innerWidth, window.innerHeight) <= 820;
-      var isMobile = Boolean(isAndroid || isIOS || (coarse && narrow));
-      return { isMobile: isMobile, isWindows: isWindows, isAndroid: isAndroid, isIOS: isIOS };
+      var isTouchMobile = Boolean(isAndroid || isIOS || (uad && uad.mobile) || (coarse && narrow));
+      var mode = (overrideMode === 'desktop' || overrideMode === 'mobile')
+        ? overrideMode
+        : (isTouchMobile ? 'mobile' : 'desktop');
+      var shortLabel = mode === 'mobile'
+        ? (isAndroid ? 'Android 触控' : (isIOS ? 'iOS 触控' : '手机触控'))
+        : (isWindows ? 'Windows 键鼠' : (isMac ? 'macOS 键鼠' : '桌面键鼠'));
+      return {
+        mode: mode,
+        isMobile: mode === 'mobile',
+        isWindows: isWindows,
+        isAndroid: isAndroid,
+        isIOS: isIOS,
+        isMac: isMac,
+        shortLabel: shortLabel
+      };
     }
 
-    var clientPlat = detectClientPlatform();
+    var clientPlat = detectClientPlatform('');
     var wp = game.webPlay && typeof game.webPlay === 'object' ? game.webPlay : null;
     var canWebPlay = Boolean(wp && wp.enabled && (wp.entryUrl || wp.mobileEntryUrl));
 
-    if (canWebPlay && actionsWrap && dlBtn) {
-      var playA = document.createElement('a');
-      playA.className = 'gd-btn gd-btn--play';
-      playA.href = 'play.html?id=' + encodeURIComponent(game.id || id);
-      var playLabel = clientPlat.isMobile
-        ? '手机直接开玩（免下载）'
-        : (clientPlat.isWindows ? '网页直接开玩（Windows 免下载）' : '网页直接开玩（免下载）');
-      playA.innerHTML =
-        '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">' +
-          '<path d="M5 3.6l9.8 5.4L5 14.4V3.6z" fill="currentColor"/>' +
-        '</svg>' +
-        '<span></span>';
-      playA.querySelector('span').textContent = playLabel;
-      actionsWrap.insertBefore(playA, dlBtn);
+    function formatVer(v) {
+      var s = String(v || '1.0').trim();
+      return s.charAt(0).toLowerCase() === 'v' ? s : ('v' + s);
     }
 
     function buildDownloadUrl(dl) {
@@ -395,11 +404,20 @@
       return u;
     }
 
+    function prettyPlatformName(dl) {
+      var raw = String(dl.label || dl.file || '').trim();
+      var lower = (raw + ' ' + String(dl.file || '')).toLowerCase();
+      if (/win|\.exe|\.msi/.test(lower)) return 'Windows 安装包';
+      if (/android|安卓|\.apk/.test(lower)) return 'Android 客户端 (APK)';
+      if (/mac|\.dmg/.test(lower)) return 'macOS 客户端';
+      return raw.replace(/^下载游戏\s*[·\-]?\s*/, '') || '客户端安装包';
+    }
+
     var dlList = (Array.isArray(game.downloads) && game.downloads.length)
       ? game.downloads.filter(function (d) { return d && (d.href || d.file); })
       : ((game.download && (game.download.href || game.download.file)) ? [game.download] : []);
 
-    // 按当前设备（Windows / Android）智能把匹配的安装包排到前面
+    // 按当前设备（Windows / Android）智能把匹配的安装包排到最前面
     if (dlList.length > 1) {
       dlList = dlList.slice().sort(function (a, b) {
         var score = function (d) {
@@ -412,77 +430,101 @@
       });
     }
 
-    if (dlBtn && dlList.length) {
-      var primaryDl = dlList[0];
-      if (dlLabel) dlLabel.textContent = primaryDl.label || '下载游戏';
-      dlBtn.hidden = false;
-      dlBtn.classList.toggle('gd-btn--download-secondary', canWebPlay);
-      if (watchBtn) {
-        watchBtn.classList.remove('gd-btn--solid');
-        watchBtn.classList.add('gd-btn--outline');
-      }
-      if (primaryDl.href) {
-        dlBtn.href = buildDownloadUrl(primaryDl);
-        dlBtn.setAttribute('download', primaryDl.file || '');
-      } else {
-        dlBtn.href = '#download';
-        dlBtn.removeAttribute('download');
-        dlClickHandler = function (e) {
-          e.preventDefault();
-          if (dlHint) {
-            dlHint.textContent = '客户端文件：' + primaryDl.file + '（' + (primaryDl.version || 'v1.0') + (primaryDl.size ? ' · ' + primaryDl.size : '') + '）— 在后台上传安装包或填入外链后即可直接下载';
-            dlHint.hidden = false;
-          }
-        };
-        dlBtn.addEventListener('click', dlClickHandler);
-      }
-
-      /* 支持多平台下载按钮（例如 Windows + Android APK） */
-      var insertRef = dlBtn.nextSibling;
-      for (var di = 1; di < dlList.length; di++) {
-        var extraDl = dlList[di];
-        if (!extraDl || !extraDl.href || !actionsWrap) continue;
-        var a = document.createElement('a');
-        a.className = 'gd-btn gd-btn--download gd-btn--download-extra' + (canWebPlay ? ' gd-btn--download-secondary' : '');
-        a.href = buildDownloadUrl(extraDl);
-        a.setAttribute('download', extraDl.file || '');
-        a.innerHTML =
-          '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">' +
-            '<path d="M9 2.5v9M5.25 8.25L9 12l3.75-3.75M3 14.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
-          '</svg>' +
-          '<span></span>';
-        a.querySelector('span').textContent = extraDl.label || '下载游戏';
-        actionsWrap.insertBefore(a, insertRef);
-      }
-
-      if (dlHint) {
-        var hintParts = [];
-        if (canWebPlay) {
-          var vStr = wp.version ? (wp.version.charAt(0) === 'v' ? wp.version : 'v' + wp.version) : 'v1.0';
-          hintParts.push('网页即玩 ' + vStr + ' · 自动适配 Windows 与手机端 · 支持热更新');
-        }
-        dlList
-          .filter(function (d) { return d.href && (d.file || d.version || d.size); })
-          .forEach(function (d) {
-            hintParts.push([d.file, d.version, d.size].filter(Boolean).join(' · '));
-          });
-        if (hintParts.length) {
-          dlHint.textContent = hintParts.join('  /  ');
-          dlHint.hidden = false;
-        }
-      }
-    } else {
-      if (dlBtn) dlBtn.hidden = true;
-      if (watchBtn) {
-        watchBtn.classList.toggle('gd-btn--outline', canWebPlay);
-        watchBtn.classList.toggle('gd-btn--solid', !canWebPlay);
-      }
-      if (canWebPlay && dlHint) {
-        var verOnly = wp.version ? (wp.version.charAt(0) === 'v' ? wp.version : 'v' + wp.version) : 'v1.0';
-        dlHint.textContent = '网页即玩 ' + verOnly + ' · 免下载即点即玩 · 自动识别 Windows 与手机端';
-        dlHint.hidden = false;
+    /* 1. 主按钮：网页在线试玩（点击滚动到本页内嵌剧场并直接启动） */
+    if (playBtn) {
+      playBtn.hidden = !canWebPlay;
+      if (playLabelEl) {
+        playLabelEl.textContent = clientPlat.isMobile ? '手机在线试玩' : '在线试玩';
       }
     }
+
+    /* 2. 下载按钮：多平台或与在线试玩并存时收拢为一个精致磨砂下拉菜单，单平台且无试玩时直接单按钮 */
+    if (dlGroup) {
+      if (dlList.length) {
+        dlGroup.hidden = false;
+        var useDropdown = canWebPlay || dlList.length > 1;
+        if (useDropdown && dlToggle && dlPopover) {
+          if (dlBtn) dlBtn.hidden = true;
+          dlToggle.hidden = false;
+          dlToggle.classList.toggle('gd-btn--glass', canWebPlay);
+          dlToggle.classList.toggle('gd-btn--download', !canWebPlay);
+          if (dlToggleLabel) dlToggleLabel.textContent = '下载客户端';
+          dlPopover.innerHTML = '';
+          dlList.forEach(function (d, idx) {
+            var item = document.createElement('a');
+            item.className = 'gd-dl-item';
+            item.setAttribute('role', 'menuitem');
+            var href = buildDownloadUrl(d);
+            if (href) {
+              item.href = href;
+              item.setAttribute('download', d.file || '');
+            } else {
+              item.href = '#download';
+            }
+            var isMatch = (idx === 0) && (
+              (clientPlat.isWindows && /win|\.exe|\.msi/i.test((d.label || '') + ' ' + (d.file || ''))) ||
+              (clientPlat.isAndroid && /android|安卓|\.apk/i.test((d.label || '') + ' ' + (d.file || '')))
+            );
+            var subMeta = [d.version, d.size].filter(Boolean).join(' · ') || (d.file || '');
+            item.innerHTML =
+              '<span class="gd-dl-item__main">' +
+                '<strong class="gd-dl-item__name"></strong>' +
+                (isMatch ? '<em class="gd-dl-item__tag">本机推荐</em>' : '') +
+              '</span>' +
+              '<span class="gd-dl-item__meta"></span>';
+            item.querySelector('.gd-dl-item__name').textContent = prettyPlatformName(d);
+            item.querySelector('.gd-dl-item__meta').textContent = subMeta;
+            dlPopover.appendChild(item);
+          });
+        } else if (dlBtn) {
+          if (dlToggle) dlToggle.hidden = true;
+          dlBtn.hidden = false;
+          var primaryDl = dlList[0];
+          if (dlLabel) dlLabel.textContent = primaryDl.label || '下载客户端';
+          if (primaryDl.href) {
+            dlBtn.href = buildDownloadUrl(primaryDl);
+            dlBtn.setAttribute('download', primaryDl.file || '');
+          } else {
+            dlBtn.href = '#download';
+            dlBtn.removeAttribute('download');
+            dlClickHandler = function (e) {
+              e.preventDefault();
+              if (dlHint) {
+                dlHint.textContent = '敬请期待安装包上传';
+                dlHint.hidden = false;
+                if (subSepStatus) subSepStatus.hidden = false;
+              }
+            };
+            dlBtn.addEventListener('click', dlClickHandler);
+          }
+        }
+      } else {
+        dlGroup.hidden = true;
+      }
+    }
+
+    if (watchBtn) {
+      watchBtn.hidden = canWebPlay || dlList.length > 0;
+    }
+
+    /* 3. 轻量底部说明行（替代笨重的大框） */
+    if (dlHint) {
+      var statusText = '';
+      if (canWebPlay) {
+        statusText = '免下载直玩 · 已适配 ' + clientPlat.shortLabel + ' · ' + formatVer(wp.version);
+      } else if (dlList.length) {
+        var firstMeta = dlList[0];
+        statusText = prettyPlatformName(firstMeta) + (firstMeta.size ? ' · ' + firstMeta.size : '');
+      }
+      if (statusText) {
+        dlHint.textContent = statusText;
+        dlHint.hidden = false;
+        if (subSepStatus) subSepStatus.hidden = false;
+      }
+    }
+
+    /* 4. 挂载内嵌网页试玩剧场（直接在本游戏详情页里玩，不跳转外部页面） */
+    initEmbeddedWebPlay(game, detectClientPlatform, formatVer);
 
     var heroImg = document.getElementById('gd-hero-img');
     if (heroImg) { heroImg.src = game.heroImg || game.coverImg || ''; heroImg.alt = game.title + ' 宣传主视觉'; }
@@ -563,6 +605,338 @@
     if (nextLink && nextGame) {
       nextLink.href = 'game.html?id=' + encodeURIComponent(nextGame.id);
       nextLink.textContent = '下一款：' + nextGame.title + ' →';
+    }
+  }
+
+  /* 客户端下载浮层菜单交互（点击展开，点击外部或 ESC 关闭） */
+  var dlPopoverBound = false;
+  function bindDownloadPopoverOnce() {
+    if (dlPopoverBound) return;
+    dlPopoverBound = true;
+    var toggle = document.getElementById('gd-dl-toggle');
+    var pop = document.getElementById('gd-dl-popover');
+    if (!toggle || !pop) return;
+    toggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var willOpen = pop.hidden;
+      pop.hidden = !willOpen;
+      toggle.setAttribute('aria-expanded', String(willOpen));
+    });
+    document.addEventListener('click', function (e) {
+      if (!pop.hidden && !pop.contains(e.target) && e.target !== toggle) {
+        pop.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !pop.hidden) {
+        pop.hidden = true;
+        toggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  /* 内嵌网页试玩剧场（直接在 game.html 内部启动游玩 + 端别识别 + 实时热更新） */
+  var embeddedPlayBound = false;
+  var embeddedState = {
+    game: null,
+    wp: null,
+    detectFn: null,
+    formatVerFn: null,
+    modeOverride: '',
+    isRunning: false,
+    activeVersion: '',
+    activeEntryUrl: '',
+    pendingWp: null,
+    orientDismissed: false,
+    toastTimer: null,
+    pollTimer: null
+  };
+
+  function initEmbeddedWebPlay(game, detectFn, formatVerFn) {
+    bindDownloadPopoverOnce();
+    var section = document.getElementById('gd-play-section');
+    if (!section) return;
+
+    var wp = game && game.webPlay && typeof game.webPlay === 'object' ? game.webPlay : null;
+    var enabled = Boolean(wp && wp.enabled && (wp.entryUrl || wp.mobileEntryUrl));
+    section.hidden = !enabled;
+    if (!enabled) return;
+
+    embeddedState.game = game;
+    embeddedState.wp = wp;
+    embeddedState.detectFn = detectFn;
+    embeddedState.formatVerFn = formatVerFn;
+
+    var $id = function (x) { return document.getElementById(x); };
+
+    function showPlayToast(msg) {
+      var el = $id('gd-play-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.hidden = false;
+      if (embeddedState.toastTimer) clearTimeout(embeddedState.toastTimer);
+      embeddedState.toastTimer = setTimeout(function () { el.hidden = true; }, 2800);
+    }
+
+    function pickEntry(curWp, dev) {
+      if (!curWp) return '';
+      if (dev.isMobile && curWp.mobileEntryUrl) return curWp.mobileEntryUrl;
+      return curWp.entryUrl || curWp.mobileEntryUrl || '';
+    }
+
+    function buildEntryUrl(raw, curWp, dev) {
+      if (!raw) return '';
+      var sep = raw.indexOf('?') === -1 ? '?' : '&';
+      var plat = dev.isMobile ? 'mobile' : (dev.isWindows ? 'windows' : 'desktop');
+      return raw + sep + 'pt_platform=' + encodeURIComponent(plat) + '&pt_v=' + encodeURIComponent((curWp && curWp.version) || '1.0');
+    }
+
+    function syncStageUI() {
+      var dev = embeddedState.detectFn(embeddedState.modeOverride);
+      var curWp = embeddedState.wp || {};
+      var verText = embeddedState.formatVerFn(curWp.version);
+      if ($id('gd-play-ver')) $id('gd-play-ver').textContent = verText;
+      if ($id('gd-play-device-label')) $id('gd-play-device-label').textContent = dev.shortLabel;
+      if ($id('gd-play-poster')) {
+        $id('gd-play-poster').src = game.poster || game.heroImg || game.coverImg || '';
+        $id('gd-play-poster').alt = (game.title || '') + ' 试玩封面';
+      }
+      if ($id('gd-play-cover-sub')) {
+        $id('gd-play-cover-sub').textContent = '免下载直玩 · 已自动识别 ' + dev.shortLabel + ' · ' + verText;
+      }
+      if ($id('gd-ctrl-text-desktop')) {
+        $id('gd-ctrl-text-desktop').textContent = curWp.controlsDesktop || '使用键盘与鼠标操作，点击游戏画面自动获得焦点，可点击「全屏游玩」进入沉浸模式。';
+      }
+      if ($id('gd-ctrl-text-mobile')) {
+        $id('gd-ctrl-text-mobile').textContent = curWp.controlsMobile || '直接触屏或使用内置虚拟摇杆操作，点击「全屏游玩」可获得更大视野。';
+      }
+      if ($id('gd-ctrl-card-desktop')) $id('gd-ctrl-card-desktop').classList.toggle('is-active', !dev.isMobile);
+      if ($id('gd-ctrl-card-mobile')) $id('gd-ctrl-card-mobile').classList.toggle('is-active', dev.isMobile);
+
+      var stage = $id('gd-play-stage');
+      var isFs = Boolean(stage && (document.fullscreenElement === stage || document.webkitFullscreenElement === stage));
+      if ($id('gd-play-fs-label')) $id('gd-play-fs-label').textContent = isFs ? '退出全屏' : '全屏游玩';
+      if ($id('gd-play-fs-float')) $id('gd-play-fs-float').hidden = !isFs;
+
+      var tip = $id('gd-play-orient-tip');
+      if (tip) {
+        var isPortrait = window.innerHeight > window.innerWidth;
+        tip.hidden = !(embeddedState.isRunning && curWp.orientation === 'landscape' && dev.isMobile && isPortrait && !embeddedState.orientDismissed);
+      }
+    }
+
+    function focusFrame() {
+      var frame = $id('gd-play-frame');
+      if (!frame || frame.hidden) return;
+      try {
+        frame.focus();
+        if (frame.contentWindow) frame.contentWindow.focus();
+      } catch (_) {}
+    }
+
+    function startPlay(isHotUpdate) {
+      var curWp = embeddedState.wp;
+      if (!curWp) return;
+      var dev = embeddedState.detectFn(embeddedState.modeOverride);
+      var rawEntry = pickEntry(curWp, dev);
+      if (!rawEntry) return;
+
+      // 暂停下方实机宣传视频，防止声音冲突
+      var trailerVid = $id('gd-video');
+      if (trailerVid && !trailerVid.paused) {
+        try { trailerVid.pause(); } catch (_) {}
+      }
+
+      embeddedState.isRunning = true;
+      embeddedState.activeVersion = curWp.version || '1.0';
+      embeddedState.activeEntryUrl = rawEntry;
+      embeddedState.pendingWp = null;
+
+      if ($id('gd-play-update-bar')) $id('gd-play-update-bar').hidden = true;
+      if ($id('gd-play-cover')) $id('gd-play-cover').hidden = true;
+      if ($id('gd-play-reload')) $id('gd-play-reload').hidden = false;
+      if ($id('gd-play-stop')) $id('gd-play-stop').hidden = false;
+
+      var loading = $id('gd-play-loading');
+      if (loading) {
+        $id('gd-play-loading-text').textContent = (isHotUpdate ? '正在应用热更新 ' : '正在启动《' + (embeddedState.game.title || '') + '》') + '（' + dev.shortLabel + ' · ' + embeddedState.formatVerFn(embeddedState.activeVersion) + '）…';
+        loading.hidden = false;
+      }
+
+      var frame = $id('gd-play-frame');
+      frame.hidden = false;
+      frame.onload = function () {
+        if (loading) loading.hidden = true;
+        focusFrame();
+        if (isHotUpdate) showPlayToast('已完成热更新：' + embeddedState.formatVerFn(embeddedState.activeVersion));
+      };
+      frame.src = buildEntryUrl(rawEntry, curWp, dev);
+      syncStageUI();
+    }
+
+    function stopPlay() {
+      embeddedState.isRunning = false;
+      var frame = $id('gd-play-frame');
+      if (frame) {
+        frame.src = 'about:blank';
+        frame.hidden = true;
+      }
+      if ($id('gd-play-loading')) $id('gd-play-loading').hidden = true;
+      if ($id('gd-play-cover')) $id('gd-play-cover').hidden = false;
+      if ($id('gd-play-reload')) $id('gd-play-reload').hidden = true;
+      if ($id('gd-play-stop')) $id('gd-play-stop').hidden = true;
+      syncStageUI();
+    }
+
+    function toggleStageFullscreen(preferLandscape) {
+      var stage = $id('gd-play-stage');
+      if (!stage) return;
+      if (!embeddedState.isRunning) startPlay(false);
+      var isFs = Boolean(document.fullscreenElement === stage || document.webkitFullscreenElement === stage);
+      if (isFs) {
+        var exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document);
+        try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (_) {}
+        return;
+      }
+      var req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+      if (req) {
+        Promise.resolve(req.call(stage)).then(function () {
+          if (preferLandscape && screen.orientation && typeof screen.orientation.lock === 'function') {
+            screen.orientation.lock('landscape').catch(function () {});
+          }
+          setTimeout(focusFrame, 150);
+        }).catch(function () {
+          showPlayToast('当前浏览器不支持自动全屏，可直接横屏游玩');
+        });
+      }
+    }
+
+    function checkHotUpdate(manual) {
+      var gId = embeddedState.game && embeddedState.game.id;
+      if (!gId) return;
+      fetch('/api/webgames/' + encodeURIComponent(gId) + '/manifest?_t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (manifest) {
+          var latest = manifest && manifest.webPlay;
+          if (!latest || !latest.enabled) {
+            if (manual) showPlayToast('当前暂无新的热更新版本');
+            return;
+          }
+          var dev = embeddedState.detectFn(embeddedState.modeOverride);
+          var nextEntry = pickEntry(latest, dev);
+          var curVer = embeddedState.activeVersion || (embeddedState.wp && embeddedState.wp.version) || '';
+          var curEntry = embeddedState.activeEntryUrl || pickEntry(embeddedState.wp, dev);
+          if ((latest.version && latest.version !== curVer) || (nextEntry && nextEntry !== curEntry)) {
+            embeddedState.pendingWp = latest;
+            if (!embeddedState.isRunning) {
+              embeddedState.wp = latest;
+              syncStageUI();
+              if (manual) showPlayToast('已同步最新热更版本 ' + embeddedState.formatVerFn(latest.version));
+            } else {
+              $id('gd-play-update-text').textContent = '发现热更新 ' + embeddedState.formatVerFn(latest.version) + (latest.changelog ? ' · ' + latest.changelog : '');
+              $id('gd-play-update-bar').hidden = false;
+              if (manual) showPlayToast('检测到新版本 ' + embeddedState.formatVerFn(latest.version));
+            }
+          } else if (manual) {
+            showPlayToast('当前已是最新版本（' + embeddedState.formatVerFn(curVer) + '）');
+          }
+        })
+        .catch(function () {
+          if (manual) showPlayToast('当前为离线/静态环境，暂无法检查远端热更');
+        });
+    }
+
+    syncStageUI();
+
+    if (!embeddedPlayBound) {
+      embeddedPlayBound = true;
+      var heroPlayBtn = $id('gd-play-btn');
+      if (heroPlayBtn) {
+        heroPlayBtn.addEventListener('click', function () {
+          section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (!embeddedState.isRunning) {
+            setTimeout(function () { startPlay(false); }, 220);
+          } else {
+            setTimeout(focusFrame, 280);
+          }
+        });
+      }
+      if ($id('gd-play-launch-btn')) {
+        $id('gd-play-launch-btn').addEventListener('click', function () { startPlay(false); });
+      }
+      if ($id('gd-play-reload')) {
+        $id('gd-play-reload').addEventListener('click', function () { startPlay(false); });
+      }
+      if ($id('gd-play-stop')) {
+        $id('gd-play-stop').addEventListener('click', stopPlay);
+      }
+      if ($id('gd-play-ctrl-toggle')) {
+        $id('gd-play-ctrl-toggle').addEventListener('click', function () {
+          var bar = $id('gd-play-controls-bar');
+          if (!bar) return;
+          bar.hidden = !bar.hidden;
+          $id('gd-play-ctrl-toggle').setAttribute('aria-expanded', String(!bar.hidden));
+        });
+      }
+      if ($id('gd-play-device-btn')) {
+        $id('gd-play-device-btn').addEventListener('click', function () {
+          var cur = embeddedState.detectFn(embeddedState.modeOverride);
+          embeddedState.modeOverride = cur.isMobile ? 'desktop' : 'mobile';
+          syncStageUI();
+          var next = embeddedState.detectFn(embeddedState.modeOverride);
+          showPlayToast('已切换为：' + next.shortLabel);
+          if (embeddedState.isRunning) {
+            var nextEntry = pickEntry(embeddedState.wp, next);
+            if (nextEntry !== embeddedState.activeEntryUrl) startPlay(false);
+          }
+        });
+      }
+      if ($id('gd-play-check-update')) {
+        $id('gd-play-check-update').addEventListener('click', function () { checkHotUpdate(true); });
+      }
+      if ($id('gd-play-apply-update')) {
+        $id('gd-play-apply-update').addEventListener('click', function () {
+          if (embeddedState.pendingWp) {
+            embeddedState.wp = embeddedState.pendingWp;
+            startPlay(true);
+          }
+        });
+      }
+      if ($id('gd-play-fs-btn')) {
+        $id('gd-play-fs-btn').addEventListener('click', function () {
+          var dev = embeddedState.detectFn(embeddedState.modeOverride);
+          var preferLand = Boolean(embeddedState.wp && embeddedState.wp.orientation === 'landscape' && dev.isMobile);
+          toggleStageFullscreen(preferLand);
+        });
+      }
+      if ($id('gd-play-fs-exit')) {
+        $id('gd-play-fs-exit').addEventListener('click', function () { toggleStageFullscreen(false); });
+      }
+      if ($id('gd-play-orient-go')) {
+        $id('gd-play-orient-go').addEventListener('click', function () {
+          embeddedState.orientDismissed = true;
+          $id('gd-play-orient-tip').hidden = true;
+          toggleStageFullscreen(true);
+        });
+      }
+      if ($id('gd-play-orient-close')) {
+        $id('gd-play-orient-close').addEventListener('click', function () {
+          embeddedState.orientDismissed = true;
+          $id('gd-play-orient-tip').hidden = true;
+        });
+      }
+      document.addEventListener('fullscreenchange', syncStageUI);
+      document.addEventListener('webkitfullscreenchange', syncStageUI);
+      window.addEventListener('resize', syncStageUI);
+      window.addEventListener('orientationchange', syncStageUI);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && embeddedState.isRunning) checkHotUpdate(false);
+      });
+      embeddedState.pollTimer = setInterval(function () {
+        if (!document.hidden && embeddedState.isRunning) checkHotUpdate(false);
+      }, 45000);
     }
   }
 

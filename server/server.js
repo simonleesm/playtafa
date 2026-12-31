@@ -482,7 +482,7 @@ function serveStatic(req, res, parsedUrl) {
     };
 
     const isWebGameAsset = relLower.startsWith('uploads/webgames/');
-    const isPlayPage = relLower === 'play.html';
+    const isPlayPage = relLower === 'play.html' || relLower === 'game.html';
     if (isPlayPage || isWebGameAsset) {
       // 启用跨源隔离，确保 Godot 4 WebAssembly / Unity WebGL 多线程与 SharedArrayBuffer 正常运行
       headers['Cross-Origin-Opener-Policy'] = 'same-origin';
