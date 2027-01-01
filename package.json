@@ -1,6 +1,6 @@
 {
   "name": "playtafa-studio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "PlayTAFA 工作室官网与轻量级统一内容发布后台（零外部依赖，支持大文件流式上传与一键迁云）",
   "scripts": {

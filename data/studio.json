@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T06:51:01.402Z",
+  "updatedAt": "2026-12-31T09:57:38.580Z",
   "taxonomies": {
     "gameThemes": [
       {
@@ -373,7 +373,7 @@
       ]
     },
     "festivals": {
-      "activeFestival": "winter",
+      "activeFestival": "spring",
       "winter": {
         "snowEnabled": true,
         "snowIntensity": "light",
@@ -1279,17 +1279,6 @@
   ],
   "people": [
     {
-      "id": "zhanwei-8",
-      "name": "八娃",
-      "role": "占位",
-      "city": "",
-      "avatar": "resources/images/team/huluwa-8.svg",
-      "bio": [
-        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
-      ],
-      "projects": []
-    },
-    {
       "id": "baifeng-sama",
       "name": "白枫sama",
       "role": "游戏设计师 · 抖音运营",
@@ -1310,17 +1299,6 @@
       "avatar": "resources/images/team/banfen-maobing-3d.jpg?v=2",
       "bio": [
         "“谋加班工作室”视觉设计师，专注视觉形象设计、插画风格化探索与跨媒介美术表达。"
-      ],
-      "projects": []
-    },
-    {
-      "id": "zhanwei-2",
-      "name": "二娃",
-      "role": "占位",
-      "city": "",
-      "avatar": "resources/images/team/huluwa-2.svg",
-      "bio": [
-        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
       ],
       "projects": []
     },
@@ -1349,28 +1327,6 @@
       ]
     },
     {
-      "id": "zhanwei-9",
-      "name": "九娃",
-      "role": "占位",
-      "city": "",
-      "avatar": "resources/images/team/huluwa-9.svg",
-      "bio": [
-        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
-      ],
-      "projects": []
-    },
-    {
-      "id": "zhanwei-6",
-      "name": "六娃",
-      "role": "占位",
-      "city": "",
-      "avatar": "resources/images/team/huluwa-6.svg",
-      "bio": [
-        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
-      ],
-      "projects": []
-    },
-    {
       "id": "lalala233666",
       "name": "lalala233666",
       "role": "游戏爱好者，圆头耄耋",
@@ -1382,17 +1338,6 @@
       "projects": []
     },
     {
-      "id": "zhanwei-7",
-      "name": "七娃",
-      "role": "占位",
-      "city": "",
-      "avatar": "resources/images/team/huluwa-7.svg",
-      "bio": [
-        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
-      ],
-      "projects": []
-    },
-    {
       "id": "ring",
       "name": "Ring",
       "role": "数字艺术设计师",
@@ -1400,28 +1345,6 @@
       "avatar": "resources/images/team/ring.jpg?v=2",
       "bio": [
         "“谋加班工作室”数字艺术设计师，聚焦实验影像、潮流视觉与跨媒介数字艺术创作。"
-      ],
-      "projects": []
-    },
-    {
-      "id": "zhanwei-3",
-      "name": "三娃",
-      "role": "占位",
-      "city": "",
-      "avatar": "resources/images/team/huluwa-3.svg",
-      "bio": [
-        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
-      ],
-      "projects": []
-    },
-    {
-      "id": "zhanwei-4",
-      "name": "四娃",
-      "role": "占位",
-      "city": "",
-      "avatar": "resources/images/team/huluwa-4.svg",
-      "bio": [
-        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
       ],
       "projects": []
     },
@@ -1438,17 +1361,6 @@
         "tianmei-duel",
         "hand-it-over"
       ]
-    },
-    {
-      "id": "zhanwei-5",
-      "name": "五娃",
-      "role": "占位",
-      "city": "",
-      "avatar": "resources/images/team/huluwa-5.svg",
-      "bio": [
-        "（当前为葫芦娃占位信息，后续可替换为正式团队成员简介。）"
-      ],
-      "projects": []
     },
     {
       "id": "xiaofan",
