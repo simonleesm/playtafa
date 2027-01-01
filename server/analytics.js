@@ -313,6 +313,10 @@ function pruneStore() {
     if (dk < minDateKey) {
       delete store.daily[dk];
       dayUvSets.delete(dk);
+      const prefix = dk + '|';
+      for (const k of pageUvSets.keys()) { if (k.startsWith(prefix)) pageUvSets.delete(k); }
+      for (const k of webplayUvSets.keys()) { if (k.startsWith(prefix)) webplayUvSets.delete(k); }
+      for (const k of downloadUvSets.keys()) { if (k.startsWith(prefix)) downloadUvSets.delete(k); }
     }
   }
   const hourKeys = Object.keys(store.hourly).sort();
@@ -463,6 +467,7 @@ function parseUserAgent(ua) {
 function classifyReferrer(refererRaw, hostRaw, ua, utmSource) {
   const ref = String(refererRaw || '').trim();
   const curHost = String(hostRaw || '').split(':')[0].toLowerCase().replace(/^www\./, '');
+  let isSelfRef = false;
 
   if (ref) {
     try {
@@ -476,25 +481,30 @@ function classifyReferrer(refererRaw, hostRaw, ua, utmSource) {
         refHost === '127.0.0.1';
       if (!isSelf) {
         for (const rule of REFERRER_RULES) {
-          if (rule.re.test(refHost)) return rule.label;
+          if (rule.re.test(refHost)) return { label: rule.label, isInternal: false };
         }
-        return refClean || '外部链接';
+        return { label: refClean || '外部链接', isInternal: false };
       }
+      isSelfRef = true;
     } catch (_) {}
   }
 
   if (utmSource) {
     const cleanUtm = String(utmSource).trim().slice(0, 32);
-    if (cleanUtm) return `推广 · ${cleanUtm}`;
+    if (cleanUtm) return { label: `推广 · ${cleanUtm}`, isInternal: false };
+  }
+
+  if (isSelfRef) {
+    return { label: '站内跳转', isInternal: true };
   }
 
   const uaStr = String(ua || '');
   if (!ref) {
-    if (/MicroMessenger/i.test(uaStr)) return '微信内访问';
-    if (/discover\/|xhs/i.test(uaStr)) return '小红书内嵌';
-    if (/aweme|BytedanceWebview/i.test(uaStr)) return '抖音内嵌';
+    if (/MicroMessenger/i.test(uaStr)) return { label: '微信内访问', isInternal: false };
+    if (/discover\/|xhs/i.test(uaStr)) return { label: '小红书内嵌', isInternal: false };
+    if (/aweme|BytedanceWebview/i.test(uaStr)) return { label: '抖音内嵌', isInternal: false };
   }
-  return '直接访问';
+  return { label: '直接访问', isInternal: false };
 }
 
 function normalizePageKey(relLower, searchParams) {
@@ -636,7 +646,8 @@ function recordPageVisit(req, parsedUrl, relLower, opts) {
   const utmSource = parsedUrl && parsedUrl.searchParams ? parsedUrl.searchParams.get('utm_source') : '';
   const refererRaw = options.referer != null ? options.referer : (req && req.headers ? (req.headers.referer || req.headers.referrer) : '');
   const hostRaw = options.host != null ? options.host : (req && req.headers ? (req.headers['x-forwarded-host'] || req.headers.host) : '');
-  const referrer = classifyReferrer(refererRaw, hostRaw, ua, utmSource);
+  const refInfo = classifyReferrer(refererRaw, hostRaw, ua, utmSource);
+  const referrer = refInfo.label;
 
   const hr = getOrCreateHour(parts.hourKey);
   const isWebPlay = relLower === 'play.html';
@@ -693,8 +704,10 @@ function recordPageVisit(req, parsedUrl, relLower, opts) {
     day.sessions = (day.sessions || 0) + 1;
   }
 
-  // 来源 / 设备 / 系统 / 浏览器
-  incMap(day.referrers, referrer, 1);
+  // 来源（站内页面间跳转不计入外部/直接来源排行，避免稀释真实引流渠道）/ 设备 / 系统 / 浏览器
+  if (!refInfo.isInternal) {
+    incMap(day.referrers, referrer, 1);
+  }
   incMap(day.devices, uaParsed.device, 1);
   incMap(day.os, uaParsed.os, 1);
   incMap(day.browsers, uaParsed.browser, 1);
@@ -748,7 +761,8 @@ function recordPageVisit(req, parsedUrl, relLower, opts) {
 function recordDownload(req, parsedUrl, relPath, opts) {
   const options = opts || {};
   const s = loadStore();
-  if (req && req.method && req.method.toUpperCase() !== 'GET') return;
+  // 本地直链下载仅统计 GET（排除 HEAD 等探活）；外链下载通过 POST /api/analytics/beacon 上报，由 options.fromBeacon 显式放行
+  if (!options.fromBeacon && req && req.method && req.method.toUpperCase() !== 'GET') return;
   if (options.isAdmin && s.settings && s.settings.excludeAdmin) return;
 
   const ua = options.ua != null ? options.ua : (req && req.headers ? req.headers['user-agent'] : '');
@@ -807,7 +821,7 @@ function recordDownload(req, parsedUrl, relPath, opts) {
       type: 'download',
       path: '/' + cleanRel,
       resource: displayFile,
-      referrer: classifyReferrer(refererRaw, hostRaw, ua, ''),
+      referrer: classifyReferrer(refererRaw, hostRaw, ua, '').label,
       device: uaParsed.device,
       os: uaParsed.os,
       browser: uaParsed.browser,
@@ -840,11 +854,14 @@ function recordBeacon(req, body, opts) {
   if (body.event === 'external_download') {
     const gid = String(body.gameId || '').trim().slice(0, 80);
     const label = String(body.label || body.file || '外链安装包').trim().slice(0, 120);
-    const platform = inferDownloadPlatform(`${label} ${body.href || ''}`);
-    const pseudoRel = `external/${gid || 'site'}/${platform}/${label.replace(/[\\/]/g, '-')}`;
+    const fileHint = String(body.file || '').trim().slice(0, 120);
+    const platform = inferDownloadPlatform(`${label} ${fileHint} ${body.href || ''}`);
+    const safeName = (fileHint || label).replace(/[\\/]+/g, '-').slice(0, 120) || '外链安装包';
+    const pseudoRel = `external/${gid || 'site'}/${platform}/${safeName}`;
     recordDownload(req, null, pseudoRel, {
       isAdmin: options.isAdmin,
-      gameId: gid
+      gameId: gid,
+      fromBeacon: true
     });
     return;
   }
@@ -962,6 +979,13 @@ function resolvePageTitle(pageKey, lookups) {
     const clean = pageKey.slice(1);
     const info = lookups.packageToGame.get(clean);
     return info ? `下载 · ${info.gameTitle}（${info.label}）` : `下载 · ${path.basename(clean)}`;
+  }
+  if (pageKey.startsWith('/external/')) {
+    const parts = pageKey.slice(1).split('/');
+    const gid = parts[1] && parts[1] !== 'site' ? parts[1] : '';
+    const g = gid ? lookups.gamesMap.get(gid) : null;
+    const fname = parts.slice(3).join('/') || path.basename(pageKey);
+    return g ? `外链下载 · ${g.title}（${fname}）` : `外链下载 · ${fname}`;
   }
   return STATIC_PAGE_LABELS[base] || pageKey;
 }
@@ -1302,6 +1326,18 @@ function getSummary(rangeRaw, studioData) {
         gameTitle: g ? (g.title || mappedId) : mappedId,
         label: path.basename(fileKey)
       };
+    }
+    if (String(fileKey || '').startsWith('external/')) {
+      const segs = String(fileKey).split('/');
+      const extGid = segs[1] && segs[1] !== 'site' ? segs[1] : '';
+      if (extGid) {
+        const g = lookups.gamesMap.get(extGid);
+        return {
+          gameId: extGid,
+          gameTitle: g ? (g.title || extGid) : extGid,
+          label: segs.slice(3).join('/') || path.basename(fileKey)
+        };
+      }
     }
     const lowerKey = String(fileKey || '').toLowerCase();
     for (const [gid, g] of lookups.gamesMap.entries()) {

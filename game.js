@@ -541,7 +541,7 @@
     function buildDownloadUrl(dl) {
       var u = String(dl.href || '').trim();
       if (!u) return '';
-      if (u.indexOf('uploads/') === 0 && u.indexOf('download=1') === -1) {
+      if (/^\/?uploads\//i.test(u) && u.indexOf('download=1') === -1) {
         u += (u.indexOf('?') === -1 ? '?' : '&') + 'download=1' +
           (game && game.id ? '&game=' + encodeURIComponent(game.id) : '') +
           (dl.file ? '&name=' + encodeURIComponent(dl.file) : '');
@@ -550,19 +550,19 @@
     }
 
     function reportExternalDownload(dl, href) {
-      if (!href || /^uploads\//i.test(href) || window.location.protocol === 'file:') return;
+      if (!href || /^\/?uploads\//i.test(href) || window.location.protocol === 'file:') return;
       try {
         var json = JSON.stringify({
           event: 'external_download',
           gameId: (game && game.id) || id || '',
           label: (dl && (dl.label || dl.file)) || '外链下载',
+          file: (dl && dl.file) || '',
           href: href
         });
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon('/api/analytics/beacon', new Blob([json], { type: 'application/json' }));
-        } else {
-          fetch('/api/analytics/beacon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json, keepalive: true }).catch(function () {});
+        if (navigator.sendBeacon && navigator.sendBeacon('/api/analytics/beacon', new Blob([json], { type: 'application/json' }))) {
+          return;
         }
+        fetch('/api/analytics/beacon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json, keepalive: true }).catch(function () {});
       } catch (_) {}
     }
 
@@ -637,7 +637,7 @@
             if (href) {
               item.href = href;
               item.setAttribute('download', d.file || '');
-              if (/^https?:\/\//i.test(href)) {
+              if (/^(https?:)?\/\//i.test(href)) {
                 item.addEventListener('click', function () { reportExternalDownload(d, href); });
               }
             } else {
@@ -667,7 +667,7 @@
             var primaryHref = buildDownloadUrl(primaryDl);
             dlBtn.href = primaryHref;
             dlBtn.setAttribute('download', primaryDl.file || '');
-            if (/^https?:\/\//i.test(primaryHref)) {
+            if (/^(https?:)?\/\//i.test(primaryHref)) {
               dlClickHandler = function () { reportExternalDownload(primaryDl, primaryHref); };
               dlBtn.addEventListener('click', dlClickHandler);
             }

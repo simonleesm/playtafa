@@ -529,26 +529,28 @@
       });
       ranked.forEach(function (d, idx) {
         var a = document.createElement('a');
-        var u = String(d.href);
-        if (u.indexOf('uploads/') === 0 && u.indexOf('download=1') === -1) {
+        var u = String(d.href || '').trim();
+        if (/^\/?uploads\//i.test(u) && u.indexOf('download=1') === -1) {
           u += (u.indexOf('?') === -1 ? '?' : '&') + 'download=1' +
             (manifest && manifest.id ? '&game=' + encodeURIComponent(manifest.id) : '') +
             (d.file ? '&name=' + encodeURIComponent(d.file) : '');
         }
         a.href = u;
         a.setAttribute('download', d.file || '');
-        if (/^https?:\/\//i.test(u) && window.location.protocol !== 'file:') {
+        if (/^(https?:)?\/\//i.test(u) && window.location.protocol !== 'file:') {
           a.addEventListener('click', function () {
             try {
               var json = JSON.stringify({
                 event: 'external_download',
                 gameId: (manifest && manifest.id) || gameId || '',
                 label: d.label || d.file || '外链下载',
+                file: d.file || '',
                 href: u
               });
-              if (navigator.sendBeacon) {
-                navigator.sendBeacon('/api/analytics/beacon', new Blob([json], { type: 'application/json' }));
+              if (navigator.sendBeacon && navigator.sendBeacon('/api/analytics/beacon', new Blob([json], { type: 'application/json' }))) {
+                return;
               }
+              fetch('/api/analytics/beacon', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json, keepalive: true }).catch(function () {});
             } catch (_) {}
           });
         }

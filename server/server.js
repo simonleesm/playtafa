@@ -532,9 +532,11 @@ function serveStatic(req, res, parsedUrl) {
       }
     }
 
+    const isTrackedPage = req.method === 'GET' && analytics.TRACKED_HTML_PAGES.has(relLower);
+    const isDownloadReq = req.method === 'GET' && (relLower.startsWith('uploads/packages/') || parsedUrl.searchParams.get('download') === '1');
     const isPublicHydratedHtml = PUBLIC_HYDRATED_HTML.has(relLower);
-    if (isPublicHydratedHtml) {
-      // 公开页面内联注入实时 studio.json，必须禁缓存防止 CDN 或浏览器缓存旧内容
+    if (isPublicHydratedHtml || relLower === 'play.html' || isDownloadReq) {
+      // 公开页面内联实时数据、网页即玩入口与安装包下载均禁缓存，防止浏览器或代理缓存导致统计漏计或拿到旧包
       headers['Cache-Control'] = 'no-store, no-cache, must-revalidate';
     } else if (ext === '.json' || ext === '.html') {
       headers['Cache-Control'] = 'no-cache';
@@ -550,9 +552,6 @@ function serveStatic(req, res, parsedUrl) {
       headers['Content-Disposition'] = `attachment; filename*=UTF-8''${encodeURIComponent(dlName)}`;
     }
 
-    const isTrackedPage = req.method === 'GET' && analytics.TRACKED_HTML_PAGES.has(relLower);
-    const isDownloadReq = req.method === 'GET' && (relLower.startsWith('uploads/packages/') || parsedUrl.searchParams.get('download') === '1');
-
     const range = req.headers.range;
     if (range) {
       const match = /^bytes=(\d*)-(\d*)$/.exec(range);
@@ -564,7 +563,9 @@ function serveStatic(req, res, parsedUrl) {
           res.end();
           return;
         }
-        if (isDownloadReq && start === 0) {
+        // 仅在下载起始分片计数，同时跳过下载器常见的 bytes=0-0 单字节探测请求，避免重复计数
+        const isSingleByteProbe = start === 0 && end === 0 && stat.size > 1;
+        if (isDownloadReq && start === 0 && !isSingleByteProbe) {
           try { analytics.recordDownload(req, parsedUrl, rel, { isAdmin: isAuthenticated(req) }); } catch (_) {}
         }
         headers['Content-Range'] = `bytes ${start}-${end}/${stat.size}`;
